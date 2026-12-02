@@ -27,9 +27,14 @@
 // Publish<TNotification> type-tests the typed value and runs every assignable handler,
 // most-derived first. It does not cast to object. One bound type returns that handler
 // ValueTask. Several bound types observe a completed handler inline; a fault, a cancellation,
-// an incomplete task, or a throw before a task is returned stays on the caller's ValueTask.
+// an incomplete task, or a throw before a task is returned stays on the caller's ValueTask,
+// and later handlers do not run until an incomplete handler completes.
 // Publish(object) keeps the same sequence. A dispatcher that already caches request handlers
-// resolves notification handlers from that same scoped cache.
+// resolves notification handlers from that same scoped cache. A slot calls GetRequiredService
+// once, so a transient registration is one instance per scope, and a type that handles a
+// request and a notification has one slot. Publisher_{Scope} is emitted with no requests.
+// A Mediator whose requests all have behaviors has no cache. Both resolve notification
+// handlers on each publish.
 // Registration is an internal extension class in the host generated namespace. The class name is
 // the namespace with '.' removed plus ServiceCollectionExtensions. It registers the dispatcher,
 // scoped sender/publisher, concrete handlers and behaviors, a chain per request that has

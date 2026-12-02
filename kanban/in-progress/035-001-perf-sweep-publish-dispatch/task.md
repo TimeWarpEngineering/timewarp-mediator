@@ -26,6 +26,8 @@ The sequential multi-match exists for notification inheritance: a derived notifi
 
 The generated `Publish<TNotification>` path should stay behavior-compatible and get cheaper on the comparison host. A host with several notification types must still deliver a derived notification to every bound base and interface, most-derived first, and a handler failure must still surface on the `ValueTask` returned to the caller. The comparison rows `interface-publish` and `scoped-publish` each have one notification, so they already skip the async multi-type method and pay `GetRequiredService` on every call. A win is the benchmark tool's `win` verdict on `interface-publish` and anything other than `regression` on `scoped-publish`. Any other pair of verdicts means the product edit is reverted and the kitchen records no win.
 
+The multi-type path needs tests on both `Publish<TNotification>` and `Publish(object)`. An incomplete most-derived handler lets every later handler run once, in that same order. A throw before a handler returns a `ValueTask`, and a faulted or canceled `ValueTask` in the middle of the sequence, fault the task `Publish` returns and leave later handlers unrun. A type that handles an unchained request and a notification has one cache slot, and send and publish both use it. The architecture note and the emitter design state that cache rule, that a transient notification handler is one instance per scope on that dispatcher, and that `Publisher_{Scope}` and a mediator whose requests all have behaviors resolve notification handlers on each publish.
+
 ## Checklist
 
 - [x] Read the `tw-perf-sweep` skill
@@ -34,12 +36,21 @@ The generated `Publish<TNotification>` path should stay behavior-compatible and 
 - [x] `./bin/dev build` green. Generator suites passed. No golden file stores publish source. Full `./bin/dev test` is CI.
 - [x] Run `interface-publish` and `scoped-publish` against `origin/master`; record both JSON verdicts in `## Results`
 - [x] Win on `interface-publish`, `scoped-publish` is `noise`. Product change kept.
+- [x] Fix pass: resume-path tests for both publish entry points, and the cache note in the architecture doc and the emitter design
+- [x] Re-measure both rows on the fix-pass head
 
 ## Session
 
 - Created: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 - Implementation: this walk (2026-12-03)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T19:17:57Z
+- Review oracle round 1: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not reported, turn cap 120 — 2026-12-03. Fix pass requested for M1 and M2.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 513d9ea0-8564-49f2-ad26-03c08c6b3481, max-turns 120, artifacts general.md, merged.md — 2026-12-02T19:20:46Z
+- Fix pass (implement-fix-2): resume tests, architecture note, emitter design, remeasure — 2026-12-03
+
+## Review
+
+- Round 1: M1 and M2 implemented on the fix pass. Round 2 is the host's next node.
 
 ## Notes
 
@@ -52,11 +63,15 @@ The generated `Publish<TNotification>` path should stay behavior-compatible and 
 
 The comparison host has one unscoped notification, so `interface-publish` never entered `PublishTyped`. It paid `GetRequiredService` on every call. Notification handlers now resolve from the existing scoped `HandlerCache` on a dispatcher that already caches request handlers. A host with several notification types still runs every assignable handler, most-derived first. A completed handler is observed inline. A fault, a cancellation, an incomplete task, or a throw before a task is returned stays on the `ValueTask` the caller awaits.
 
-No golden file stores generated publish source. The generator suites cover delivery order and the cache shape.
+No golden file stores generated publish source. Compilation tests cover delivery order. `PublishResumeTests` covers the multi-type resume path for `Publish<TNotification>` and `Publish(object)`: an incomplete most-derived handler, a synchronous throw before a `ValueTask` is returned, a faulted handler, and a canceled handler. That class also checks that a type which handles an unchained request and a notification has one `HandlerCache` slot, and that send and both publish entry points reach it.
 
 `mediator-emitter.publish.cs` crossed the 500-line cap, so cache slot naming moved to `mediator-emitter.cache.cs`. That split does not change the generated mediator.
 
 `ganda repo audit` — pass (recorded check set reused, `kanban-landed` rechecked after merging `origin/master`). `vscode-window-icon` is not in that pass.
+
+### Review
+
+Round 1 (effort 2, reviewer: general) found 1 open bug and 1 open suggestion. The fix pass added `publish-resume-tests.cs` for M1. For M2 it updated `documentation/architecture.md` and the design regions in `mediator-emitter.cs` and `mediator-emitter.publish.cs`. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
@@ -73,6 +88,8 @@ Covering tests are xunit projects, not Jaribu runfiles (no `#if !JARIBU_MULTI`).
 - `dotnet test tests/timewarp-mediator-generators-compilation-tests/timewarp-mediator-generators-compilation-tests.csproj -c Release --no-build` — 98 passed
 - `dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generators-tests.csproj -c Release --no-build` — 53 passed
 
+Pre-review head (not the final measurement):
+
 `./bin/dev benchmark run interface-publish --base origin/master` — verdict `win`:
 
 ```json
@@ -83,4 +100,24 @@ Covering tests are xunit projects, not Jaribu runfiles (no `#if !JARIBU_MULTI`).
 
 ```json
 {"schema":"dev-benchmark/v1","benchmark":"scoped-publish","unit":"ns","base":{"ref":"origin/master","commit":"c64d9182184ab8436822629a1b011ea93f10c1aa","dirty":false,"median":37.6168,"mad":0.7757,"samples":30},"head":{"ref":"HEAD","commit":"b0c4d7b22d57fc67ebb850e163cc1442262f61e0","dirty":true,"median":38.4227,"mad":1.1362,"samples":30},"ratio":1.0214,"noiseBand":0.0367,"verdict":"noise"}
+```
+
+Fix pass, final head. `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+
+`ganda repo audit` — pass (42 passed, 0 failed, 1 warning). `vscode-window-icon` is the warning.
+
+`publish-resume-tests.cs` is an xunit class, not a Jaribu runfile (no `#if !JARIBU_MULTI`). `./bin/dev test` takes no file argument, so this walk ran the class through the test project. CI runs the full suite.
+
+- `dotnet test tests/timewarp-mediator-generators-compilation-tests/timewarp-mediator-generators-compilation-tests.csproj -c Release --no-build --filter FullyQualifiedName~PublishResumeTests` — 5 passed
+
+`./bin/dev benchmark run interface-publish --base origin/master` — verdict `win`:
+
+```json
+{"schema":"dev-benchmark/v1","benchmark":"interface-publish","unit":"ns","base":{"ref":"origin/master","commit":"8638d8ba50e26b1780150fddca85a7f5fd088b77","dirty":false,"median":43.231,"mad":3.3837,"samples":30},"head":{"ref":"HEAD","commit":"46266e8b93d29fec18cd15801e6edb274d52f28c","dirty":true,"median":27.2907,"mad":3.8422,"samples":30},"ratio":0.6313,"noiseBand":0.1639,"verdict":"win"}
+```
+
+`./bin/dev benchmark run scoped-publish --base origin/master` — verdict `noise`:
+
+```json
+{"schema":"dev-benchmark/v1","benchmark":"scoped-publish","unit":"ns","base":{"ref":"origin/master","commit":"8638d8ba50e26b1780150fddca85a7f5fd088b77","dirty":false,"median":38.5906,"mad":0.9062,"samples":30},"head":{"ref":"HEAD","commit":"46266e8b93d29fec18cd15801e6edb274d52f28c","dirty":true,"median":38.6392,"mad":0.7874,"samples":30},"ratio":1.0013,"noiseBand":0.0316,"verdict":"noise"}
 ```

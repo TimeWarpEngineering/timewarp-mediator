@@ -9,7 +9,10 @@
 // completed handler inline and continue; a fault, a cancellation, an incomplete task, or a throw
 // before a task is returned stays on the ValueTask the caller awaits.
 // Notification handlers join HandlerCache only when that dispatcher already has one for requests.
-// A publisher with no unchained request still resolves its handlers on each publish.
+// A cached slot calls GetRequiredService once, so a transient registration is one instance per
+// scope, and a type that handles a request and a notification has one slot.
+// Publisher_{Scope} has no requests. A Mediator whose requests all have behaviors has no cache.
+// Both resolve notification handlers on each publish.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
