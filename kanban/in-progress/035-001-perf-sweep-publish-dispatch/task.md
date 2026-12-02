@@ -47,11 +47,12 @@ The multi-type path needs tests on both `Publish<TNotification>` and `Publish(ob
 - Review oracle round 1: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not reported, turn cap 120 — 2026-12-03. Fix pass requested for M1 and M2.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 513d9ea0-8564-49f2-ad26-03c08c6b3481, max-turns 120, artifacts general.md, merged.md — 2026-12-02T19:20:46Z
 - Fix pass (implement-fix-2): resume tests, architecture note, emitter design, remeasure — 2026-12-03
+- Review oracle round 2: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not reported, turn cap 120 — 2026-12-03. M1 and M2 fixed, no new findings, disposition clean.
 
 ## Review
 
-- Round 1: M1 and M2 implemented on the fix pass. Round 2 is the host's next node.
-
+- Round 1: M1 and M2 implemented on the fix pass.
+- Round 2: Done
 ## Notes
 
 - Parent: 035. Umbrella: timewarp-ganda 599.
@@ -72,6 +73,8 @@ No golden file stores generated publish source. Compilation tests cover delivery
 ### Review
 
 Round 1 (effort 2, reviewer: general) found 1 open bug and 1 open suggestion. The fix pass added `publish-resume-tests.cs` for M1. For M2 it updated `documentation/architecture.md` and the design regions in `mediator-emitter.cs` and `mediator-emitter.publish.cs`. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2 (effort 2, reviewer: general) re-checked the fix delta `46266e8..3d46692`. M1 and M2 are fixed, with no new findings. Final counts: bug 1 fixed, suggestion 1 fixed, nit 0; 0 open, 0 wontfix. Disposition: **clean**. The fix commit changes only tests, docs, and comments, so the final-head benchmark verdicts below apply to the generated code as merged. Files: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
