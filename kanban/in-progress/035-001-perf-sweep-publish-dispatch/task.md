@@ -55,6 +55,8 @@ No golden file stores generated publish source. The generator suites cover deliv
 
 `mediator-emitter.publish.cs` crossed the 500-line cap, so cache slot naming moved to `mediator-emitter.cache.cs`. That split does not change the generated mediator.
 
+`ganda repo audit` — pass (recorded check set reused, `kanban-landed` rechecked after merging `origin/master`). `vscode-window-icon` is not in that pass.
+
 ### How to validate
 
 Smoke: `./bin/dev benchmark run interface-publish --base origin/master` and `./bin/dev benchmark run scoped-publish --base origin/master`.
