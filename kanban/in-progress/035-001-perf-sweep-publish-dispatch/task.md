@@ -39,6 +39,7 @@ The generated `Publish<TNotification>` path should stay behavior-compatible and 
 
 - Created: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 - Implementation: this walk (2026-12-03)
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T19:17:57Z
 
 ## Notes
 
