@@ -53,12 +53,13 @@ Fix pass for review round 1. The original list / run contract above stays. This 
 - Review round 1: 2026-12-03, review oracle (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. Open: 2 bug, 1 suggestion, 2 nit (M1–M5 in `review/round-1/merged.md`). A fix pass is needed. No disposition yet. The goal restatement matches the task (no misread).
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c86f42a3-7e34-43da-b25e-d376b34fcc06, max-turns 200, artifacts general.md, merged.md — 2026-12-02T18:09:03Z
 - Fix pass (review round 1, M1–M5): 2026-12-03. The named-row sample warms up by time so the timed loop runs tier-1 code with PGO left on. `LibTargetFramework` replaces `GateTargetFramework`. The unreleased 15.0.0 notes keep the recorded numbers and no longer link the deleted baseline or claim a gate. The weekly job is documented as a HEAD plumbing smoke that does not fail on `regression`.
+- Review round 2: 2026-12-03, review oracle (claude, model claude-opus-5-5), effort 2, roster general, turn cap 120. M1–M5 fixed and no new findings. Disposition `clean`. No misread.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-- Round 1 fix pass: M1–M5 implemented on this branch. Round 2 has not run.
-
+- Round 1 fix pass: M1–M5 implemented on this branch.
+- Round 2: Done
 ## Notes
 
 - Eval: https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-11-agent-perf-sweep.md
@@ -81,6 +82,14 @@ Review round 1 fix pass: the named-row sample warms up for 750 ms, sleeps 200 ms
 | `state-pipeline` | 1018.73, 1129.95, 1029.66 | 154.76, 153.14, 148.90 |
 
 One after-run with `DOTNET_TC_CallCountingDelayMs=0`: `interface-send` 26.89, `state-pipeline` 159.35. One after-run with `DOTNET_TieredCompilation=0`: `interface-send` 14.31, `state-pipeline` 282.91. The default timed loop is no longer the tier-0 cost.
+
+### Review disposition
+
+- Rounds: 2. Round 1 was effort 3 and round 2 effort 2. Both used the roster general (claude-opus-5-5).
+- Final counts: bug 2 fixed, suggestion 1 fixed, nit 2 fixed. 0 open, 0 wontfix.
+- Disposition: `clean`.
+- Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Optional follow-up, outside this review's scope: the 14.0 blog post and the v14 draft release notes link `blob/master/documentation/benchmarks/comparison-baseline.md`, which this branch deletes.
 
 ### How to validate
 
