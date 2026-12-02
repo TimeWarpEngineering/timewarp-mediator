@@ -24,8 +24,12 @@
 // disposes the cache, and the next send throws ObjectDisposedException. Nothing is stored in
 // a thread-static slot. Static Dispatch_* still resolves from the scope so a call site can
 // pass the provider without the dispatcher instance.
-// Publish<TNotification> type-tests the typed value and awaits each assignable handler
-// sequentially. It does not cast to object. Publish(object) keeps that cast for late-bound hosts.
+// Publish<TNotification> type-tests the typed value and runs every assignable handler,
+// most-derived first. It does not cast to object. One bound type returns that handler
+// ValueTask. Several bound types observe a completed handler inline; a fault, a cancellation,
+// an incomplete task, or a throw before a task is returned stays on the caller's ValueTask.
+// Publish(object) keeps the same sequence. A dispatcher that already caches request handlers
+// resolves notification handlers from that same scoped cache.
 // Registration is an internal extension class in the host generated namespace. The class name is
 // the namespace with '.' removed plus ServiceCollectionExtensions. It registers the dispatcher,
 // scoped sender/publisher, concrete handlers and behaviors, a chain per request that has
@@ -164,7 +168,7 @@ internal static partial class MediatorEmitter
 
     if (includePublish)
     {
-      EmitPublish(builder, names, notifications);
+      EmitPublish(builder, names, notifications, NotificationCacheProperties(names, requests, notifications));
     }
 
     if (includeSend)
@@ -187,7 +191,7 @@ internal static partial class MediatorEmitter
 
       if (HasUnchainedRequest(requests))
       {
-        EmitHandlerCache(builder, names, requests);
+        EmitHandlerCache(builder, names, requests, notifications);
       }
     }
 

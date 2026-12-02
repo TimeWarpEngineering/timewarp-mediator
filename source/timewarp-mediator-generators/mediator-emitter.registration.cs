@@ -4,23 +4,20 @@
 
 #region Design
 // Registration is an internal extension in the host generated namespace. Each scope gets its own sender, publisher, and type switch.
+// HandlerCache slots include notification handlers when this dispatcher already caches unchained request handlers.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
 
 internal static partial class MediatorEmitter
 {
-  private static void EmitHandlerCache(StringBuilder builder, MemberNames names, List<EmissionRequest> requests)
+  private static void EmitHandlerCache(
+      StringBuilder builder,
+      MemberNames names,
+      List<EmissionRequest> requests,
+      List<EmissionNotification> notifications)
   {
-    List<TypeModel> handlers = new();
-    HashSet<TypeModel> seen = new(TypeModelKeyComparer.Instance);
-    foreach (EmissionRequest request in requests)
-    {
-      if (request.ClosedBehaviors.Length == 0 && seen.Add(request.HandlerType))
-      {
-        handlers.Add(request.HandlerType);
-      }
-    }
+    List<(TypeModel Handler, string Property, string Field)> slots = CacheSlots(names, requests, notifications);
 
     builder.AppendLine();
     builder.AppendLine("    private HandlerCache LiveCache()");
@@ -39,7 +36,6 @@ internal static partial class MediatorEmitter
     builder.AppendLine("    internal sealed class HandlerCache : global::System.IDisposable");
     builder.AppendLine("    {");
     builder.AppendLine("        private readonly global::System.IServiceProvider Scope;");
-    List<(TypeModel Handler, string Property, string Field)> slots = HandlerSlots(names, handlers);
     foreach ((TypeModel Handler, string Property, string Field) slot in slots)
     {
       builder.Append("        private ").Append(Fq(slot.Handler)).Append("? ").Append(slot.Field).AppendLine(";");
