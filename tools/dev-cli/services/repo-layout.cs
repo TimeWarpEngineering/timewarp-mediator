@@ -43,11 +43,11 @@ internal static class RepoLayout
     ])
   ];
 
-  // Exact lib/ folders TimeWarp.Mediator may ship. net11.0 is the only target and the
-  // regression-gate runtime. A stray or missing folder changes what consumers resolve.
-  internal const string GateTargetFramework = "net11.0";
+  // Exact lib/ folders TimeWarp.Mediator may ship. net11.0 is the only target.
+  // A stray or missing folder changes what consumers resolve.
+  internal const string LibTargetFramework = "net11.0";
 
-  internal static readonly string[] LibTargetFrameworks = [GateTargetFramework];
+  internal static readonly string[] LibTargetFrameworks = [LibTargetFramework];
 
   internal static readonly string[] LibPackageIds = ["TimeWarp.Mediator"];
 
@@ -60,11 +60,6 @@ internal static class RepoLayout
     ["timewarp-mediator-examples-aot"] = "aot-pong",
     ["timewarp-mediator-examples-named-pipelines"] = "server:hello"
   };
-
-  internal static readonly (string Name, string Project)[] BenchmarkProjects =
-  [
-    ("comparison", "tests/timewarp-mediator-benchmarks-comparison/timewarp-mediator-benchmarks-comparison.csproj")
-  ];
 
   /// <summary>Reads the single <c>&lt;Version&gt;</c> from source/Directory.Build.props.</summary>
   internal static string? ReadVersion(string repoRoot)

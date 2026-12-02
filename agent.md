@@ -21,7 +21,8 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 | `./bin/dev test [--no-build] [--quiet]` | Run the test suite |
 | `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs, the TWM001–TWM004 analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong` |
 | `./bin/dev verify-samples [--no-build]` | Build every `samples/**/*.csproj`, then run each Exe sample and require exit code 0 (aot and named-pipelines also check their output) |
-| `./bin/dev benchmark [--project comparison] [--framework net11.0] [--filter <glob>] [--record] [--gate] [--aot]` | Run BenchmarkDotNet on the comparison project. The default (and only) framework is `net11.0`. `--record` rewrites `documentation/benchmarks/comparison-baseline.md`. `--gate` runs `net11.0` and fails when a `TimeWarp*` row exceeds `comparison-baseline.md`. `--aot` publishes that project for `net11.0` with `PublishAot` (`BenchmarkAot=true`, BenchmarkDotNet omitted) and writes `documentation/benchmarks/comparison-baseline-aot.md`. Those numbers are not gated. Pass only one of `--record`, `--gate`, and `--aot`. The comparison project pins BenchmarkDotNet `0.16.0-preview.2`. `0.15.8` throws on a net11.0 host (`RuntimeMoniker.NotRecognized`) before it measures, and `0.16.0` stable is not on nuget.org yet. Not part of `workflow`. CI runs `--gate` on a weekly schedule and `workflow_dispatch` mode `benchmark` |
+| `./bin/dev benchmark list` | Named TimeWarp rows of the comparison host (unit `ns`). `--json` prints `{name, description, unit}`. Empty would mean this repo is outside a perf sweep |
+| `./bin/dev benchmark run <name> --base <git-ref>` | Build that row at the base commit and at the working tree, then print one `dev-benchmark/v1` JSON verdict (ratio, noise band, `win` / `noise` / `regression`) on stdout. Not part of `workflow`. The weekly `benchmark` job is a plumbing smoke of `interface-send` against `HEAD` (the commit compared with itself). It prints a noise-band reading and does not fail when the verdict is `regression`. It is not a pull-request check |
 | `./bin/dev workflow [--mode pr\|merge\|release]` | CI pipeline. On a pull request the shared `PullRequestBuildClassifier` (TimeWarp.Nuru.DevCli) runs first and exits 0 without building when only non-build paths changed (kanban, documentation, root markdown; additions in `.timewarp/dev.jsonc` `pullRequestBuild`). Otherwise: clean → build → test → verify-samples → pack. Release mode: clean → build → pack → check-version → push |
 | `./bin/dev check-version [--strict]` | Fail if `<Version>` is already published on nuget.org for `TimeWarp.Mediator` or `TimeWarp.Mediator.Generators` |
 | `./bin/dev release [--dry-run]` | Tag `v<Version>` and create the GitHub Release |
@@ -67,7 +68,7 @@ See `documentation/architecture.md` and `documentation/diagnostics.md`.
 - `timewarp-mediator-generators-tests`: generator golden files and dispatch tests
 - `timewarp-mediator-generators-compilation-tests`: compilation, host dispatch, and incrementality (`Cached` on an unrelated edit)
 - `timewarp-mediator-analyzers-tests`: TWM001–TWM004
-- `timewarp-mediator-benchmarks-comparison`: BenchmarkDotNet (`./bin/dev benchmark`). Baseline files `documentation/benchmarks/comparison-baseline.md` (net11.0 gate) and `comparison-baseline-aot.md` (`--aot`, not gated). The scoped martinothamar peer is a separate project so that compilation has one ServiceLifetime
+- `timewarp-mediator-benchmarks-comparison`: the comparison host. `./bin/dev benchmark run <name>` measures one TimeWarp row (`--metric`). `dotnet run` with no `--metric` is the manual BenchmarkDotNet ranking against MediatR and martinothamar. The scoped martinothamar peer is a separate project so that compilation has one ServiceLifetime. Publish with `-p:BenchmarkAot=true` prints a native TimeWarp table; that table is not a `dev benchmark` verdict
 - `timewarp-mediator-package-smoke`: outside-consumer smoke over the packed nupkgs; not in the slnx, run by `dev pack`
 
 The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-tests` are removed.
@@ -82,7 +83,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 - `TimeWarp.Mediator`: `net11.0` only (since 15.0.0-beta.9)
 - `TimeWarp.Mediator.Generators` and the analyzer project: `net11.0` (since 15.0.0-beta.9). The .NET 11 SDK compiler runs on .NET 11 and loads them. Visual Studio and .NET Framework MSBuild are not supported. RS1041 (compiler extension not on `netstandard2.0`) is off in those two projects only (Steven 2026-11-14)
 - Tests, benchmarks, samples, and the package smoke consumer: `net11.0`
-- Dev CLI (`tools/dev-cli/dev.cs`): `net11.0`, pinned with `#:property TargetFramework=net11.0`. `TimeWarp.Nuru` 4.0.0-beta.18 ships `lib/net11.0` only. `global.json` pins the GA SDK `11.0.100` (`rollForward: latestFeature`). CI installs `11.0.x` on the GA channel only.
+- Dev CLI (`tools/dev-cli/dev.cs`): `net11.0`, pinned with `#:property TargetFramework=net11.0`. `TimeWarp.Nuru` 4.0.0-beta.19 ships `lib/net11.0` only. `global.json` pins the GA SDK `11.0.100` (`rollForward: latestFeature`). CI installs `11.0.x` on the GA channel only.
 
 ### Key Dependencies
 

@@ -13,7 +13,7 @@
   <Import Project="..\..\source\timewarp-mediator-generators\build-transitive\timewarp-mediator-generators.props" />
 
   <!-- PublishAot lane. BenchmarkDotNet's host is not part of that compilation.
-       dev benchmark aot sets BenchmarkAot and publishes this project. -->
+       Publish with -p:BenchmarkAot=true to print the TimeWarp* table. That table is not a dev benchmark verdict. -->
   <PropertyGroup Condition="'$(BenchmarkAot)' == 'true'">
     <PublishAot>true</PublishAot>
     <IsAotCompatible>true</IsAotCompatible>

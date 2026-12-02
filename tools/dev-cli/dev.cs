@@ -20,8 +20,9 @@
 // Entry point for the TimeWarp.Mediator development CLI
 #endregion
 #region Design
-// Thin Nuru wrapper. Shared endpoints (clean, self-install, check-version) come
-// from TimeWarp.Nuru.DevCli. Local endpoints map the former Build.ps1 / Push.ps1
+// Thin Nuru wrapper. Shared endpoints (clean, self-install, check-version,
+// benchmark list, benchmark run) come from TimeWarp.Nuru.DevCli. Local endpoints
+// map the former Build.ps1 / Push.ps1
 // path: build and test the root slnx, pack the product projects, push via
 // workflow (key from NUGET_API_KEY env; --api-key for local use). Product lives
 // under source/.
