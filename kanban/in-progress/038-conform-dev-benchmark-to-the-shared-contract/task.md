@@ -41,6 +41,7 @@ Done means:
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-13)
 - Groomed: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 - Implementation: 2026-12-03. Editing `tools/dev-cli/Directory.Build.props` made `package-pin-currency` apply, so the dev-cli pins moved to Nuru and Nuru.DevCli `4.0.0-beta.19` and Amuru and Amuru.Tools `3.0.0-beta.12`. DevCli's benchmark sources are the same bytes as beta.18. The cross-library BenchmarkDotNet table stays a manual `dotnet run` with no `--metric`; it is not a named benchmark, because the contract sample is one cost.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T18:06:20Z
 
 ## Notes
 
