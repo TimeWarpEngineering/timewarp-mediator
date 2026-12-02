@@ -18,11 +18,11 @@ Nuru 578 is done. The shared `benchmark list` / `benchmark run --base` plumbing 
 
 ## Checklist
 
-- [ ] Re-read the contract and shared plumbing from nuru 578
-- [ ] Name Mediator's benchmarks and expose them through `dev benchmark list`
-- [ ] Implement `dev benchmark run <name> --base <git-ref>` on the shared plumbing (same-run A/B, ratio, noise band, verdict)
-- [ ] Retire the stored-baseline comparison under `documentation/benchmarks/` and `--gate` once `run --base` replaces it (delete outright, no compat shim)
-- [ ] Update docs and keep the weekly hosted benchmark job off the PR path
+- [x] Re-read the contract and shared plumbing from nuru 578
+- [x] Name Mediator's benchmarks and expose them through `dev benchmark list`
+- [x] Implement `dev benchmark run <name> --base <git-ref>` on the shared plumbing (same-run A/B, ratio, noise band, verdict)
+- [x] Retire the stored-baseline comparison under `documentation/benchmarks/` and `--gate` once `run --base` replaces it (delete outright, no compat shim)
+- [x] Update docs and keep the weekly hosted benchmark job off the PR path
 
 ## Goal (implementer restatement)
 
@@ -40,9 +40,32 @@ Done means:
 
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-13)
 - Groomed: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
+- Implementation: 2026-12-03. Editing `tools/dev-cli/Directory.Build.props` made `package-pin-currency` apply, so the dev-cli pins moved to Nuru and Nuru.DevCli `4.0.0-beta.19` and Amuru and Amuru.Tools `3.0.0-beta.12`. DevCli's benchmark sources are the same bytes as beta.18. The cross-library BenchmarkDotNet table stays a manual `dotnet run` with no `--metric`; it is not a named benchmark, because the contract sample is one cost.
 
 ## Notes
 
 - Eval: https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-11-agent-perf-sweep.md
 - why: Steven 2026-11-13, perf-sweep split across repos
 - why: Steven 2026-12-03, backlog review: nuru 578 shipped, stale wait text removed, moved to to-do
+
+## Results
+
+`dev benchmark list` names eleven TimeWarp rows of the comparison host. `dev benchmark run <name> --base <git-ref>` is the shared command. The local `benchmark` route, `BenchmarkGate`, `--record`, `--gate`, `--aot`, and both files under `documentation/benchmarks/` are deleted. The weekly job still runs only on the Monday schedule and on `workflow_dispatch` mode `benchmark`, and it calls `benchmark run interface-send --base HEAD`.
+
+The same comparison project with no `--metric` argument still starts BenchmarkDotNet, so the MediatR and martinothamar ranking can be run by hand. That ranking is not one of the eleven names.
+
+### How to validate
+
+Smoke: `./bin/dev benchmark list`, then `./bin/dev benchmark run interface-send --base HEAD --samples 3 --warmup 1`.
+
+Expect: the list starts with `interface-send` and `[ns]`. The run exits 0 and prints one JSON object whose `schema` is `dev-benchmark/v1` and whose `verdict` is `win`, `noise`, or `regression`.
+
+On this tree, that run printed `verdict` `noise` (ratio 0.968, noise band 0.0857) for commit `44e9c2f8ff3659cd87eb299093e456c9806af41c`, base and head the same commit.
+
+Gates:
+
+- `./bin/dev build` — pass, 0 warnings, 0 errors. Repeated after the pin bump: pass, 0 warnings, 0 errors.
+- No standalone runfile was added or edited. `tests/timewarp-mediator-generators-tests/benchmark-gate-tests.cs` was removed. It was an xunit class (no `#if !JARIBU_MULTI`). The generators test project compiles in `./bin/dev build`. CI runs the suite.
+- `ganda repo audit` — pass, 42 passed, 0 failed, 1 warning (`vscode-window-icon`). Repeated after the pin bump: same result.
+- `./bin/dev benchmark list` — 11 names, `interface-send` first.
+- `./bin/dev benchmark run interface-send --base HEAD --samples 3 --warmup 1` — exit 0, `dev-benchmark/v1`, verdict `noise`.
