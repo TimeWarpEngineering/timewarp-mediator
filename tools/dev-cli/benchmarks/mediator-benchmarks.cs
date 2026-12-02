@@ -10,7 +10,8 @@
 // The BenchmarkDotNet table (no `--metric`) stays a manual run. It answers how
 // Mediator ranks against MediatR and martinothamar, which is not a base-versus-head
 // cost, so it is not a name in this list. Stored baselines are not read or written.
-// A base tree without `--metric` fails PrepareAsync.
+// `--base` must be the commit that added `--metric`, or a later commit. An earlier
+// tree builds, then fails the first sample (no `ns=` line).
 #endregion
 
 namespace DevCli;

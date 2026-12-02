@@ -11,6 +11,12 @@
 // anything and does not read a stored number.
 // A name that is not a TimeWarp row exits 1. The manual BenchmarkDotNet comparison
 // is the entry point with no `--metric` argument. Names match DevBenchmarks.
+// Warmup is two stretches of wall time with a short sleep between them. A fixed
+// call count ends inside the tiered-compilation call-counting delay, and the timed
+// loop then measures tier-0 code. The first stretch queues the tier-1 compile
+// (PGO stays on), the sleep lets that compile install, and the second stretch runs
+// the installed code. The project does not set TieredCompilation to false: that
+// would also change the manual BenchmarkDotNet run.
 #endregion
 
 using System.Diagnostics;
@@ -21,9 +27,16 @@ namespace MediatorBenchmarks;
 
 internal static class MetricBenchmark
 {
-  private const int Warmup = 10_000;
-
   private const int Iterations = 100_000;
+
+  // Past the 100 ms call-counting delay, after tier-0 JIT of the hot path settles.
+  private static readonly TimeSpan PromoteWarmup = TimeSpan.FromMilliseconds(750);
+
+  // Background tier-1 compilation installs during this pause.
+  private static readonly TimeSpan TierInstallPause = TimeSpan.FromMilliseconds(200);
+
+  // Run the installed tier-1 code before the timed loop.
+  private static readonly TimeSpan SteadyWarmup = TimeSpan.FromMilliseconds(250);
 
   internal static int Run(string name)
   {
@@ -36,10 +49,9 @@ internal static class MetricBenchmark
       return 1;
     }
 
-    for (int index = 0; index < Warmup; index++)
-    {
-      invoke();
-    }
+    Warmup(invoke, PromoteWarmup);
+    Thread.Sleep(TierInstallPause);
+    Warmup(invoke, SteadyWarmup);
 
     long started = Stopwatch.GetTimestamp();
     for (int index = 0; index < Iterations; index++)
@@ -68,6 +80,16 @@ internal static class MetricBenchmark
     "architecture-send" => () => Keep(benchmarks.TimeWarpGeneratedArchitectureSend().GetAwaiter().GetResult()),
     _ => null
   };
+
+  private static void Warmup(Action invoke, TimeSpan duration)
+  {
+    long ticks = (long)(duration.TotalSeconds * Stopwatch.Frequency);
+    long started = Stopwatch.GetTimestamp();
+    while (Stopwatch.GetTimestamp() - started < ticks)
+    {
+      invoke();
+    }
+  }
 
   // NoInlining keeps the store visible. A generic static field holds T without boxing a struct.
   [MethodImpl(MethodImplOptions.NoInlining)]

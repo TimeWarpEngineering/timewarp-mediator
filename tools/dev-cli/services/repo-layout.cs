@@ -45,9 +45,9 @@ internal static class RepoLayout
 
   // Exact lib/ folders TimeWarp.Mediator may ship. net11.0 is the only target.
   // A stray or missing folder changes what consumers resolve.
-  internal const string GateTargetFramework = "net11.0";
+  internal const string LibTargetFramework = "net11.0";
 
-  internal static readonly string[] LibTargetFrameworks = [GateTargetFramework];
+  internal static readonly string[] LibTargetFrameworks = [LibTargetFramework];
 
   internal static readonly string[] LibPackageIds = ["TimeWarp.Mediator"];
 

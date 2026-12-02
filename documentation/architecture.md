@@ -287,5 +287,6 @@ better. Nothing reads or writes a stored baseline.
 `dotnet run` on that project with no `--metric` argument is the manual BenchmarkDotNet
 comparison against MediatR and martinothamar. That ranking is not a named benchmark.
 
-The weekly `benchmark` job runs `interface-send` against `HEAD`. It is not part of
-`./bin/dev workflow` and it does not run on a pull request.
+The weekly `benchmark` job runs `interface-send` against `HEAD` (the commit compared
+with itself). It prints a noise-band reading. It does not fail when the verdict is
+`regression`. It is not part of `./bin/dev workflow` and it does not run on a pull request.

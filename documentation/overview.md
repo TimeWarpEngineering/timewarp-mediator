@@ -58,7 +58,7 @@ pre-installed `./bin/dev`.
 |---|---|---|
 | push to `master`, pull request to `master` | `ci` | `dev workflow`: clean → build → test → verify-samples (runs every sample) → pack (layout gate and package smoke). Uploads `Packages-<run number>`. |
 | `workflow_dispatch` with `mode=merge` (default) | `ci` | Same as above. Never publishes. |
-| `workflow_dispatch` with `mode=benchmark`, and a weekly Monday schedule (`17 6 * * 1` UTC) | `benchmark` | `dev benchmark run interface-send --base HEAD` (short sample count). Prints a verdict. Not part of pull requests. A hosted runner is not the perf-sweep measurement. |
+| `workflow_dispatch` with `mode=benchmark`, and a weekly Monday schedule (`17 6 * * 1` UTC) | `benchmark` | `dev benchmark run interface-send --base HEAD` (short sample count). Plumbing smoke: the commit is compared with itself and the job prints a noise-band reading. The job does not fail when the verdict is `regression`. Not part of pull requests. A hosted runner is not the perf-sweep measurement. |
 | GitHub Release published | `publish` | Release guards → OIDC login → `dev workflow --mode release`: clean → build → pack → check-version → push. |
 | `workflow_dispatch` with `mode=release` and `confirm=release` | `publish` | Break-glass. Same as a release; see below. |
 | `workflow_dispatch` with `mode=probe` | `publish` | OIDC login only. No checkout, build or push. |
