@@ -15,8 +15,12 @@
 // A null argument, NoHandlerException, and a handler that throws before it returns a ValueTask
 // leave Send as a thrown exception. That exception is not captured in the returned task.
 // With behaviors, Dispatch_* resolves a scoped Chain_* and invokes it. The chain creates its
-// MessageHandlerDelegate steps once per scope. Each step resolves from that instance, so a
-// behavior may await before next and two scopes may send the same request together.
+// MessageHandlerDelegate steps once per scope and does not resolve a behavior or the handler
+// in that constructor. Each reference-type step resolves on first use. When the next resolve
+// returns the same instance, the step swaps in a delegate that reuses it. A different instance
+// is a transient registration, and that step keeps resolving on every call. A step that does
+// not run does not construct its service. A value-type step resolves on every call. Two scopes
+// may send the same request together.
 // No behaviors: the dispatcher resolves a scoped HandlerCache once and reuses it. Each handler
 // slot is filled on the first send of that request, so an unresolvable handler does not fail
 // other sends and an unsent request does not construct its handler. A transient registration

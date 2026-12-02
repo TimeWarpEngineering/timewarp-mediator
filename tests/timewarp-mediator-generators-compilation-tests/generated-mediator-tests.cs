@@ -28,7 +28,8 @@ public sealed class GeneratedMediatorTests
     generated.ShouldContain("AdaptResponse<");
     generated.ShouldNotContain("SendCore");
     generated.ShouldNotContain("ThreadStatic");
-    generated.ShouldContain("private readonly global::TimeWarp.Mediator.MessageHandlerDelegate<");
+    generated.ShouldContain("private volatile global::TimeWarp.Mediator.MessageHandlerDelegate<");
+    generated.ShouldContain("Next0 = Step0;");
     generated.ShouldContain("[assembly: global::TimeWarp.Mediator.GeneratedMediatorAttribute(typeof(global::");
     string registration = host.Compilation.SyntaxTrees
         .Single(tree => tree.FilePath.Contains("MediatorServiceCollectionExtensions.g.cs", StringComparison.Ordinal))
