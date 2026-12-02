@@ -14,7 +14,7 @@ Part of the cross-repo perf sweep, umbrella timewarp-ganda 599.
 - mediator 035 (first manual perf sweep; runs after this task)
 - ganda 599 (umbrella)
 
-Cross-repo order: do not start until nuru 578 has shipped the shared piece.
+Nuru 578 is done. The shared `benchmark list` / `benchmark run --base` plumbing ships in `TimeWarp.Nuru.DevCli` from 4.0.0-beta.17, and this repo pins 4.0.0-beta.18 or later, so nothing blocks this task.
 
 ## Checklist
 
@@ -27,9 +27,10 @@ Cross-repo order: do not start until nuru 578 has shipped the shared piece.
 ## Session
 
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-13)
+- Groomed: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 
 ## Notes
 
 - Eval: https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-11-agent-perf-sweep.md
-- Filed only; do not start until Steven says so.
 - why: Steven 2026-11-13, perf-sweep split across repos
+- why: Steven 2026-12-03, backlog review: nuru 578 shipped, stale wait text removed, moved to to-do
