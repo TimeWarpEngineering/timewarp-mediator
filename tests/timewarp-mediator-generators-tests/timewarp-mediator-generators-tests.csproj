@@ -19,8 +19,6 @@
   <ItemGroup>
     <!-- Manifest assertions parse the JSON instead of matching substrings. -->
     <Compile Include="..\timewarp-mediator-generators-compilation-tests\manifest-document.cs" Link="manifest-document.cs" />
-    <!-- The regression-gate parser lives in the dev CLI and is compiled into this suite. -->
-    <Compile Include="..\..\tools\dev-cli\services\benchmark-gate.cs" Link="benchmark-gate.cs" />
   </ItemGroup>
 
   <ItemGroup>

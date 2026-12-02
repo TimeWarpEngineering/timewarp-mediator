@@ -6,7 +6,7 @@
 // BenchmarkDotNet's NativeAotToolchain hosts BenchmarkDotNet, and that package is not
 // in the PublishAot compilation. This runner calls the same benchmark methods through
 // an Action, so the mean includes that delegate invoke. Each result is stored in a
-// generic static field and is not boxed. The numbers are not the regression gate.
+// generic static field and is not boxed. The table is not a `dev benchmark` verdict.
 #endregion
 
 #if BENCHMARK_AOT
@@ -29,7 +29,7 @@ internal static class AotBenchmarkRunner
     StringBuilder table = new();
     table.AppendLine("## MediatorBenchmarks.DispatchBenchmarks");
     table.AppendLine();
-    table.AppendLine("PublishAot runner. Not BenchmarkDotNet. Not gated.");
+    table.AppendLine("PublishAot runner. Not BenchmarkDotNet. Not a dev benchmark verdict.");
     table.AppendLine("Each iteration invokes the row through a delegate, so the mean includes that call.");
     table.AppendLine("The result is stored in a generic static field and is not boxed.");
     table.AppendLine($"Warmup {Warmup.ToString(CultureInfo.InvariantCulture)}, iterations {Iterations.ToString(CultureInfo.InvariantCulture)}.");

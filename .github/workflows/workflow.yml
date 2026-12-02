@@ -18,6 +18,7 @@ name: CI/CD
 # SDK: global.json pins 11.0.100 (latestFeature).
 # Each job installs 11.0.x on the GA channel.
 # benchmark job: weekly and workflow_dispatch mode=benchmark. Not on pull requests.
+# It prints a same-run verdict for interface-send. It is not a pull-request check.
 on:
   push:
     branches: [ master, main ]
@@ -30,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish; also requires confirm and must run on the release tag. probe = trusted-publishing check only (OIDC login, no build, no publish). benchmark = net11.0 comparison gate only.'
+        description: 'Pipeline mode. merge = build and test only (default). release = break-glass publish; also requires confirm and must run on the release tag. probe = trusted-publishing check only (OIDC login, no build, no publish). benchmark = interface-send verdict only (not a pull request).'
         type: choice
         options:
           - merge
@@ -220,7 +221,8 @@ jobs:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release
 
-  # Off the pull-request path until three consecutive hosted runs stay inside the gate.
+  # Same-run verdict for interface-send. Not a pull-request check: a hosted runner
+  # is not the perf-sweep measurement.
   benchmark:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'benchmark')
     runs-on: ubuntu-latest
@@ -247,5 +249,5 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'tools/dev-cli/**', 'nuget.config') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      - name: Benchmark gate (net11.0)
-        run: dotnet run --file tools/dev-cli/dev.cs -- benchmark --gate
+      - name: Benchmark verdict (interface-send)
+        run: dotnet run --file tools/dev-cli/dev.cs -- benchmark run interface-send --base HEAD --samples 5 --warmup 1

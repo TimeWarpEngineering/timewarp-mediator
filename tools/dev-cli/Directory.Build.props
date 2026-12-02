@@ -24,6 +24,7 @@
     <Compile Include="global-usings.cs" />
     <Compile Include="endpoints/**/*.cs" />
     <Compile Include="services/**/*.cs" />
+    <Compile Include="benchmarks/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>

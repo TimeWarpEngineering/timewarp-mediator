@@ -1,0 +1,8 @@
+<Project>
+  <!-- Package props set NuruDevCliContentDirectory after Directory.Build.props. ReportedMetricBenchmark
+       is opt-in: compiling it only when AddRepoBenchmarks constructs it avoids CA1812. -->
+  <ItemGroup>
+    <Compile Include="$(NuruDevCliContentDirectory)benchmarks/reported-metric-benchmark.cs"
+             Condition="'$(NuruDevCliContentDirectory)' != ''" />
+  </ItemGroup>
+</Project>

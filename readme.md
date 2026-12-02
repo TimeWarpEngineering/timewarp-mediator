@@ -129,7 +129,7 @@ Package ids, `ValueTask` signatures, `Unit.ValueTask`, and the three consumer se
 - [architecture.md](documentation/architecture.md): contracts, dispatcher, registration, manifest, membership
 - [diagnostics.md](documentation/diagnostics.md): TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, and TWM012
 - [m2-named-pipelines.md](documentation/m2-named-pipelines.md): `ISender<TScope>`
-- [benchmarks/comparison-baseline.md](documentation/benchmarks/comparison-baseline.md): net11.0 gate (`./bin/dev benchmark --gate`). [comparison-baseline-aot.md](documentation/benchmarks/comparison-baseline-aot.md) is a record, not a gate.
+- `./bin/dev benchmark list` and `./bin/dev benchmark run <name> --base <git-ref>`: same-run base-versus-head verdict for a named TimeWarp row. See [architecture.md](documentation/architecture.md#benchmarks).
 - [overview.md](documentation/overview.md): versioning, CI and releasing
 - Release notes: [15.0.0](documentation/release-notes/15.0.0.md),
   [15.0.0-beta.9](documentation/release-notes/15.0.0-beta.9.md),
