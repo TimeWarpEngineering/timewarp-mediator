@@ -47,6 +47,7 @@ Acceptance:
 
 - Created: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 - Implementation: implementer oracle (2026-12-03). Chain steps reuse a reference-type service only after a second resolve returns the same instance.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T19:13:35Z
 
 ## Notes
 
