@@ -48,6 +48,12 @@ Acceptance:
 - Created: 26041685-80a9-4d8f-921e-21b71fd8a077 (2026-12-03)
 - Implementation: implementer oracle (2026-12-03). Chain steps reuse a reference-type service only after a second resolve returns the same instance.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T19:13:35Z
+- Review oracle: Claude Code (claude-opus-5-5), session id not exposed, effort 2, roster general, max-turns 120. Round 1 has 0 open; disposition `accepted-exceptions` (M1 nit wontfix) — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b2c44277-4b27-411d-a17a-7e5bc95b4b59, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-02T19:15:55Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -164,3 +170,11 @@ Gates:
 - `ganda repo audit` — pass, 42 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing). Exit 0.
 
 The compilation project (106 tests) and `timewarp-mediator-generators-tests` (53 tests) also passed in Release. Full `./bin/dev test` is the PR CI gate and was not run here.
+
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort 2 (by-diff budget, 776 lines).
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). 0 open.
+- Disposition: `accepted-exceptions`. M1 (nit) is wontfix: the full `./bin/dev test` and `verify-samples` run in the PR CI workflow, and the walk stops at the PR. Check CI before calling the PR ready.
+- No product fixes, so the recorded verdicts (`state-pipeline` `win`, `architecture-send` `win`) stand for the final head. No re-measure was needed.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
