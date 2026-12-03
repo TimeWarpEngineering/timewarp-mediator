@@ -80,13 +80,25 @@ same time.
 A request with no behaviors uses a scoped `HandlerCache` on the dispatcher. Each handler slot
 stays empty until that request is sent, then `GetRequiredService` fills it once for the scope.
 A handler that cannot be constructed fails only its own send. An unsent request does not
-construct its handler. A transient registration is still one instance per scope. Disposing the
+construct its handler. A transient registration is one instance per scope. Disposing the
 scope disposes the cache, and the next send throws `ObjectDisposedException`.
 
-`Publish<TNotification>` stays typed and awaits every assignable handler sequentially, most
-derived notification type first, then each type's handlers in display-name order. A handler of
-a base notification or of `INotification` runs for a derived notification. There is no
-pluggable notification publisher.
+That same cache holds notification handlers. A notification slot stays empty until the first
+publish that needs the handler, then `GetRequiredService` fills it once for the scope. A
+transient registration of a notification handler is one instance per scope on this dispatcher.
+A type that handles both an unchained request and a notification has one slot, and send and
+publish share it. `Publisher_{Scope}` is emitted with no request handlers, so it has no
+`HandlerCache` and resolves each notification handler on every publish. A `Mediator` whose
+requests all have behaviors also has no `HandlerCache` and resolves notification handlers on
+every publish.
+
+`Publish<TNotification>` stays typed and runs every assignable handler sequentially, most
+derived notification type first, then each type's handlers in display-name order. One bound
+notification returns that handler `ValueTask`. Several bound notifications observe a completed
+handler inline. A fault, a cancellation, or a throw before a task is returned stays on the
+caller's `ValueTask`, and later handlers do not run. An incomplete handler is awaited, and the
+later handlers then run once, in the same order. A handler of a base notification or of
+`INotification` runs for a derived notification. There is no pluggable notification publisher.
 
 `Send(object)` orders request cases most-derived first. A runtime type with no handler of its
 own dispatches through the first bound supertype in that order.
@@ -171,7 +183,9 @@ The analyzer checks every expansion after all generators have run (TWM013). The 
 
 It does not register `IRequestHandler<>`, `IPipelineBehavior<,>`, or `INotificationHandler<>`.
 `AddGeneratedMediator<TScope>()` does the same for `Sender_{Scope}` / `Publisher_{Scope}` and
-`ISender<TScope>` / `IPublisher<TScope>`. An unknown `TScope` throws `ArgumentException`.
+`ISender<TScope>` / `IPublisher<TScope>`. The cache for that scope, when it has a request with
+no behaviors, is `Sender_{Scope}.HandlerCache`. `Publisher_{Scope}` has no cache. An unknown
+`TScope` throws `ArgumentException`.
 
 Resolve `ISender` from an `IServiceScope`. Handlers and the cache are scoped. The dispatcher
 uses the provider it was resolved from.
