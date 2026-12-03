@@ -54,11 +54,14 @@ This pass merges `origin/master` with a merge commit. That master includes the w
 - Rework requested (Steven 2026-12-03, "merge 143 first, then rework 035-001 and merge it"): PR #143 (035-002, woven pipeline chain) merged to master and conflicts with this branch in `source/timewarp-mediator-generators/mediator-emitter.publish.cs`. Merge `origin/master` into this branch (merge commit, no rebase) and resolve the conflict so both changes stand: 035-002's chain steps (`EmitChainStep`, `EmitHandleReturn`, the `volatile` step fields and `Step*Cached`) and this task's publish dispatch and `HandlerCache` notification slots. Do not change either design. Then `./bin/dev build`, run the two generator test projects, and re-measure on the merged head: `./bin/dev benchmark run interface-publish --base origin/master` and `./bin/dev benchmark run scoped-publish --base origin/master`. Also run `state-pipeline` against `origin/master`; it must not read `regression`. Record the three verdicts in `## Results` under a "After merging master" heading. `interface-publish` not `win`: stop and say so in `## Results`; do not revert 035-002's code.
 - Rework (2026-12-03): merge commit `7ef8107` keeps both designs. Chain method bodies match `origin/master` and live in `mediator-emitter.chain.cs` so the combined publish file stays under the 500-line cap. `interface-publish` is `win`. `scoped-publish` and `state-pipeline` are `noise`.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T02:25:25Z
+- Review oracle round 3: Claude Opus 5.5 (tw-implementation-review, effort 3, roster general), session id not reported, turn cap 200 — 2026-12-03. Reviewed the master merge. No new findings. Disposition clean.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 943e2622-9ea5-4f87-b484-3baa65605ff2, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T02:27:10Z
 
 ## Review
 
 - Round 1: M1 and M2 implemented on the fix pass.
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Parent: 035. Umbrella: timewarp-ganda 599.
@@ -81,6 +84,8 @@ No golden file stores generated publish source. Compilation tests cover delivery
 Round 1 (effort 2, reviewer: general) found 1 open bug and 1 open suggestion. The fix pass added `publish-resume-tests.cs` for M1. For M2 it updated `documentation/architecture.md` and the design regions in `mediator-emitter.cs` and `mediator-emitter.publish.cs`. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 Round 2 (effort 2, reviewer: general) re-checked the fix delta `46266e8..3d46692`. M1 and M2 are fixed, with no new findings. Final counts: bug 1 fixed, suggestion 1 fixed, nit 0; 0 open, 0 wontfix. Disposition: **clean**. The fix commit changes only tests, docs, and comments, so the final-head benchmark verdicts below apply to the generated code as merged. Files: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+Round 3 (effort 3, reviewer: general) reviewed the master merge `7ef8107`. The chain emitters in `mediator-emitter.chain.cs` match `origin/master` byte for byte. The publish and cache code is unchanged from round 2. The product diff against master touches only this task's files. The three verdicts were measured on `7ef8107`, and every later commit changes only `task.md`. No new findings. Final counts: bug 1 fixed, suggestion 1 fixed, nit 0; 0 open, 0 wontfix. Disposition: **clean** (3 rounds). Files: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
