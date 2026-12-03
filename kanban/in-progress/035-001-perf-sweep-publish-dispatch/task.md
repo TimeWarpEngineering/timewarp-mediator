@@ -40,7 +40,7 @@ This pass merges `origin/master` with a merge commit. That master includes the w
 - [x] Win on `interface-publish`, `scoped-publish` is `noise`. Product change kept.
 - [x] Fix pass: resume-path tests for both publish entry points, and the cache note in the architecture doc and the emitter design
 - [x] Re-measure both rows on the fix-pass head
-- [ ] Merge `origin/master`, keep the chain steps and the notification cache, and re-measure `interface-publish`, `scoped-publish`, and `state-pipeline`
+- [x] Merge `origin/master`, keep the chain steps and the notification cache, and re-measure `interface-publish`, `scoped-publish`, and `state-pipeline`
 
 ## Session
 
@@ -52,6 +52,7 @@ This pass merges `origin/master` with a merge commit. That master includes the w
 - Fix pass (implement-fix-2): resume tests, architecture note, emitter design, remeasure — 2026-12-03
 - Review oracle round 2: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not reported, turn cap 120 — 2026-12-03. M1 and M2 fixed, no new findings, disposition clean.
 - Rework requested (Steven 2026-12-03, "merge 143 first, then rework 035-001 and merge it"): PR #143 (035-002, woven pipeline chain) merged to master and conflicts with this branch in `source/timewarp-mediator-generators/mediator-emitter.publish.cs`. Merge `origin/master` into this branch (merge commit, no rebase) and resolve the conflict so both changes stand: 035-002's chain steps (`EmitChainStep`, `EmitHandleReturn`, the `volatile` step fields and `Step*Cached`) and this task's publish dispatch and `HandlerCache` notification slots. Do not change either design. Then `./bin/dev build`, run the two generator test projects, and re-measure on the merged head: `./bin/dev benchmark run interface-publish --base origin/master` and `./bin/dev benchmark run scoped-publish --base origin/master`. Also run `state-pipeline` against `origin/master`; it must not read `regression`. Record the three verdicts in `## Results` under a "After merging master" heading. `interface-publish` not `win`: stop and say so in `## Results`; do not revert 035-002's code.
+- Rework (2026-12-03): merge commit `7ef8107` keeps both designs. Chain method bodies match `origin/master` and live in `mediator-emitter.chain.cs` so the combined publish file stays under the 500-line cap. `interface-publish` is `win`. `scoped-publish` and `state-pipeline` are `noise`.
 
 ## Review
 
@@ -127,4 +128,39 @@ Fix pass, final head. `./bin/dev build` — succeeded, 0 warnings, 0 errors.
 
 ```json
 {"schema":"dev-benchmark/v1","benchmark":"scoped-publish","unit":"ns","base":{"ref":"origin/master","commit":"8638d8ba50e26b1780150fddca85a7f5fd088b77","dirty":false,"median":38.5906,"mad":0.9062,"samples":30},"head":{"ref":"HEAD","commit":"46266e8b93d29fec18cd15801e6edb274d52f28c","dirty":true,"median":38.6392,"mad":0.7874,"samples":30},"ratio":1.0013,"noiseBand":0.0316,"verdict":"noise"}
+```
+
+### After merging master
+
+Merge commit `7ef8107` brings in 035-002. `EmitChain`, `ChainService`, `EmitChainStep`, and `EmitHandleReturn` match `origin/master` and sit in `mediator-emitter.chain.cs`. The combined `mediator-emitter.publish.cs` would have exceeded the 500-line cap, so that move keeps the cap without changing either design. Publish still resolves notification handlers from `HandlerCache` when the dispatcher already caches request handlers.
+
+`./bin/dev build` — succeeded, 0 warnings, 0 errors.
+
+Both generator projects are xunit, not Jaribu runfiles (no `#if !JARIBU_MULTI`). CI runs the full suite.
+
+- `dotnet test tests/timewarp-mediator-generators-compilation-tests/timewarp-mediator-generators-compilation-tests.csproj -c Release --no-build` — 111 passed
+- `dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generators-tests.csproj -c Release --no-build` — 53 passed
+
+`ganda repo audit` — pass (recorded check set reused, `kanban-landed` rechecked). 1 passed, 0 failed, 0 warnings.
+
+Smoke: `./bin/dev benchmark run interface-publish --base origin/master`, `./bin/dev benchmark run scoped-publish --base origin/master`, and `./bin/dev benchmark run state-pipeline --base origin/master`.
+
+Expect: `interface-publish` verdict `win`, and `scoped-publish` and `state-pipeline` not `regression`.
+
+`./bin/dev benchmark run interface-publish --base origin/master` — verdict `win`:
+
+```json
+{"schema":"dev-benchmark/v1","benchmark":"interface-publish","unit":"ns","base":{"ref":"origin/master","commit":"eb90693ff12f844b3a41fd844c7a41110670b1a0","dirty":false,"median":37.6089,"mad":0.536,"samples":30},"head":{"ref":"HEAD","commit":"7ef81074247d8279d8917aabfab9f6f1c84f5c24","dirty":false,"median":20.9605,"mad":0.572,"samples":30},"ratio":0.5573,"noiseBand":0.0313,"verdict":"win"}
+```
+
+`./bin/dev benchmark run scoped-publish --base origin/master` — verdict `noise`:
+
+```json
+{"schema":"dev-benchmark/v1","benchmark":"scoped-publish","unit":"ns","base":{"ref":"origin/master","commit":"eb90693ff12f844b3a41fd844c7a41110670b1a0","dirty":false,"median":38.7596,"mad":1.7865,"samples":30},"head":{"ref":"HEAD","commit":"7ef81074247d8279d8917aabfab9f6f1c84f5c24","dirty":false,"median":38.6184,"mad":1.4445,"samples":30},"ratio":0.9964,"noiseBand":0.0604,"verdict":"noise"}
+```
+
+`./bin/dev benchmark run state-pipeline --base origin/master` — verdict `noise`:
+
+```json
+{"schema":"dev-benchmark/v1","benchmark":"state-pipeline","unit":"ns","base":{"ref":"origin/master","commit":"eb90693ff12f844b3a41fd844c7a41110670b1a0","dirty":false,"median":83.1147,"mad":7.8042,"samples":30},"head":{"ref":"HEAD","commit":"7ef81074247d8279d8917aabfab9f6f1c84f5c24","dirty":false,"median":77.4193,"mad":2.4697,"samples":30},"ratio":0.9315,"noiseBand":0.1009,"verdict":"noise"}
 ```
