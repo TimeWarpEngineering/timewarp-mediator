@@ -1,10 +1,9 @@
 #region Purpose
-// Emits Publish, per-request dispatch, and the handler chain.
+// Emits Publish and per-request dispatch. The handler chain is mediator-emitter.chain.cs.
 #endregion
 
 #region Design
 // Publish delivers to every bound notification the value is assignable to, most-derived first.
-// A chain exists only for a request that closed at least one behavior.
 // One bound notification returns that handler ValueTask. Several bound notifications observe a
 // completed handler inline and continue; a fault, a cancellation, an incomplete task, or a throw
 // before a task is returned stays on the ValueTask the caller awaits.
@@ -13,6 +12,7 @@
 // scope, and a type that handles a request and a notification has one slot.
 // Publisher_{Scope} has no requests. A Mediator whose requests all have behaviors has no cache.
 // Both resolve notification handlers on each publish.
+// Chain steps are emitted by mediator-emitter.chain.cs.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
@@ -292,81 +292,6 @@ internal static partial class MediatorEmitter
         builder.AppendLine();
       }
     }
-  }
-
-  private static string ChainClassName(MemberNames names, EmissionRequest request)
-  {
-    return "Chain_" + names.For(request.RequestType);
-  }
-
-  private static void EmitChain(StringBuilder builder, MemberNames names, EmissionRequest request)
-  {
-    string requestType = Fq(request.RequestType);
-    string responseType = Fq(request.ResponseType);
-    string chain = ChainClassName(names, request);
-    string delegateType = "global::TimeWarp.Mediator.MessageHandlerDelegate<" + requestType + ", " + responseType + ">";
-    int steps = request.ClosedBehaviors.Length + 1;
-    builder.Append("    internal sealed class ").AppendLine(chain);
-    builder.AppendLine("    {");
-    builder.AppendLine("        private readonly global::System.IServiceProvider Scope;");
-    for (int step = 0; step < steps; step++)
-    {
-      builder.Append("        private readonly ").Append(delegateType).Append(" Next").Append(step).AppendLine(";");
-    }
-
-    builder.AppendLine();
-    builder.Append("        public ").Append(chain).AppendLine("(global::System.IServiceProvider scope)");
-    builder.AppendLine("        {");
-    builder.AppendLine("            if (scope is null)");
-    builder.AppendLine("            {");
-    builder.AppendLine("                throw new global::System.ArgumentNullException(nameof(scope));");
-    builder.AppendLine("            }");
-    builder.AppendLine();
-    builder.AppendLine("            Scope = scope;");
-    for (int step = 0; step < steps; step++)
-    {
-      builder.Append("            Next").Append(step).Append(" = Step").Append(step).AppendLine(";");
-    }
-
-    builder.AppendLine("        }");
-    builder.AppendLine();
-    builder.Append("        internal global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> Invoke(");
-    builder.Append(requestType).AppendLine(" request, global::System.Threading.CancellationToken cancellationToken)");
-    builder.AppendLine("        {");
-    builder.AppendLine("            return Next0(request, cancellationToken);");
-    builder.AppendLine("        }");
-    builder.AppendLine();
-    for (int step = 0; step < steps; step++)
-    {
-      bool terminal = step == request.ClosedBehaviors.Length;
-      TypeModel service = terminal ? request.HandlerType : request.ClosedBehaviors[step];
-      string serviceType = Fq(service);
-      string variable = terminal ? "handler" : "behavior";
-      builder.Append("        private global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> Step").Append(step).Append('(');
-      builder.Append(requestType).AppendLine(" request, global::System.Threading.CancellationToken cancellationToken)");
-      builder.AppendLine("        {");
-      builder.Append("            ").Append(serviceType).Append(' ').Append(variable).Append(" = ");
-      builder.Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-      builder.Append(serviceType).AppendLine(">(Scope);");
-      if (terminal && request.IsUnitResponse)
-      {
-        builder.Append("            return AdaptUnit(").Append(variable).AppendLine(".Handle(request, cancellationToken));");
-      }
-      else if (terminal)
-      {
-        builder.Append("            return ").Append(variable).AppendLine(".Handle(request, cancellationToken);");
-      }
-      else
-      {
-        builder.Append("            return ").Append(variable).Append(".Handle(request, Next").Append(step + 1).AppendLine(", cancellationToken);");
-      }
-
-      builder.AppendLine("        }");
-      builder.AppendLine();
-    }
-
-    builder.AppendLine("    }");
-    builder.AppendLine();
   }
 
   private static void EmitHandlerResolve(
