@@ -24,9 +24,11 @@ The sequential multi-match exists for notification inheritance: a derived notifi
 
 ## Goal (implementer restatement)
 
-The generated `Publish<TNotification>` path should stay behavior-compatible and get cheaper on the comparison host. A host with several notification types must still deliver a derived notification to every bound base and interface, most-derived first, and a handler failure must still surface on the `ValueTask` returned to the caller. The comparison rows `interface-publish` and `scoped-publish` each have one notification, so they already skip the async multi-type method and pay `GetRequiredService` on every call. A win is the benchmark tool's `win` verdict on `interface-publish` and anything other than `regression` on `scoped-publish`. Any other pair of verdicts means the product edit is reverted and the kitchen records no win.
+Publish stays behavior-compatible and cheaper on the comparison host. A host with several notification types still delivers a derived notification to every bound base and interface, most-derived first. A throw before a handler returns a `ValueTask`, or a faulted, canceled, or incomplete task in the middle of that sequence, still faults the `ValueTask` the caller awaits, and later handlers stay unrun until an incomplete handler finishes. `interface-publish` and `scoped-publish` each have one notification, so they skip the multi-type method; the cost they were paying was `GetRequiredService` on every call. Keep the product edit only when the benchmark tool reports `win` on `interface-publish` and anything other than `regression` on `scoped-publish`. Any other pair means that edit comes out and the kitchen records no win.
 
-The multi-type path needs tests on both `Publish<TNotification>` and `Publish(object)`. An incomplete most-derived handler lets every later handler run once, in that same order. A throw before a handler returns a `ValueTask`, and a faulted or canceled `ValueTask` in the middle of the sequence, fault the task `Publish` returns and leave later handlers unrun. A type that handles an unchained request and a notification has one cache slot, and send and publish both use it. The architecture note and the emitter design state that cache rule, that a transient notification handler is one instance per scope on that dispatcher, and that `Publisher_{Scope}` and a mediator whose requests all have behaviors resolve notification handlers on each publish.
+Both publish entry points already have resume-path tests. A type that handles an unchained request and a notification has one cache slot, and send and publish both use it. The architecture note and the emitter design state that rule, that a transient notification handler is one instance per scope on that dispatcher, and that `Publisher_{Scope}` and a mediator whose requests all have behaviors resolve notification handlers on each publish.
+
+This pass merges `origin/master` with a merge commit. That master includes the woven chain from 035-002. Both designs stay as they are: the chain still emits `EmitChainStep` and `EmitHandleReturn`, with `volatile` step fields and `Step*Cached`, and publish still fills `HandlerCache` notification slots on a dispatcher that already caches request handlers. On that merged head, `interface-publish` must read `win`, `scoped-publish` must not read `regression`, and `state-pipeline` must not read `regression`. If `interface-publish` is not `win`, the kitchen says so and 035-002's code stays.
 
 ## Checklist
 
@@ -38,6 +40,7 @@ The multi-type path needs tests on both `Publish<TNotification>` and `Publish(ob
 - [x] Win on `interface-publish`, `scoped-publish` is `noise`. Product change kept.
 - [x] Fix pass: resume-path tests for both publish entry points, and the cache note in the architecture doc and the emitter design
 - [x] Re-measure both rows on the fix-pass head
+- [ ] Merge `origin/master`, keep the chain steps and the notification cache, and re-measure `interface-publish`, `scoped-publish`, and `state-pipeline`
 
 ## Session
 
