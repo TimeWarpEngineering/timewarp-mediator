@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 620
-- Effort: 2
+- Lines changed: 1117
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Framework — task 035-001
 
@@ -14,7 +14,7 @@
 **Host task:** kanban/in-progress/035-001-perf-sweep-publish-dispatch/
 **Diff scope:** branch `task/035-001-perf-sweep-publish-dispatch` vs `master` (merge base `c64d918`). Product files: `source/timewarp-mediator-generators/mediator-emitter.cs`, `mediator-emitter.publish.cs`, `mediator-emitter.registration.cs`, new `mediator-emitter.cache.cs`.
 **Plan / brief:** task.md `## Description` / `## Requirements` (perf sweep of the generated publish dispatch; no behavior change; keep only on a `win` verdict).
-**Effort:** 2
+**Effort:** 2 (rounds 1–2); 3 (round 3, after the master merge, diff vs `origin/master` `eb90693`)
 **Reviewer roster:** general
 **Session IDs:** review oracle (Claude Opus 5.5, ganda task work review node), session id not reported by the host
 
