@@ -13,3 +13,31 @@ Version: keep <Version> in source/Directory.Build.props at 15.0.0-beta.11. Do no
 ## Session
 
 - Minted by ganda task wave run 20261206T211935Z-5dd746
+
+## Goal (implementer restatement)
+
+Get TimeWarp.Mediator and TimeWarp.Mediator.Generators 15.0.0-beta.11 ready for release. The version is already set in `source/Directory.Build.props` and is one prerelease step ahead of the feed (15.0.0-beta.10).
+
+Acceptance criteria:
+
+- `<Version>` stays `15.0.0-beta.11` (no bump, `-beta.N` form).
+- `15.0.0-beta.11` is not yet published on nuget.org (`dev check-version` passes).
+- Release notes for 15.0.0-beta.11 exist (`documentation/release-notes/15.0.0-beta.11.md`).
+- The solution builds.
+- This pull request changes only the task kitchen. The wave releases the version after merge.
+
+## Results
+
+No product change: `<Version>` is already `15.0.0-beta.11` in `source/Directory.Build.props`, its release notes are already in `documentation/release-notes/15.0.0-beta.11.md`, and `dev check-version` reports that the version is not yet on nuget.org (latest there is 15.0.0-beta.10). This pull request only records the release check in the task kitchen. The wave releases 15.0.0-beta.11 after merge.
+
+Gates:
+
+- `./bin/dev check-version`: passed ("Version in source is new — safe to release", TimeWarp.Mediator and TimeWarp.Mediator.Generators checked; latest on NuGet 15.0.0-beta.10).
+- `./bin/dev build --quiet`: passed.
+- Tests: none run. No test file or production code changed. CI runs the full suite on the pull request.
+
+### How to validate
+
+Smoke: from this branch, run `grep '<Version>' source/Directory.Build.props` and `./bin/dev check-version`.
+
+Expect: the version is `15.0.0-beta.11`, and check-version prints "Version in source is new — safe to release". After merge, `./bin/dev release` from a clean, synced master tags `v15.0.0-beta.11`.
