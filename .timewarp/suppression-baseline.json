@@ -1,5 +1,10 @@
 {
   "files": {
+    ".editorconfig": {
+      "TWA0023": 1,
+      "TWA0053": 1,
+      "TWA0054": 1
+    },
     "Directory.Build.props": {
       "CS1591": 1,
       "CS1701": 1,
