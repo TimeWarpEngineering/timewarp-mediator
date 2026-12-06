@@ -87,12 +87,19 @@ context regions) and TWA0054 (dated text in regions) on by default. The `[*.cs]`
 task 050, the cleanup task that fixes the findings and removes the lines. No earlier
 `.editorconfig` line set these rules. No source file changes.
 
+The host audit's `analyzer-suppressions` check then failed on those three `.editorconfig` lines.
+`.timewarp/suppression-baseline.json` now lists TWA0023, TWA0053 and TWA0054 under `.editorconfig`,
+added by hand. That follows the timewarp-nuru route this task names (nuru commit 3643b85f, task 609,
+did the same). Task 050 removes the three `.editorconfig` lines and these three baseline entries
+together.
+
 Gates:
 
 - `./bin/dev build --clean`: passed, 0 warnings, 0 errors. `source/timewarp-mediator/obj/project.assets.json` resolves `TimeWarp.SourceGenerators/1.0.0-beta.21`
 - Tests: no test file changed and no production code changed. This dev CLI's `test` command takes no file arguments, and the test projects are `dotnet test` projects, not Jaribu runfiles. As a check that the analyzer loads in a project that still references it: `dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generators-tests.csproj -c Release` passed, 53/53. CI runs the full suite
 - `./bin/dev deps check`: not run. This dev CLI has no `deps` command
 - `ganda repo audit`: left to the host audit step
+- Audit fix pass (`analyzer-suppressions`): changed only `.timewarp/suppression-baseline.json`, no code and no build input, so no gate was rerun
 
 ### How to validate
 
