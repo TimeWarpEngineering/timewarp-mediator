@@ -37,6 +37,18 @@ Gates:
 - `./bin/dev build --quiet`: passed.
 - Tests: none run. No test file or production code changed. CI runs the full suite on the pull request.
 
+### Audit fix pass (package-pin-currency)
+
+Bumped the dev-only pins TimeWarp.Nuru and TimeWarp.Nuru.DevCli 4.0.0-beta.19 -> 4.0.0-beta.20 and TimeWarp.Terminal 2.0.0-beta.3 -> 2.0.0-beta.6 in `Directory.Packages.props`. The dev CLI rebuilds and installs on them with no source change.
+
+TimeWarp.SourceGenerators stays at 1.0.0-beta.17. 1.0.0-beta.21 enables TWA0023 and TWA0053 by default and fails the build (about 140 sites in `source/timewarp-mediator` and `tools/dev-cli`). TWA0053 reports every `///` XML doc comment outside the Purpose, Design, and Open Questions regions, but `source/timewarp-mediator/timewarp-mediator.csproj` re-enables CS1591 (warnings as errors) so every public member of the shipped package must have an XML doc. Deleting the docs to satisfy TWA0053 fails CS1591, and an `.editorconfig` downgrade is not allowed in this pass. Blocked on TimeWarp.SourceGenerators exempting XML doc comments (at least on documented public API) from TWA0053.
+
+Gates for this pass:
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`: passed on the new Nuru, Nuru.DevCli, and Terminal pins.
+- `./bin/dev build --quiet`: passed.
+- Tests: none run. No production code or test file changed. CI runs the full suite on the pull request.
+
 ### How to validate
 
 Smoke: from this branch, run `grep '<Version>' source/Directory.Build.props` and `./bin/dev check-version`.
