@@ -42,17 +42,67 @@ dotnet_diagnostic.TWA0054.severity = none # task 050 removes: dated text in regi
 The `.editorconfig` change is the approved exception for this task. It is not an audit
 downgrade to argue about.
 
+## Goal (implementer restatement)
+
+Move the `TimeWarp.SourceGenerators` pin from 1.0.0-beta.17 to 1.0.0-beta.21 (the latest on
+nuget.org) so `package-pin-currency` stops failing. beta.21 turns TWA0023, TWA0053 and TWA0054
+on by default, so `.editorconfig` switches those three off, one line each, each naming task 050
+as the task that removes it. No source fixes for those rules here.
+
+Acceptance:
+
+- `Directory.Packages.props` pins `TimeWarp.SourceGenerators` at 1.0.0-beta.21
+- `.editorconfig` has exactly one `none` line per rule (TWA0023, TWA0053, TWA0054), each naming task 050, and no older line for those rules
+- `./bin/dev build` passes with no source edits; tests pass
+- `ganda repo audit` is green on `package-pin-currency` (host audit step checks this)
+
 ## Checklist
 
-- [ ] `TimeWarp.SourceGenerators` is pinned at 1.0.0-beta.21 or later
-- [ ] `.editorconfig` has the three `none` lines, each naming task 050
-- [ ] `./bin/dev build` and the tests pass with no source changes for these three rules
+- [x] `TimeWarp.SourceGenerators` is pinned at 1.0.0-beta.21 or later
+- [x] `.editorconfig` has the three `none` lines, each naming task 050
+- [x] `./bin/dev build` and the tests pass with no source changes for these three rules
 - [ ] `ganda repo audit` passes, with `package-pin-currency` green
 
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session de23e031-a854-4dc6-9020-8fe2edc05284, max-turns 500, Done — 2026-12-06T22:51:11Z
+- Review oracle: grok session 987cbea4-cef4-4c69-b20e-7db68d49b9cc (2026-12-07), effort 1, roster general
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 987cbea4-cef4-4c69-b20e-7db68d49b9cc, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-06T22:58:11Z
 
+## Review
+
+- Round 1: Done
 ## Notes
 
 Other stale pins the audit names can be bumped in the same change when they build clean.
+
+## Results
+
+`TimeWarp.SourceGenerators` moves from 1.0.0-beta.17 to 1.0.0-beta.21 in `Directory.Packages.props`,
+the latest version on nuget.org. That clears the `package-pin-currency` audit failure that blocked
+every branch here. beta.21 turns TWA0023 (type-stem identifiers), TWA0053 (comments outside
+context regions) and TWA0054 (dated text in regions) on by default. The `[*.cs]` section of
+`.editorconfig` now sets each of the three to `none`, one line per rule, and each line names
+task 050, the cleanup task that fixes the findings and removes the lines. No earlier
+`.editorconfig` line set these rules. No source file changes.
+
+Gates:
+
+- `./bin/dev build --clean`: passed, 0 warnings, 0 errors. `source/timewarp-mediator/obj/project.assets.json` resolves `TimeWarp.SourceGenerators/1.0.0-beta.21`
+- Tests: no test file changed and no production code changed. This dev CLI's `test` command takes no file arguments, and the test projects are `dotnet test` projects, not Jaribu runfiles. As a check that the analyzer loads in a project that still references it: `dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generators-tests.csproj -c Release` passed, 53/53. CI runs the full suite
+- `./bin/dev deps check`: not run. This dev CLI has no `deps` command
+- `ganda repo audit`: left to the host audit step
+
+### How to validate
+
+Smoke: `./bin/dev build --clean`, then `grep TimeWarp.SourceGenerators Directory.Packages.props` and `grep TWA00 .editorconfig`.
+
+Expect: the build succeeds with 0 warnings and 0 errors. The pin reads `1.0.0-beta.21`. `.editorconfig` has three `severity = none` lines, one each for TWA0023, TWA0053 and TWA0054, and each names task 050. `ganda repo audit` reports `package-pin-currency` green.
+
+### Review
+
+Round 1, effort 1, reviewer `general`. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0/0/0, nit 0/0/0. Final open count 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the original task, so there is no misread under Learnings.
+
+Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
