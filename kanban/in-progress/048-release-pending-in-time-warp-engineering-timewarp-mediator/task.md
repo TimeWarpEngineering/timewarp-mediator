@@ -54,3 +54,9 @@ Gates for this pass:
 Smoke: from this branch, run `grep '<Version>' source/Directory.Build.props` and `./bin/dev check-version`.
 
 Expect: the version is `15.0.0-beta.11`, and check-version prints "Version in source is new — safe to release". After merge, `./bin/dev release` from a clean, synced master tags `v15.0.0-beta.11`.
+
+## Parked
+
+2026-12-07 at merge: No CI checks ran on PR #146 into master (waited 10m; saw no workflow run for head 804efd6); a workflow on master triggers pull_request, but no check registered; the usual cause is a paths filter on that pull_request trigger, which is off the CI standard (one workflow.yml, no paths on pull_request, so every pull request reports CI). Fix: run ganda repo audit in that repo (check workflow-file) and land its fix. Refusing merge. Exception only: --allow-no-ci merges unverified.
+
+No failing command output.
