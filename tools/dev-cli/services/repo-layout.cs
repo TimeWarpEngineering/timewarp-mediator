@@ -10,6 +10,11 @@
 // Two nupkgs: TimeWarp.Mediator (lib/net11.0, plus the
 // TWM001–TWM004 analyzer) and TimeWarp.Mediator.Generators.
 // The analyzer project is not packed on its own.
+// Every nupkg carries the Apache-2.0 notice for the MediatR-derived code and the Unlicense text.
+// LibTargetFrameworks is the exact lib/ folder set TimeWarp.Mediator may ship; a stray or missing
+// folder changes what consumers resolve.
+// SampleExpectedOutput is stdout a sample must print besides exiting 0; other samples need only exit 0.
+// ReadVersion reads the single <Version> from source/Directory.Build.props.
 #endregion
 
 namespace DevCli;
@@ -24,7 +29,6 @@ internal static class RepoLayout
     "source/timewarp-mediator-generators/timewarp-mediator-generators.csproj"
   ];
 
-  // Every nupkg carries the Apache-2.0 notice for the MediatR-derived code and the Unlicense text.
   private static readonly string[] LicenseEntries = ["notice", "unlicense"];
 
   internal static readonly (string PackageId, string[] RequiredEntries)[] PackageLayout =
@@ -43,8 +47,6 @@ internal static class RepoLayout
     ])
   ];
 
-  // Exact lib/ folders TimeWarp.Mediator may ship. net11.0 is the only target.
-  // A stray or missing folder changes what consumers resolve.
   internal const string LibTargetFramework = "net11.0";
 
   internal static readonly string[] LibTargetFrameworks = [LibTargetFramework];
@@ -54,14 +56,12 @@ internal static class RepoLayout
   internal const string PackageSmokeProject =
     "tests/timewarp-mediator-package-smoke/timewarp-mediator-package-smoke.csproj";
 
-  // Stdout a sample must print besides exiting 0; samples not listed only need exit code 0.
   internal static readonly Dictionary<string, string> SampleExpectedOutput = new(StringComparer.Ordinal)
   {
     ["timewarp-mediator-examples-aot"] = "aot-pong",
     ["timewarp-mediator-examples-named-pipelines"] = "server:hello"
   };
 
-  /// <summary>Reads the single <c>&lt;Version&gt;</c> from source/Directory.Build.props.</summary>
   internal static string? ReadVersion(string repoRoot)
   {
     string propsPath = Path.Combine(repoRoot, "source", "Directory.Build.props");

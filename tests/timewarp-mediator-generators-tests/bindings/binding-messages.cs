@@ -2,6 +2,14 @@
 // Handler shapes for binding discovery: one class with several handler interfaces, and derived handlers.
 #endregion
 
+#region Design
+// OrderHandler is one class with five handler interfaces: every one must bind and register.
+// InvoiceHandler is a concrete base handler that owns the InvoiceRaised and GetInvoiceTotal
+// bindings. AuditedInvoiceHandler inherits them (no TWM002, no second publish) and introduces
+// InvoicePaid. RefundHandlerBase is an abstract generic base: the closed derived class is the
+// handler and binds normally.
+#endregion
+
 namespace TimeWarp.Mediator.Generators.Tests.Bindings;
 
 public sealed class BindingLog
@@ -43,7 +51,6 @@ public sealed class ScopedTokenHandler : IRequestHandler<ScopedToken, Guid>
   }
 }
 
-// One class, five handler interfaces: every one must bind and register.
 public sealed class OrderHandler
     : INotificationHandler<OrderPlaced>,
       INotificationHandler<OrderShipped>,
@@ -86,7 +93,6 @@ public sealed class GetInvoiceTotal : IRequest<decimal>
 {
 }
 
-// Concrete base handler: owns the InvoiceRaised and GetInvoiceTotal bindings.
 public class InvoiceHandler : INotificationHandler<InvoiceRaised>, IRequestHandler<GetInvoiceTotal, decimal>
 {
   public virtual ValueTask Handle(InvoiceRaised notification, CancellationToken cancellationToken)
@@ -98,7 +104,6 @@ public class InvoiceHandler : INotificationHandler<InvoiceRaised>, IRequestHandl
   public ValueTask<decimal> Handle(GetInvoiceTotal request, CancellationToken cancellationToken) => ValueTask.FromResult(42m);
 }
 
-// Inherits InvoiceHandler's bindings (no TWM002, no second publish) and introduces InvoicePaid.
 public sealed class AuditedInvoiceHandler : InvoiceHandler, INotificationHandler<InvoicePaid>
 {
   public ValueTask Handle(InvoicePaid notification, CancellationToken cancellationToken)
@@ -112,7 +117,6 @@ public sealed class RefundIssued : INotification
 {
 }
 
-// Abstract generic base: the closed derived class is the handler and binds normally.
 public abstract class RefundHandlerBase<TNotification> : INotificationHandler<TNotification>
     where TNotification : INotification
 {

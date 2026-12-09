@@ -16,12 +16,12 @@
 // loop then measures tier-0 code. The first stretch queues the tier-1 compile
 // (PGO stays on), the sleep lets that compile install, and the second stretch runs
 // the installed code. The project does not set TieredCompilation to false: that
-// would also change the manual BenchmarkDotNet run.
+// would also change the manual BenchmarkDotNet run. PromoteWarmup runs past the 100 ms
+// call-counting delay so the tier-0 JIT of the hot path settles. TierInstallPause is when
+// background tier-1 compilation installs. SteadyWarmup runs the installed tier-1 code
+// before the timed loop. Keep stores into a generic static field so the call is not
+// optimized away and a struct is not boxed; NoInlining keeps that store visible.
 #endregion
-
-using System.Diagnostics;
-using System.Globalization;
-using System.Runtime.CompilerServices;
 
 namespace MediatorBenchmarks;
 
@@ -29,20 +29,17 @@ internal static class MetricBenchmark
 {
   private const int Iterations = 100_000;
 
-  // Past the 100 ms call-counting delay, after tier-0 JIT of the hot path settles.
   private static readonly TimeSpan PromoteWarmup = TimeSpan.FromMilliseconds(750);
 
-  // Background tier-1 compilation installs during this pause.
   private static readonly TimeSpan TierInstallPause = TimeSpan.FromMilliseconds(200);
 
-  // Run the installed tier-1 code before the timed loop.
   private static readonly TimeSpan SteadyWarmup = TimeSpan.FromMilliseconds(250);
 
   internal static int Run(string name)
   {
-    DispatchBenchmarks benchmarks = new();
-    benchmarks.Setup();
-    Action? invoke = Resolve(benchmarks, name);
+    DispatchBenchmarks dispatchBenchmarks = new();
+    dispatchBenchmarks.Setup();
+    Action? invoke = Resolve(dispatchBenchmarks, name);
     if (invoke is null)
     {
       Console.Error.WriteLine($"Unknown comparison row '{name}'.");
@@ -65,19 +62,19 @@ internal static class MetricBenchmark
     return 0;
   }
 
-  private static Action? Resolve(DispatchBenchmarks benchmarks, string name) => name switch
+  private static Action? Resolve(DispatchBenchmarks dispatchBenchmarks, string name) => name switch
   {
-    "monomorphic-send" => () => Keep(benchmarks.TimeWarpGeneratedMonomorphicSend().GetAwaiter().GetResult()),
-    "interface-send" => () => Keep(benchmarks.TimeWarpGeneratedInterfaceSend().GetAwaiter().GetResult()),
-    "object-send" => () => Keep(benchmarks.TimeWarpGeneratedObjectSend().GetAwaiter().GetResult()),
-    "interface-send-unit" => () => benchmarks.TimeWarpGeneratedInterfaceSendUnit().GetAwaiter().GetResult(),
-    "monomorphic-send-unit" => () => Keep(benchmarks.TimeWarpGeneratedMonomorphicSendUnit().GetAwaiter().GetResult()),
-    "call-site-inlining" => () => Keep(benchmarks.TimeWarpCallSiteInliningPrototype().GetAwaiter().GetResult()),
-    "scoped-send" => () => Keep(benchmarks.TimeWarpGeneratedScopedSend().GetAwaiter().GetResult()),
-    "interface-publish" => () => benchmarks.TimeWarpGeneratedInterfacePublish().GetAwaiter().GetResult(),
-    "scoped-publish" => () => benchmarks.TimeWarpGeneratedScopedPublish().GetAwaiter().GetResult(),
-    "state-pipeline" => () => benchmarks.TimeWarpGeneratedStatePipeline().GetAwaiter().GetResult(),
-    "architecture-send" => () => Keep(benchmarks.TimeWarpGeneratedArchitectureSend().GetAwaiter().GetResult()),
+    "monomorphic-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedMonomorphicSend().GetAwaiter().GetResult()),
+    "interface-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedInterfaceSend().GetAwaiter().GetResult()),
+    "object-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedObjectSend().GetAwaiter().GetResult()),
+    "interface-send-unit" => () => dispatchBenchmarks.TimeWarpGeneratedInterfaceSendUnit().GetAwaiter().GetResult(),
+    "monomorphic-send-unit" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedMonomorphicSendUnit().GetAwaiter().GetResult()),
+    "call-site-inlining" => () => Keep(dispatchBenchmarks.TimeWarpCallSiteInliningPrototype().GetAwaiter().GetResult()),
+    "scoped-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedScopedSend().GetAwaiter().GetResult()),
+    "interface-publish" => () => dispatchBenchmarks.TimeWarpGeneratedInterfacePublish().GetAwaiter().GetResult(),
+    "scoped-publish" => () => dispatchBenchmarks.TimeWarpGeneratedScopedPublish().GetAwaiter().GetResult(),
+    "state-pipeline" => () => dispatchBenchmarks.TimeWarpGeneratedStatePipeline().GetAwaiter().GetResult(),
+    "architecture-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedArchitectureSend().GetAwaiter().GetResult()),
     _ => null
   };
 
@@ -91,7 +88,6 @@ internal static class MetricBenchmark
     }
   }
 
-  // NoInlining keeps the store visible. A generic static field holds T without boxing a struct.
   [MethodImpl(MethodImplOptions.NoInlining)]
   private static void Keep<T>(T value)
   {

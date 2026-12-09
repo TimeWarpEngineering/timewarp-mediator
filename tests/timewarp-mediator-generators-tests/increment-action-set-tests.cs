@@ -16,23 +16,23 @@ public class IncrementActionSetTests
   [Fact]
   public void Manifest_IsVersion2()
   {
-    ManifestDocument manifest = ManifestDocument.Parse(MediatorManifest.Json);
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
     MediatorManifest.Version.ShouldBe(2);
-    manifest.Version.ShouldBe(2);
-    manifest.Namespace.ShouldBe("TimeWarp.Mediator.Generated");
-    manifest.Membership.ShouldBe(new[] { "timewarp-mediator-generators-tests" });
-    ManifestRequest increment = manifest.Request("TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Action");
-    increment.Response.ShouldBe("TimeWarp.Mediator.Unit");
-    increment.Kind.ShouldBe("Action");
-    increment.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Handler");
-    increment.Scope.ShouldBeNull();
-    MediatorManifest.Request(increment.Request).Kind.ShouldBe(MediatorManifest.KindAction);
-    MediatorManifest.Request(increment.Request).Behaviors.ShouldBe(increment.Behaviors.ToArray());
-    GeneratedMediatorAttribute attribute = typeof(GeneratedMediator).Assembly
+    manifestDocument.Version.ShouldBe(2);
+    manifestDocument.Namespace.ShouldBe("TimeWarp.Mediator.Generated");
+    manifestDocument.Membership.ShouldBe(new[] { "timewarp-mediator-generators-tests" });
+    ManifestRequest incrementManifestRequest = manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Action");
+    incrementManifestRequest.Response.ShouldBe("TimeWarp.Mediator.Unit");
+    incrementManifestRequest.Kind.ShouldBe("Action");
+    incrementManifestRequest.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Handler");
+    incrementManifestRequest.Scope.ShouldBeNull();
+    MediatorManifest.Request(incrementManifestRequest.Request).Kind.ShouldBe(MediatorManifest.KindAction);
+    MediatorManifest.Request(incrementManifestRequest.Request).Behaviors.ShouldBe(incrementManifestRequest.Behaviors.ToArray());
+    GeneratedMediatorAttribute generatedMediatorAttribute = typeof(GeneratedMediator).Assembly
         .GetCustomAttributes<GeneratedMediatorAttribute>()
         .Single();
-    attribute.MediatorType.ShouldBe(typeof(GeneratedMediator));
-    increment.Behaviors.ShouldContain(
+    generatedMediatorAttribute.MediatorType.ShouldBe(typeof(GeneratedMediator));
+    incrementManifestRequest.Behaviors.ShouldContain(
         "TimeWarp.Mediator.Generators.Tests.State.StateTransactionBehavior<TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Action, TimeWarp.Mediator.Unit>");
   }
 
@@ -42,10 +42,10 @@ public class IncrementActionSetTests
     Fixture fixture = Fixture.Create();
     Guid originalGuid = fixture.CounterState.Guid;
 
-    await fixture.Generated.Send(new CounterState.IncrementActionSet.Action(2));
+    await fixture.FixtureMediator.Send(new CounterState.IncrementActionSet.Action(2));
 
-    fixture.Store.GetState<CounterState>().Count.ShouldBe(10);
-    fixture.Store.GetState<CounterState>().Guid.ShouldNotBe(originalGuid);
+    fixture.InMemoryStore.GetState<CounterState>().Count.ShouldBe(10);
+    fixture.InMemoryStore.GetState<CounterState>().Guid.ShouldNotBe(originalGuid);
   }
 
   [Fact]
@@ -53,10 +53,10 @@ public class IncrementActionSetTests
   {
     Fixture fixture = Fixture.Create();
 
-    object? boxed = await fixture.Generated.Send((object) new CounterState.IncrementActionSet.Action(1));
+    object? boxed = await fixture.FixtureMediator.Send((object) new CounterState.IncrementActionSet.Action(1));
 
     boxed.ShouldBe(Unit.Value);
-    fixture.Store.GetState<CounterState>().Count.ShouldBe(9);
+    fixture.InMemoryStore.GetState<CounterState>().Count.ShouldBe(9);
   }
 
   [Fact]
@@ -65,13 +65,13 @@ public class IncrementActionSetTests
     Fixture fixture = Fixture.Create();
     Guid originalGuid = fixture.CounterState.Guid;
 
-    await fixture.Generated.Send(new CounterState.IncrementActionSet.Action(-1));
+    await fixture.FixtureMediator.Send(new CounterState.IncrementActionSet.Action(-1));
 
-    CounterState state = fixture.Store.GetState<CounterState>();
-    state.Count.ShouldBe(8);
-    state.Guid.ShouldBe(originalGuid);
-    fixture.Recorder.Notifications.Count.ShouldBe(1);
-    fixture.Recorder.Notifications[0].Exception.ShouldBeOfType<InvalidOperationException>();
+    CounterState counterState = fixture.InMemoryStore.GetState<CounterState>();
+    counterState.Count.ShouldBe(8);
+    counterState.Guid.ShouldBe(originalGuid);
+    fixture.RecordingExceptionHandler.Notifications.Count.ShouldBe(1);
+    fixture.RecordingExceptionHandler.Notifications[0].Exception.ShouldBeOfType<InvalidOperationException>();
   }
 
   [Fact]
@@ -81,8 +81,8 @@ public class IncrementActionSetTests
     ShortCircuitBehavior<CounterState.IncrementActionSet.Action, Unit>.ShortCircuit = true;
     try
     {
-      await fixture.Generated.Send(new CounterState.IncrementActionSet.Action(5));
-      fixture.Store.GetState<CounterState>().Count.ShouldBe(8);
+      await fixture.FixtureMediator.Send(new CounterState.IncrementActionSet.Action(5));
+      fixture.InMemoryStore.GetState<CounterState>().Count.ShouldBe(8);
       PipelineLog.Events.ShouldContain("short-circuit");
       PipelineLog.Events.ShouldNotContain("handler");
     }
@@ -97,7 +97,7 @@ public class IncrementActionSetTests
   {
     Fixture fixture = Fixture.Create();
     PipelineLog.Clear();
-    string generated = await fixture.Generated.Send(new Ping { Message = "hi" });
+    string generated = await fixture.FixtureMediator.Send(new Ping { Message = "hi" });
     string[] generatedOrder = PipelineLog.Events.ToArray();
 
     generated.ShouldBe("hi-pong");
@@ -108,7 +108,7 @@ public class IncrementActionSetTests
   public async Task ReentrantSend_UsesInjectableISender()
   {
     Fixture fixture = Fixture.Create();
-    int result = await fixture.Generated.Send(new ReentrantAction { Value = 0 });
+    int result = await fixture.FixtureMediator.Send(new ReentrantAction { Value = 0 });
     result.ShouldBe(2);
   }
 
@@ -116,73 +116,73 @@ public class IncrementActionSetTests
   public async Task UnknownObject_ThrowsNoHandlerException()
   {
     Fixture fixture = Fixture.Create();
-    await Should.ThrowAsync<NoHandlerException>(async () => await fixture.Generated.Send(new object()));
+    await Should.ThrowAsync<NoHandlerException>(async () => await fixture.FixtureMediator.Send(new object()));
   }
 
   [Fact]
   public void UnitOnlyBehavior_ClosesOntoUnitRequestsOnly()
   {
-    ManifestDocument manifest = ManifestDocument.Parse(MediatorManifest.Json);
-    foreach (ManifestRequest request in manifest.Requests)
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
+    foreach (ManifestRequest manifestRequest in manifestDocument.Requests)
     {
-      string unitOnly = "TimeWarp.Mediator.Generators.Tests.State.UnitOnlyBehavior<" + request.Request + ">";
-      if (request.Response == "TimeWarp.Mediator.Unit" && request.Scope is null)
+      string unitOnly = "TimeWarp.Mediator.Generators.Tests.State.UnitOnlyBehavior<" + manifestRequest.Request + ">";
+      if (manifestRequest.Response == "TimeWarp.Mediator.Unit" && manifestRequest.Scope is null)
       {
-        request.Behaviors.ShouldContain(unitOnly);
+        manifestRequest.Behaviors.ShouldContain(unitOnly);
       }
       else
       {
-        request.Behaviors.ShouldNotContain(b => b.StartsWith("TimeWarp.Mediator.Generators.Tests.State.UnitOnlyBehavior<", StringComparison.Ordinal));
+        manifestRequest.Behaviors.ShouldNotContain(b => b.StartsWith("TimeWarp.Mediator.Generators.Tests.State.UnitOnlyBehavior<", StringComparison.Ordinal));
       }
     }
 
-    manifest.Request("TimeWarp.Mediator.Generators.Tests.State.Ping").Response.ShouldBe("string");
-    manifest.Request("TimeWarp.Mediator.Generators.Tests.State.Ping").Kind.ShouldBe("Request");
+    manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.State.Ping").Response.ShouldBe("string");
+    manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.State.Ping").Kind.ShouldBe("Request");
   }
 
   private sealed class Fixture
   {
     private Fixture(
-        IServiceScope scope,
-        GeneratedMediator generated,
-        InMemoryStore store,
+        IServiceScope serviceScope,
+        GeneratedMediator generatedMediator,
+        InMemoryStore inMemoryStore,
         CounterState counterState,
-        RecordingExceptionHandler recorder)
+        RecordingExceptionHandler recordingExceptionHandler)
     {
-      Scope = scope;
-      Generated = generated;
-      Store = store;
+      ServiceScope = serviceScope;
+      FixtureMediator = generatedMediator;
+      InMemoryStore = inMemoryStore;
       CounterState = counterState;
-      Recorder = recorder;
+      RecordingExceptionHandler = recordingExceptionHandler;
     }
 
-    public IServiceScope Scope { get; }
+    public IServiceScope ServiceScope { get; }
 
-    public GeneratedMediator Generated { get; }
+    public GeneratedMediator FixtureMediator { get; }
 
-    public InMemoryStore Store { get; }
+    public InMemoryStore InMemoryStore { get; }
 
     public CounterState CounterState { get; }
 
-    public RecordingExceptionHandler Recorder { get; }
+    public RecordingExceptionHandler RecordingExceptionHandler { get; }
 
     public static Fixture Create()
     {
       PipelineLog.Clear();
-      InMemoryStore store = new();
+      InMemoryStore inMemoryStore = new();
       CounterState counterState = new() { Count = 8 };
-      store.SetState(counterState);
+      inMemoryStore.SetState(counterState);
 
-      ServiceCollection services = new();
-      services.AddGeneratedMediator();
-      services.AddSingleton<IStore>(store);
-      ServiceProvider provider = services.BuildServiceProvider();
-      IServiceScope scope = provider.CreateScope();
-      IServiceProvider scoped = scope.ServiceProvider;
-      GeneratedMediator generated = scoped.GetRequiredService<GeneratedMediator>();
-      counterState.Sender = generated;
-      RecordingExceptionHandler recorder = scoped.GetRequiredService<RecordingExceptionHandler>();
-      return new Fixture(scope, generated, store, counterState, recorder);
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddGeneratedMediator();
+      serviceCollection.AddSingleton<IStore>(inMemoryStore);
+      ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+      IServiceScope serviceScope = serviceProvider.CreateScope();
+      IServiceProvider scopedServiceProvider = serviceScope.ServiceProvider;
+      GeneratedMediator generatedMediator = scopedServiceProvider.GetRequiredService<GeneratedMediator>();
+      counterState.Sender = generatedMediator;
+      RecordingExceptionHandler recordingExceptionHandler = scopedServiceProvider.GetRequiredService<RecordingExceptionHandler>();
+      return new Fixture(serviceScope, generatedMediator, inMemoryStore, counterState, recordingExceptionHandler);
     }
   }
 }

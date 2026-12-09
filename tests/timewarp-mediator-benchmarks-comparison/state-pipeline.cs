@@ -9,8 +9,6 @@
 // ValueTask, so a 15.0 allocation-free weave would show 0 B on this row.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 [MediatorScope(typeof(ClientPipeline))]

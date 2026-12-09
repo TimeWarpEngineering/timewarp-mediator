@@ -39,7 +39,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
     private readonly NuGetVersionService NuGetVersionService;
     private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
-    private CancellationToken Ct;
+    private CancellationToken RequestCancellationToken;
     private string RepoRoot = null!;
 
     public Handler
@@ -60,7 +60,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      RequestCancellationToken = ct;
 
       if (!FindRepoRoot())
       {
@@ -68,16 +68,16 @@ public sealed class WorkflowCommand : ICommand<Unit>
       }
 
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-      CiMode mode = CiModeDetector.DetermineMode(command.Mode, eventName);
+      CiMode ciMode = CiModeDetector.DetermineMode(command.Mode, eventName);
       if (string.IsNullOrEmpty(command.Mode))
       {
         string displayEventName = eventName ?? "(not set)";
-        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {mode}");
+        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {ciMode}");
       }
 
-      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {mode}\n".Cyan());
+      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {ciMode}\n".Cyan());
 
-      if (mode == CiMode.Release)
+      if (ciMode == CiMode.Release)
       {
         await RunReleaseAsync(command.ApiKey);
       }
@@ -107,36 +107,36 @@ public sealed class WorkflowCommand : ICommand<Unit>
     {
       Environment.ExitCode = 0;
 
-      PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, Ct);
-      Terminal.WriteLine(decision.Message);
-      if (!decision.RequiresBuild)
+      PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, RequestCancellationToken);
+      Terminal.WriteLine(pullRequestBuildDecision.Message);
+      if (!pullRequestBuildDecision.RequiresBuild)
       {
         return;
       }
 
       Terminal.WriteLine("Pipeline: clean -> build -> test -> verify-samples -> pack\n");
 
-      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), Ct)))
+      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), Ct)))
+      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Test", new TestCommand.Handler(Terminal).Handle(new TestCommand { NoBuild = true }, Ct)))
+      if (!await RunStepAsync("Test", new TestCommand.Handler(Terminal).Handle(new TestCommand { NoBuild = true }, RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Verify Samples", new VerifySamplesCommand.Handler(Terminal).Handle(new VerifySamplesCommand { NoBuild = true }, Ct)))
+      if (!await RunStepAsync("Verify Samples", new VerifySamplesCommand.Handler(Terminal).Handle(new VerifySamplesCommand { NoBuild = true }, RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Pack", new PackCommand.Handler(Terminal).Handle(new PackCommand { NoBuild = true }, Ct)))
+      if (!await RunStepAsync("Pack", new PackCommand.Handler(Terminal).Handle(new PackCommand { NoBuild = true }, RequestCancellationToken)))
       {
         return;
       }
@@ -149,17 +149,17 @@ public sealed class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine("Pipeline: clean -> build -> pack -> check-version -> push\n");
       Environment.ExitCode = 0;
 
-      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), Ct)))
+      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), Ct)))
+      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), RequestCancellationToken)))
       {
         return;
       }
 
-      if (!await RunStepAsync("Pack", new PackCommand.Handler(Terminal).Handle(new PackCommand { NoBuild = true }, Ct)))
+      if (!await RunStepAsync("Pack", new PackCommand.Handler(Terminal).Handle(new PackCommand { NoBuild = true }, RequestCancellationToken)))
       {
         return;
       }
@@ -169,7 +169,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
         NuGetVersionService,
         RepoConfigService,
         PackableProjectService);
-      if (!await RunStepAsync("Check Version", checkVersionHandler.Handle(new CheckVersionCommand(), Ct)))
+      if (!await RunStepAsync("Check Version", checkVersionHandler.Handle(new CheckVersionCommand(), RequestCancellationToken)))
       {
         return;
       }
@@ -199,7 +199,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
         .WithApiKey(apiKey)
         .WithSource("https://api.nuget.org/v3/index.json")
         .WithSkipDuplicate()
-        .RunAsync(Ct);
+        .RunAsync(RequestCancellationToken);
 
       if (exitCode != 0)
       {

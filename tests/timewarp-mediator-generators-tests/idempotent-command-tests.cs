@@ -17,21 +17,21 @@ public class IdempotentCommandTests
   [Fact]
   public void AddGeneratedMediator_RegistersConcreteIdempotentHandlersOnly()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
 
-    scope.ServiceProvider.GetRequiredService<UpsertSettingHandler>().ShouldBeOfType<UpsertSettingHandler>();
-    scope.ServiceProvider.GetRequiredService<ResetSettingHandler>().ShouldBeOfType<ResetSettingHandler>();
-    scope.ServiceProvider.GetService<IRequestHandler<UpsertSetting, string>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<IRequestHandler<ResetSetting>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetRequiredService<UpsertSettingHandler>().ShouldBeOfType<UpsertSettingHandler>();
+    serviceScope.ServiceProvider.GetRequiredService<ResetSettingHandler>().ShouldBeOfType<ResetSettingHandler>();
+    serviceScope.ServiceProvider.GetService<IRequestHandler<UpsertSetting, string>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<IRequestHandler<ResetSetting>>().ShouldBeNull();
   }
 
   [Fact]
   public async Task Send_GenericIdempotentCommand_ReachesHandler()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender sender = serviceScope.ServiceProvider.GetRequiredService<ISender>();
 
     string result = await sender.Send(new UpsertSetting { Key = "theme", Value = "dark" });
 
@@ -41,9 +41,9 @@ public class IdempotentCommandTests
   [Fact]
   public async Task Send_VoidIdempotentCommand_ReachesHandler()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender sender = serviceScope.ServiceProvider.GetRequiredService<ISender>();
     ResetSettingHandler.Resets.Clear();
 
     await sender.Send(new ResetSetting { Key = "theme" });
@@ -54,9 +54,9 @@ public class IdempotentCommandTests
   [Fact]
   public async Task SendObject_IdempotentCommands_UseGeneratedSwitch()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender sender = serviceScope.ServiceProvider.GetRequiredService<ISender>();
     ResetSettingHandler.Resets.Clear();
 
     object? generic = await sender.Send((object) new UpsertSetting { Key = "a", Value = "b" });
@@ -70,9 +70,9 @@ public class IdempotentCommandTests
   [Fact]
   public async Task Send_Query_StillReachesHandler()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender sender = serviceScope.ServiceProvider.GetRequiredService<ISender>();
 
     string result = await sender.Send(new GetSetting { Key = "theme" });
 
@@ -82,22 +82,22 @@ public class IdempotentCommandTests
   [Fact]
   public void Manifest_RecordsIdempotentCommands()
   {
-    ManifestDocument manifest = ManifestDocument.Parse(MediatorManifest.Json);
-    ManifestRequest upsert = manifest.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.UpsertSetting");
-    upsert.Response.ShouldBe("string");
-    upsert.Kind.ShouldBe("IdempotentCommand");
-    upsert.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.Idempotency.UpsertSettingHandler");
-    ManifestRequest reset = manifest.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.ResetSetting");
-    reset.Response.ShouldBe("TimeWarp.Mediator.Unit");
-    reset.Kind.ShouldBe("IdempotentCommand");
-    reset.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.Idempotency.ResetSettingHandler");
-    manifest.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.GetSetting").Kind.ShouldBe("Query");
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
+    ManifestRequest upsertManifestRequest = manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.UpsertSetting");
+    upsertManifestRequest.Response.ShouldBe("string");
+    upsertManifestRequest.Kind.ShouldBe("IdempotentCommand");
+    upsertManifestRequest.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.Idempotency.UpsertSettingHandler");
+    ManifestRequest resetManifestRequest = manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.ResetSetting");
+    resetManifestRequest.Response.ShouldBe("TimeWarp.Mediator.Unit");
+    resetManifestRequest.Kind.ShouldBe("IdempotentCommand");
+    resetManifestRequest.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.Idempotency.ResetSettingHandler");
+    manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.Idempotency.GetSetting").Kind.ShouldBe("Query");
   }
 
   private static ServiceProvider CreateProvider()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    return serviceCollection.BuildServiceProvider();
   }
 }

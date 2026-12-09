@@ -9,7 +9,7 @@ public class ScopedPipelineTests
   {
     Fixture fixture = Fixture.Create();
 
-    string result = await fixture.Client.Send(new ClientPing { Message = "hi" });
+    string result = await fixture.ClientSender.Send(new ClientPing { Message = "hi" });
 
     result.ShouldBe("client:hi");
     ClientStampBehavior<ClientPing, string>.Events.ShouldContain("client-stamp");
@@ -21,7 +21,7 @@ public class ScopedPipelineTests
   {
     Fixture fixture = Fixture.Create();
 
-    string result = await fixture.Server.Send(new ServerPing { Message = "hi" });
+    string result = await fixture.ServerSender.Send(new ServerPing { Message = "hi" });
 
     result.ShouldBe("server:hi");
     ServerStampBehavior<ServerPing, string>.Events.ShouldContain("server-stamp");
@@ -34,7 +34,7 @@ public class ScopedPipelineTests
     Fixture fixture = Fixture.Create();
 
     await Should.ThrowAsync<NoHandlerException>(
-        async () => await fixture.Client.Send((object) new ServerPing { Message = "nope" }));
+        async () => await fixture.ClientSender.Send((object) new ServerPing { Message = "nope" }));
   }
 
   [Fact]
@@ -43,7 +43,7 @@ public class ScopedPipelineTests
     Fixture fixture = Fixture.Create();
 
     await Should.ThrowAsync<NoHandlerException>(
-        async () => await fixture.Unscoped.Send((object) new ClientPing { Message = "nope" }));
+        async () => await fixture.UnscopedSender.Send((object) new ClientPing { Message = "nope" }));
   }
 
   [Fact]
@@ -59,7 +59,7 @@ public class ScopedPipelineTests
   {
     Fixture fixture = Fixture.Create();
 
-    int result = await fixture.Client.Send(new ClientReentrant { Value = 0 });
+    int result = await fixture.ClientSender.Send(new ClientReentrant { Value = 0 });
 
     result.ShouldBe(2);
     ClientStampBehavior<ClientReentrant, int>.Events.Count.ShouldBeGreaterThanOrEqualTo(2);
@@ -87,67 +87,67 @@ public class ScopedPipelineTests
   {
     Fixture fixture = Fixture.Create();
 
-    fixture.Client.ShouldNotBeSameAs(fixture.Unscoped);
-    fixture.Server.ShouldNotBeSameAs(fixture.Unscoped);
-    fixture.Client.ShouldNotBeSameAs(fixture.Server);
-    fixture.Client.ShouldBeOfType<Sender_ClientPipeline>();
-    fixture.Server.ShouldBeOfType<Sender_ServerPipeline>();
+    fixture.ClientSender.ShouldNotBeSameAs(fixture.UnscopedSender);
+    fixture.ServerSender.ShouldNotBeSameAs(fixture.UnscopedSender);
+    fixture.ClientSender.ShouldNotBeSameAs(fixture.ServerSender);
+    fixture.ClientSender.ShouldBeOfType<Sender_ClientPipeline>();
+    fixture.ServerSender.ShouldBeOfType<Sender_ServerPipeline>();
   }
 
   [Fact]
   public void Manifest_RecordsScopedRequests()
   {
-    ManifestDocument manifest = ManifestDocument.Parse(MediatorManifest.Json);
-    ManifestRequest client = manifest.Request("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPing");
-    client.Scope.ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPipeline");
-    client.Behaviors.ShouldBe(new[]
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
+    ManifestRequest clientManifestRequest = manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPing");
+    clientManifestRequest.Scope.ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPipeline");
+    clientManifestRequest.Behaviors.ShouldBe(new[]
     {
             "TimeWarp.Mediator.Generators.Tests.Pipelines.ClientStampBehavior<TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPing, string>",
         });
-    ManifestRequest server = manifest.Request("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPing");
-    server.Scope.ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPipeline");
-    server.Behaviors.ShouldBe(new[]
+    ManifestRequest serverManifestRequest = manifestDocument.Request("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPing");
+    serverManifestRequest.Scope.ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPipeline");
+    serverManifestRequest.Behaviors.ShouldBe(new[]
     {
             "TimeWarp.Mediator.Generators.Tests.Pipelines.ServerStampBehavior<TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPing, string>",
         });
-    manifest.Notification("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientNote").Scope
+    manifestDocument.Notification("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientNote").Scope
         .ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ClientPipeline");
-    manifest.Notification("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerNote").Scope
+    manifestDocument.Notification("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerNote").Scope
         .ShouldBe("TimeWarp.Mediator.Generators.Tests.Pipelines.ServerPipeline");
   }
 
-  private static bool IsMonomorphicSend(MethodInfo method, System.Type requestType)
+  private static bool IsMonomorphicSend(MethodInfo methodInfo, System.Type requestType)
   {
-    if (method.Name != "Send" || method.IsGenericMethod)
+    if (methodInfo.Name != "Send" || methodInfo.IsGenericMethod)
     {
       return false;
     }
 
-    ParameterInfo[] parameters = method.GetParameters();
+    ParameterInfo[] parameters = methodInfo.GetParameters();
     return parameters.Length >= 1 && parameters[0].ParameterType == requestType;
   }
 
   private sealed class Fixture
   {
     private Fixture(
-        ISender unscoped,
-        ISender<ClientPipeline> client,
-        ISender<ServerPipeline> server,
+        ISender unscopedSender,
+        ISender<ClientPipeline> clientSender,
+        ISender<ServerPipeline> serverSender,
         IPublisher<ClientPipeline> clientPublisher,
         IPublisher<ServerPipeline> serverPublisher)
     {
-      Unscoped = unscoped;
-      Client = client;
-      Server = server;
+      UnscopedSender = unscopedSender;
+      ClientSender = clientSender;
+      ServerSender = serverSender;
       ClientPublisher = clientPublisher;
       ServerPublisher = serverPublisher;
     }
 
-    public ISender Unscoped { get; }
+    public ISender UnscopedSender { get; }
 
-    public ISender<ClientPipeline> Client { get; }
+    public ISender<ClientPipeline> ClientSender { get; }
 
-    public ISender<ServerPipeline> Server { get; }
+    public ISender<ServerPipeline> ServerSender { get; }
 
     public IPublisher<ClientPipeline> ClientPublisher { get; }
 
@@ -161,19 +161,19 @@ public class ScopedPipelineTests
       ClientNoteHandler.Count = 0;
       ServerNoteHandler.Count = 0;
 
-      ServiceCollection services = new();
-      services.AddGeneratedMediator();
-      services.AddGeneratedMediator<ClientPipeline>();
-      services.AddGeneratedMediator<ServerPipeline>();
-      ServiceProvider provider = services.BuildServiceProvider();
-      IServiceScope scope = provider.CreateScope();
-      IServiceProvider scoped = scope.ServiceProvider;
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddGeneratedMediator();
+      serviceCollection.AddGeneratedMediator<ClientPipeline>();
+      serviceCollection.AddGeneratedMediator<ServerPipeline>();
+      ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+      IServiceScope serviceScope = serviceProvider.CreateScope();
+      IServiceProvider scopedServiceProvider = serviceScope.ServiceProvider;
       return new Fixture(
-          scoped.GetRequiredService<ISender>(),
-          scoped.GetRequiredService<ISender<ClientPipeline>>(),
-          scoped.GetRequiredService<ISender<ServerPipeline>>(),
-          scoped.GetRequiredService<IPublisher<ClientPipeline>>(),
-          scoped.GetRequiredService<IPublisher<ServerPipeline>>());
+          scopedServiceProvider.GetRequiredService<ISender>(),
+          scopedServiceProvider.GetRequiredService<ISender<ClientPipeline>>(),
+          scopedServiceProvider.GetRequiredService<ISender<ServerPipeline>>(),
+          scopedServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>(),
+          scopedServiceProvider.GetRequiredService<IPublisher<ServerPipeline>>());
     }
   }
 }

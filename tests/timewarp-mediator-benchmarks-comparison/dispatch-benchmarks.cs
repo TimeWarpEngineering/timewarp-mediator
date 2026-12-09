@@ -12,9 +12,15 @@ extern alias scopedmartin;
 // transient; the benchmark resolves it once. The scoped row is the lifetime-aligned
 // pair and lives in another compilation because that generator emits one
 // ServiceLifetime. MediatR is excluded from the PublishAot build (BENCHMARK_AOT).
+// Pairs: TimeWarpGeneratedMonomorphicSend and TimeWarpGeneratedInterfaceSend pair with
+// MartinothamarGenerated (transient mediator or ISender, same Ping, same handler body).
+// TimeWarpGeneratedScopedSend pairs with MartinothamarScopedSend; both handlers take
+// BenchmarkPeers.ScopeToken. MediatRSend is the reference for TimeWarpGeneratedInterfaceSend
+// on the same Ping; MediatR 14.2.0 returns Task and needs ILoggerFactory registered before
+// it constructs its mediator. The martinothamar Assemblies option limits that generator to
+// MartinPing, because an empty value means every referenced assembly, which would emit the
+// extern-aliased satellite handlers.
 #endregion
-
-using TimeWarp.Mediator;
 
 namespace MediatorBenchmarks;
 
@@ -25,84 +31,78 @@ namespace MediatorBenchmarks;
 public class DispatchBenchmarks
 {
   private TimeWarp.Mediator.Generated.Mediator GeneratedMediator = null!;
-  private IServiceProvider GeneratedScope = null!;
+  private IServiceProvider GeneratedServiceProvider = null!;
   private ISender GeneratedSender = null!;
   private ISender<ClientPipeline> ScopedSender = null!;
   private IPublisher Publisher = null!;
   private IPublisher<ClientPipeline> ScopedPublisher = null!;
   private global::Mediator.IMediator MartinothamarMediator = null!;
   private global::Mediator.IMediator MartinScopedMediator = null!;
-  private IServiceScope MartinScopedScope = null!;
+  private IServiceScope MartinScopedServiceScope = null!;
 #if !BENCHMARK_AOT
   private MediatR.IMediator MediatRMediator = null!;
 #endif
-  private readonly Nop NopRequest = new();
-  private readonly Ping Request = new() { Message = "hi" };
-  private readonly ScopedPing ScopedRequest = new() { Message = "hi" };
-  private readonly Pinged PingedNotification = new();
-  private readonly ClientPinged ClientPingedNotification = new();
-  private readonly Increment IncrementRequest = new();
-  private readonly UpdateProfile UpdateProfileRequest = new();
-  private readonly MartinPing MartinRequest = new() { Message = "hi" };
-  private readonly scopedmartin::MartinothamarScopedBenchmarks.MartinScopedPing MartinScopedRequest = new() { Message = "hi" };
+  private readonly Nop RequestNop = new();
+  private readonly Ping RequestPing = new() { Message = "hi" };
+  private readonly ScopedPing RequestScopedPing = new() { Message = "hi" };
+  private readonly Pinged NotificationPinged = new();
+  private readonly ClientPinged NotificationClientPinged = new();
+  private readonly Increment RequestIncrement = new();
+  private readonly UpdateProfile RequestUpdateProfile = new();
+  private readonly MartinPing RequestMartinPing = new() { Message = "hi" };
+  private readonly scopedmartin::MartinothamarScopedBenchmarks.MartinScopedPing RequestMartinScopedPing = new() { Message = "hi" };
 
 #if !BENCHMARK_AOT
   [GlobalSetup]
 #endif
   public void Setup()
   {
-    ServiceCollection generatedServices = new();
-    generatedServices.AddScoped<scopedmartin::BenchmarkPeers.ScopeToken>();
-    generatedServices.AddGeneratedMediator();
-    generatedServices.AddGeneratedMediator<ClientPipeline>();
-    GeneratedScope = generatedServices.BuildServiceProvider().CreateScope().ServiceProvider;
-    GeneratedMediator = GeneratedScope.GetRequiredService<TimeWarp.Mediator.Generated.Mediator>();
+    ServiceCollection generatedServiceCollection = new();
+    generatedServiceCollection.AddScoped<scopedmartin::BenchmarkPeers.ScopeToken>();
+    generatedServiceCollection.AddGeneratedMediator();
+    generatedServiceCollection.AddGeneratedMediator<ClientPipeline>();
+    GeneratedServiceProvider = generatedServiceCollection.BuildServiceProvider().CreateScope().ServiceProvider;
+    GeneratedMediator = GeneratedServiceProvider.GetRequiredService<TimeWarp.Mediator.Generated.Mediator>();
 
-    GeneratedSender = GeneratedScope.GetRequiredService<ISender>();
-    ScopedSender = GeneratedScope.GetRequiredService<ISender<ClientPipeline>>();
-    Publisher = GeneratedScope.GetRequiredService<IPublisher>();
-    ScopedPublisher = GeneratedScope.GetRequiredService<IPublisher<ClientPipeline>>();
+    GeneratedSender = GeneratedServiceProvider.GetRequiredService<ISender>();
+    ScopedSender = GeneratedServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    Publisher = GeneratedServiceProvider.GetRequiredService<IPublisher>();
+    ScopedPublisher = GeneratedServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
 
-    ServiceCollection martinServices = new();
-    // Assemblies limits this compilation's generator to MartinPing. Empty means every
-    // referenced assembly, which would emit the extern-aliased satellite handlers.
-    // ServiceLifetime stays the generator default, Singleton.
-    martinServices.AddMediator(options =>
+    ServiceCollection martinServiceCollection = new();
+    martinServiceCollection.AddMediator(options =>
     {
       options.Assemblies = [typeof(MartinPing)];
     });
-    MartinothamarMediator = martinServices.BuildServiceProvider().GetRequiredService<global::Mediator.IMediator>();
+    MartinothamarMediator = martinServiceCollection.BuildServiceProvider().GetRequiredService<global::Mediator.IMediator>();
 
-    ServiceCollection martinScopedServices = new();
-    scopedmartin::MartinothamarScopedBenchmarks.MartinScopedRegistration.Add(martinScopedServices);
-    MartinScopedScope = martinScopedServices.BuildServiceProvider().CreateScope();
-    MartinScopedMediator = MartinScopedScope.ServiceProvider.GetRequiredService<global::Mediator.IMediator>();
+    ServiceCollection martinScopedServiceCollection = new();
+    scopedmartin::MartinothamarScopedBenchmarks.MartinScopedRegistration.Add(martinScopedServiceCollection);
+    MartinScopedServiceScope = martinScopedServiceCollection.BuildServiceProvider().CreateScope();
+    MartinScopedMediator = MartinScopedServiceScope.ServiceProvider.GetRequiredService<global::Mediator.IMediator>();
 
 #if !BENCHMARK_AOT
-    ServiceCollection mediatRServices = new();
-    // MediatR 14 constructs its mediator only after ILoggerFactory is registered.
-    mediatRServices.AddLogging();
-    mediatRServices.AddMediatR(configuration => configuration.RegisterServicesFromAssemblyContaining<MediatRPingHandler>());
-    MediatRMediator = mediatRServices.BuildServiceProvider().GetRequiredService<MediatR.IMediator>();
+    ServiceCollection mediatRServiceCollection = new();
+    mediatRServiceCollection.AddLogging();
+    mediatRServiceCollection.AddMediatR(configuration => configuration.RegisterServicesFromAssemblyContaining<MediatRPingHandler>());
+    MediatRMediator = mediatRServiceCollection.BuildServiceProvider().GetRequiredService<MediatR.IMediator>();
 #endif
   }
 
-  // Pairs with MartinothamarGenerated: transient mediator, Ping with no extra dependency.
 #if !BENCHMARK_AOT
   [Benchmark]
 #endif
   public ValueTask<Pong> TimeWarpGeneratedMonomorphicSend()
   {
-    return GeneratedMediator.Send(Request);
+    return GeneratedMediator.Send(RequestPing);
   }
 
-  // Pairs with MartinothamarGenerated: transient ISender, same Ping, same handler body.
 #if !BENCHMARK_AOT
   [Benchmark(Baseline = true)]
 #endif
   public ValueTask<Pong> TimeWarpGeneratedInterfaceSend()
   {
-    return GeneratedSender.Send(Request);
+    return GeneratedSender.Send(RequestPing);
   }
 
 #if !BENCHMARK_AOT
@@ -110,7 +110,7 @@ public class DispatchBenchmarks
 #endif
   public Task<object?> TimeWarpGeneratedObjectSend()
   {
-    return GeneratedSender.Send((object)Request).AsTask();
+    return GeneratedSender.Send((object)RequestPing).AsTask();
   }
 
 #if !BENCHMARK_AOT
@@ -118,7 +118,7 @@ public class DispatchBenchmarks
 #endif
   public ValueTask TimeWarpGeneratedInterfaceSendUnit()
   {
-    return GeneratedSender.Send(NopRequest);
+    return GeneratedSender.Send(RequestNop);
   }
 
 #if !BENCHMARK_AOT
@@ -126,7 +126,7 @@ public class DispatchBenchmarks
 #endif
   public ValueTask<Unit> TimeWarpGeneratedMonomorphicSendUnit()
   {
-    return GeneratedMediator.Send(NopRequest);
+    return GeneratedMediator.Send(RequestNop);
   }
 
 #if !BENCHMARK_AOT
@@ -135,18 +135,17 @@ public class DispatchBenchmarks
   public ValueTask<Pong> TimeWarpCallSiteInliningPrototype()
   {
     return TimeWarp.Mediator.Generated.Mediator.Dispatch_global__MediatorBenchmarks_Ping(
-        GeneratedScope,
-        Request,
+        GeneratedServiceProvider,
+        RequestPing,
         default);
   }
 
-  // Pairs with MartinothamarScopedSend. Both handlers take BenchmarkPeers.ScopeToken.
 #if !BENCHMARK_AOT
   [Benchmark]
 #endif
   public ValueTask<Pong> TimeWarpGeneratedScopedSend()
   {
-    return ScopedSender.Send(ScopedRequest);
+    return ScopedSender.Send(RequestScopedPing);
   }
 
 #if !BENCHMARK_AOT
@@ -154,7 +153,7 @@ public class DispatchBenchmarks
 #endif
   public ValueTask TimeWarpGeneratedInterfacePublish()
   {
-    return Publisher.Publish(PingedNotification);
+    return Publisher.Publish(NotificationPinged);
   }
 
 #if !BENCHMARK_AOT
@@ -162,7 +161,7 @@ public class DispatchBenchmarks
 #endif
   public ValueTask TimeWarpGeneratedScopedPublish()
   {
-    return ScopedPublisher.Publish(ClientPingedNotification);
+    return ScopedPublisher.Publish(NotificationClientPinged);
   }
 
 #if !BENCHMARK_AOT
@@ -170,7 +169,7 @@ public class DispatchBenchmarks
 #endif
   public ValueTask TimeWarpGeneratedStatePipeline()
   {
-    return ScopedSender.Send(IncrementRequest);
+    return ScopedSender.Send(RequestIncrement);
   }
 
 #if !BENCHMARK_AOT
@@ -178,34 +177,30 @@ public class DispatchBenchmarks
 #endif
   public ValueTask<OneOf<ProfileResponse, ProblemDetails>> TimeWarpGeneratedArchitectureSend()
   {
-    return GeneratedSender.Send(UpdateProfileRequest);
+    return GeneratedSender.Send(RequestUpdateProfile);
   }
 
-  // Pairs with TimeWarpGeneratedInterfaceSend. Same handler body. Their mediator is the
-  // generator default, Singleton. TimeWarp's dispatcher is transient and resolved once.
 #if !BENCHMARK_AOT
   [Benchmark]
 #endif
   public ValueTask<MartinPong> MartinothamarGenerated()
   {
-    return MartinothamarMediator.Send(MartinRequest);
+    return MartinothamarMediator.Send(RequestMartinPing);
   }
 
-  // Pairs with TimeWarpGeneratedScopedSend. Scoped mediator and the same ScopeToken dependency.
 #if !BENCHMARK_AOT
   [Benchmark]
 #endif
   public ValueTask<scopedmartin::MartinothamarScopedBenchmarks.MartinScopedPong> MartinothamarScopedSend()
   {
-    return MartinScopedMediator.Send(MartinScopedRequest);
+    return MartinScopedMediator.Send(RequestMartinScopedPing);
   }
 
 #if !BENCHMARK_AOT
-  // Reference for TimeWarpGeneratedInterfaceSend on the same Ping. MediatR 14.2.0 returns Task.
   [Benchmark]
   public Task<Pong> MediatRSend()
   {
-    return MediatRMediator.Send(Request);
+    return MediatRMediator.Send(RequestPing);
   }
 #endif
 }

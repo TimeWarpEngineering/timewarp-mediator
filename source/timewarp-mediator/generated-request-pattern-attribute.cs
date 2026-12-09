@@ -25,48 +25,17 @@
 // The analyzer checks every expansion after all generators have run (TWM013): the request and
 // handler exist, the request implements the declared interface, and the handler implements that
 // request's IRequestHandler.
+// Example:
+// [GeneratedRequestPattern("{Host}.{Contract}ActionSet.Action", "{Host}.{Contract}ActionSet.Handler",
+// "TimeWarp.Mediator.IRequest<{ContractType}.Response>", typeof(CreateRole), typeof(UpdateRole))]
+// The protected constructor serves a derived attribute that declares its templates as const fields.
 #endregion
 
 namespace TimeWarp.Mediator;
 
-/// <summary>
-/// Declares request types that another source generator emits into this compilation, so the
-/// generated mediator dispatches them.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Each template is expanded once per contract type. <c>{Host}</c> is the attributed type's full
-/// name, <c>{Contract}</c> the contract's simple name, and <c>{ContractType}</c> the contract's full
-/// name. Names are dotted type names; a nested type is <c>Outer.Inner</c>.
-/// </para>
-/// <code>
-/// [GeneratedRequestPattern(
-///   "{Host}.{Contract}ActionSet.Action",
-///   "{Host}.{Contract}ActionSet.Handler",
-///   "TimeWarp.Mediator.IRequest&lt;{ContractType}.Response&gt;",
-///   typeof(CreateRole), typeof(UpdateRole))]
-/// public partial class RoleState { }
-/// </code>
-/// <para>
-/// A derived attribute passes the templates as constructor parameters with the same names or
-/// declares them as <c>const string</c> fields named <c>RequestTypeName</c>,
-/// <c>HandlerTypeName</c>, and <c>RequestInterfaceName</c>. The contract list is a constructor
-/// parameter named <c>contracts</c>.
-/// </para>
-/// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = true, Inherited = false)]
 public class GeneratedRequestPatternAttribute : Attribute
 {
-  /// <summary>
-  /// Declares one request and one handler per contract type.
-  /// </summary>
-  /// <param name="requestTypeName">Request type name template, for example <c>{Host}.{Contract}ActionSet.Action</c>.</param>
-  /// <param name="handlerTypeName">Handler type name template, for example <c>{Host}.{Contract}ActionSet.Handler</c>.</param>
-  /// <param name="requestInterfaceName">
-  /// Request interface the emitted request implements, for example <c>TimeWarp.Mediator.IAction</c>
-  /// or <c>TimeWarp.Mediator.IRequest&lt;{ContractType}.Response&gt;</c>.
-  /// </param>
-  /// <param name="contracts">Contract types the templates are expanded for.</param>
   public GeneratedRequestPatternAttribute(
       string requestTypeName,
       string handlerTypeName,
@@ -77,18 +46,11 @@ public class GeneratedRequestPatternAttribute : Attribute
     Contracts = contracts;
   }
 
-  /// <summary>
-  /// For a derived attribute that declares its templates as <c>const string</c> fields.
-  /// </summary>
-  /// <param name="contracts">Contract types the templates are expanded for.</param>
   protected GeneratedRequestPatternAttribute(params Type[] contracts)
   {
     ArgumentNullException.ThrowIfNull(contracts);
     Contracts = contracts;
   }
 
-  /// <summary>
-  /// Contract types the templates are expanded for.
-  /// </summary>
   public IReadOnlyList<Type> Contracts { get; }
 }

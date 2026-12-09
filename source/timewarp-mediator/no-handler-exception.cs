@@ -2,27 +2,21 @@
 // Runtime fallback when Send(object) receives a type the generated switch does not cover.
 #endregion
 
+#region Design
+// A missing handler for a statically typed request is the compile-time TWM001 error, so only the
+// boxing Send(object) path reaches this exception.
+#endregion
+
 namespace TimeWarp.Mediator;
 
-/// <summary>
-/// Thrown when the generated <c>Send(object)</c> switch does not contain a handler for the request type.
-/// Missing handlers for statically typed requests are compile-time TWM001 errors.
-/// </summary>
 public sealed class NoHandlerException : InvalidOperationException
 {
-  /// <summary>
-  /// Initializes the exception for a request type that has no generated dispatch arm.
-  /// </summary>
-  /// <param name="requestType">Runtime request type.</param>
   public NoHandlerException(Type requestType)
       : base(CreateMessage(requestType))
   {
     RequestType = requestType;
   }
 
-  /// <summary>
-  /// Request type that was not in the generated switch.
-  /// </summary>
   public Type RequestType { get; }
 
   private static string CreateMessage(Type requestType)

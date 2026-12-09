@@ -8,13 +8,9 @@
 #endregion
 
 #if !BENCHMARK_AOT
-using System.Threading;
-using System.Threading.Tasks;
-using MediatR;
-
 namespace MediatorBenchmarks;
 
-public sealed class MediatRPingHandler : IRequestHandler<Ping, Pong>
+public sealed class MediatRPingHandler : MediatR.IRequestHandler<Ping, Pong>
 {
   public Task<Pong> Handle(Ping request, CancellationToken cancellationToken)
   {

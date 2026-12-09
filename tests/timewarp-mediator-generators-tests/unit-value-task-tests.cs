@@ -7,15 +7,15 @@ public class UnitValueTaskTests
   [Fact]
   public void Unit_DeclaresNoStaticFieldOfTypeValueTaskOfUnit()
   {
-    const BindingFlags flags =
+    const BindingFlags bindingFlags =
       BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    FieldInfo[] fields = typeof(Unit).GetFields(flags);
+    FieldInfo[] fields = typeof(Unit).GetFields(bindingFlags);
     fields.ShouldNotContain(field => field.FieldType == typeof(ValueTask<Unit>));
 
-    PropertyInfo valueTask = typeof(Unit).GetProperty(nameof(Unit.ValueTask), flags).ShouldNotBeNull();
-    valueTask.GetMethod.ShouldNotBeNull();
-    valueTask.SetMethod.ShouldBeNull();
+    PropertyInfo valueTaskPropertyInfo = typeof(Unit).GetProperty(nameof(Unit.ValueTask), bindingFlags).ShouldNotBeNull();
+    valueTaskPropertyInfo.GetMethod.ShouldNotBeNull();
+    valueTaskPropertyInfo.SetMethod.ShouldBeNull();
   }
 
   [Fact]
@@ -39,21 +39,21 @@ public class UnitValueTaskTests
   [Fact]
   public async Task NuruStyleHandler_ReturnsQualifiedUnitValueTask()
   {
-    NuruStyleUnitHandler handler = new();
-    Unit unit = await handler.Handle(new NuruStylePing(), CancellationToken.None);
+    NuruStyleUnitHandler nuruStyleUnitHandler = new();
+    Unit unit = await nuruStyleUnitHandler.Handle(new NuruStylePing(), CancellationToken.None);
     unit.ShouldBe(Unit.Value);
 
     ValueTask<Unit> completed = Unit.ValueTask;
     completed.IsCompletedSuccessfully.ShouldBeTrue();
-    Unit completedValue = await completed;
-    completedValue.ShouldBe(Unit.Value);
+    Unit completedUnit = await completed;
+    completedUnit.ShouldBe(Unit.Value);
   }
 
   [Fact]
   public async Task ActionHandler_ReturnsCompletedValueTask()
   {
-    IncrementHandler handler = new();
-    ValueTask completed = handler.Handle(new Increment.Action(), CancellationToken.None);
+    IncrementHandler incrementHandler = new();
+    ValueTask completed = incrementHandler.Handle(new Increment.Action(), CancellationToken.None);
     completed.IsCompletedSuccessfully.ShouldBeTrue();
     await completed;
   }

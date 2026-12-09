@@ -43,7 +43,7 @@ Keep both packages on the same version. Generators does not bring `TimeWarp.Medi
 <ItemGroup>
   <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.11" />
   <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.11" />
-  <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+  <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
 </ItemGroup>
 ```
 

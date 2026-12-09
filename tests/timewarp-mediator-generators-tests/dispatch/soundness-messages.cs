@@ -8,8 +8,6 @@
 // cannot keep its scope in a thread-static slot. ScopeMarker is registered by the test.
 #endregion
 
-using System.Threading;
-
 namespace TimeWarp.Mediator.Generators.Tests.Dispatch;
 
 public interface ILabel
@@ -137,23 +135,23 @@ public sealed class ScopeProbe : IRequest<Guid>
 
 public sealed class ScopeProbeHandler : IRequestHandler<ScopeProbe, Guid>
 {
-  private readonly ScopeMarker Marker;
+  private readonly ScopeMarker ScopeMarker;
 
-  public ScopeProbeHandler(ScopeMarker marker)
+  public ScopeProbeHandler(ScopeMarker scopeMarker)
   {
-    Marker = marker;
+    ScopeMarker = scopeMarker;
   }
 
   public ValueTask<Guid> Handle(ScopeProbe request, CancellationToken cancellationToken)
   {
-    Marker.Hit();
-    return ValueTask.FromResult(Marker.Id);
+    ScopeMarker.Hit();
+    return ValueTask.FromResult(ScopeMarker.Id);
   }
 }
 
 public sealed class YieldTwiceBehavior : IPipelineBehavior<ScopeProbe, Guid>
 {
-  public static Barrier? Gate { get; set; }
+  public static Barrier? GateBarrier { get; set; }
 
   public async ValueTask<Guid> Handle(
       ScopeProbe request,
@@ -161,14 +159,14 @@ public sealed class YieldTwiceBehavior : IPipelineBehavior<ScopeProbe, Guid>
       CancellationToken cancellationToken)
   {
     await Task.Yield();
-    if (!Wait(Gate))
+    if (!Wait(GateBarrier))
     {
       throw new TimeoutException("Concurrent sends did not meet.");
     }
 
     Guid first = await next(request, cancellationToken).ConfigureAwait(false);
     await Task.Yield();
-    if (!Wait(Gate))
+    if (!Wait(GateBarrier))
     {
       throw new TimeoutException("Concurrent sends did not meet.");
     }
@@ -182,13 +180,13 @@ public sealed class YieldTwiceBehavior : IPipelineBehavior<ScopeProbe, Guid>
     return second;
   }
 
-  private static bool Wait(Barrier? gate)
+  private static bool Wait(Barrier? gateBarrier)
   {
-    if (gate is null)
+    if (gateBarrier is null)
     {
       return true;
     }
 
-    return gate.SignalAndWait(TimeSpan.FromSeconds(5));
+    return gateBarrier.SignalAndWait(TimeSpan.FromSeconds(5));
   }
 }

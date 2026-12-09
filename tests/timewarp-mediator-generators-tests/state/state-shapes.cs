@@ -66,15 +66,15 @@ public static class RequestTypeExtensions
 {
   public static Type GetEnclosingStateType(this Type requestType)
   {
-    Type? current = requestType;
-    while (current is not null)
+    Type? currentType = requestType;
+    while (currentType is not null)
     {
-      if (typeof(IState).IsAssignableFrom(current) && current != typeof(IState))
+      if (typeof(IState).IsAssignableFrom(currentType) && currentType != typeof(IState))
       {
-        return current;
+        return currentType;
       }
 
-      current = current.DeclaringType;
+      currentType = currentType.DeclaringType;
     }
 
     throw new InvalidOperationException($"Request type '{requestType}' is not nested in an IState.");

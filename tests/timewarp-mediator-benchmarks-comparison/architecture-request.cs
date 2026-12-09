@@ -8,8 +8,6 @@
 // The behavior is closed over UpdateProfile, so it does not wrap Ping/Pong.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 public readonly struct OneOf<T0, T1>

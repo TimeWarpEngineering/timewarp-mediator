@@ -8,17 +8,10 @@
 
 namespace TimeWarp.Mediator;
 
-/// <summary>
-/// A void command request.
-/// </summary>
 public interface ICommand : IRequest
 {
 }
 
-/// <summary>
-/// A command request with a response.
-/// </summary>
-/// <typeparam name="TResponse">Response type.</typeparam>
 public interface ICommand<out TResponse> : IRequest<TResponse>
 {
 }

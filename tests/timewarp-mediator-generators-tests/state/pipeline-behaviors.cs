@@ -2,20 +2,23 @@
 // Tracking and short-circuit behaviors that prove generated order matches Reverse().Aggregate.
 #endregion
 
+#region Design
+// PipelineLog is per async flow, not process-wide: every unscoped send runs the global tracking
+// behaviors, so a static list would couple test classes by execution order. Clear() (synchronous)
+// starts a fresh log for the calling test; behaviors awaited from that test then write into it.
+#endregion
+
 namespace TimeWarp.Mediator.Generators.Tests.State;
 
-// Per async flow, not process-wide: every unscoped send runs the global tracking behaviors, so a
-// static list would couple test classes by execution order. Clear() (synchronous) starts a fresh
-// log for the calling test; behaviors awaited from that test then write into it.
 public static class PipelineLog
 {
-  private static readonly AsyncLocal<List<string>?> Current = new();
+  private static readonly AsyncLocal<List<string>?> CurrentAsyncLocal = new();
 
-  public static List<string> Events => Current.Value ??= new List<string>();
+  public static List<string> Events => CurrentAsyncLocal.Value ??= new List<string>();
 
   public static void Clear()
   {
-    Current.Value = new List<string>();
+    CurrentAsyncLocal.Value = new List<string>();
   }
 }
 

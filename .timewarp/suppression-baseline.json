@@ -1,10 +1,5 @@
 {
   "files": {
-    ".editorconfig": {
-      "TWA0023": 1,
-      "TWA0053": 1,
-      "TWA0054": 1
-    },
     "Directory.Build.props": {
       "CS1591": 1,
       "CS1701": 1,
@@ -20,9 +15,6 @@
     "source/timewarp-mediator-generators/timewarp-mediator-generators.csproj": {
       "NU5128": 1,
       "RS1041": 1
-    },
-    "source/timewarp-mediator/timewarp-mediator.csproj": {
-      "''))": 1
     },
     "tests/timewarp-mediator-benchmarks-comparison/timewarp-mediator-benchmarks-comparison.csproj": {
       "RS0030": 1

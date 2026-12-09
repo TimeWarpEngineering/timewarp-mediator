@@ -9,11 +9,11 @@ internal static class Program
 {
   private static async Task<int> Main()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope scope = provider.CreateScope();
-    IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IMediator mediator = serviceScope.ServiceProvider.GetRequiredService<IMediator>();
 
     Pong pong = await mediator.Send(new Ping("aot"));
     object? boxed = await mediator.Send((object)new Ping("switch"));
