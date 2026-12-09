@@ -51,11 +51,12 @@ Gates:
 - Fix pass round 1 (M2): `documentation/release-notes/15.0.0-beta.12.md` only (markdown). No build or test input changed. `./bin/dev build`: passed. No test file covers the notes.
 - Fix pass round 2 (M3): history rewrite plus one `glossary.md` row (markdown). The release-notes edit from `8a9af388` and the glossary row are folded into the bump commit `chore(release): bump to 15.0.0-beta.12`, so it is again the only product commit on the branch (`git diff --stat <bump> HEAD -- . ':(exclude)kanban'` is empty). The branch was force-pushed with lease. No build or test input changed. `./bin/dev build`: passed. `./bin/dev check-version`: passed. No test file covers the notes or the glossary.
 
-Review so far (no disposition while a finding is open):
+Review disposition: clean. Roster: general, effort 1, three rounds. Final counts: bug 0 open and 2 fixed, suggestion 0 open and 1 fixed, nit 0. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 - Round 1, general, effort 1: M1 bug and M2 suggestion, both fixed in the fix pass. `review/round-1/merged.md`.
-- Round 2, general, effort 1: M1 and M2 stay fixed. M3 bug is open. The pin sentence matches `Directory.Packages.props` and sits in commit `8a9af388`, after bump commit `576dbe9e`. `review/round-2/merged.md`. Counts: bug 1 open and 1 fixed, suggestion 1 fixed, nit 0. Disposition waits until M3 is closed.
-- Fix pass for round 2: M3 fixed by folding the notes edit into the bump commit and dropping `8a9af388`. `glossary.md` now defines product commit. Round 3 reviews the rewritten branch.
+- Round 2, general, effort 1: M1 and M2 stay fixed. M3 bug was open because the pin sentence sat in commit `8a9af388`, after bump commit `576dbe9e`. `review/round-2/merged.md`.
+- Fix pass for round 2: M3 fixed by folding the notes edit and the glossary row into bump commit `f34cb9a0` and dropping `8a9af388`.
+- Round 3, general, effort 1: M1, M2, and M3 stay fixed. No new findings. `review/round-3/merged.md`. `review/disposition.md` records clean.
 
 ### How to validate
 
@@ -71,10 +72,11 @@ Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `T
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6278be18-604a-47fb-a339-70d656682f45, max-turns 500, Done — 2026-12-09T05:12:35Z
 - Review oracle round 2: general (grok, vendor xai, model grok-4.7), session 01a25937-c7bd-7fe2-a09b-9bc55c5dc32c, max-turns 80, 2026-12-09. Open finding M3 in `review/round-2/merged.md`. M1 and M2 stay fixed. No disposition.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cab6252e-e709-47cd-9f65-09c2d0fb9620, max-turns 500, Done — 2026-12-09T05:19:58Z
+- Review oracle round 3: general (grok, vendor xai, model grok-4.7), session 01a2593e-8cad-79b1-ba4b-0c4a575c652e, max-turns 80, 2026-12-09. M1, M2, and M3 stay fixed. No new findings. Disposition clean.
 
 ## Learnings
 
-- Misread (round 1, corrected in the fix pass): the first `## Goal (implementer restatement)` Done when dropped the original checklist item `ganda repo audit` passes. The fix pass put that item back and named the walk's host audit step as the owner. Round 2 re-read the restatement against the original task. The stamp, the five install lines, the notes, one product commit, and the no-tag / no-release stop still match. The branch has a second product commit. That is finding M3, not a restatement mismatch.
+- Misread (round 1, corrected in the fix pass): the first `## Goal (implementer restatement)` Done when dropped the original checklist item `ganda repo audit` passes. The fix pass put that item back and named the walk's host audit step as the owner. Round 2 re-read the restatement against the original task. The stamp, the five install lines, the notes, one product commit, and the no-tag / no-release stop still match. The branch then had a second product commit. That was finding M3, not a restatement mismatch. Round 3 re-read the restatement against the original task. They still match, and M3 is fixed.
 
 ## Review
 
@@ -82,3 +84,4 @@ Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `T
 - Fix pass for round 1: M1 fixed (audit ownership recorded under `## Results` and in the checklist and Done when; the audit itself is the host step's). M2 fixed (Build paragraph names Microsoft.NET.Test.Sdk 18.13.0 and xunit.runner.visualstudio 4.0.2). The notes fix is a documentation commit; `<Version>` and source stay as the bump commit set them.
 - Round 2: Blocked — open M3
 - Fix pass for round 2: M3 fixed. `8a9af388` (release-notes pin sentence) and a new `glossary.md` row (product commit = a commit that changes a path outside `kanban/`) are folded into the bump commit; later kanban commits are kept. The bump commit is the only product commit again. Branch force-pushed with lease.
+- Round 3: Done
