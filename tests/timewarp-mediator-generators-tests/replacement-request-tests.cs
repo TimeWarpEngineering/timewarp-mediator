@@ -28,25 +28,25 @@ public sealed class LeafRequest : IRequest<string>
 [MediatorScope(typeof(ReplacementPipeline))]
 public sealed class LeafRequestHandler : IRequestHandler<LeafRequest, string>
 {
-  public static LeafRequest? Received { get; set; }
+  public static LeafRequest? ReceivedLeafRequest { get; set; }
 
   public ValueTask<string> Handle(LeafRequest request, CancellationToken cancellationToken)
   {
-    Received = request;
+    ReceivedLeafRequest = request;
     return ValueTask.FromResult(request.Marker);
   }
 }
 
 public sealed class LeafReplacementBehavior : IPipelineBehavior<LeafRequest, string>
 {
-  public static LeafRequest Replacement { get; } = new() { Marker = "replaced" };
+  public static LeafRequest ReplacementLeafRequest { get; } = new() { Marker = "replaced" };
 
   public ValueTask<string> Handle(
     LeafRequest request,
     MessageHandlerDelegate<LeafRequest, string> next,
     CancellationToken cancellationToken)
   {
-    return next(Replacement, cancellationToken);
+    return next(ReplacementLeafRequest, cancellationToken);
   }
 }
 
@@ -59,38 +59,38 @@ public sealed class ChainRequest : IRequest<string>
 [MediatorScope(typeof(ReplacementPipeline))]
 public sealed class ChainRequestHandler : IRequestHandler<ChainRequest, string>
 {
-  public static ChainRequest? Received { get; set; }
+  public static ChainRequest? ReceivedChainRequest { get; set; }
 
   public ValueTask<string> Handle(ChainRequest request, CancellationToken cancellationToken)
   {
-    Received = request;
+    ReceivedChainRequest = request;
     return ValueTask.FromResult(request.Marker);
   }
 }
 
 public sealed class ChainOuterBehavior : IPipelineBehavior<ChainRequest, string>
 {
-  public static ChainRequest Replacement { get; } = new() { Marker = "replaced" };
+  public static ChainRequest ReplacementChainRequest { get; } = new() { Marker = "replaced" };
 
   public ValueTask<string> Handle(
     ChainRequest request,
     MessageHandlerDelegate<ChainRequest, string> next,
     CancellationToken cancellationToken)
   {
-    return next(Replacement, cancellationToken);
+    return next(ReplacementChainRequest, cancellationToken);
   }
 }
 
 public sealed class ChainInnerBehavior : IPipelineBehavior<ChainRequest, string>
 {
-  public static ChainRequest? Seen { get; set; }
+  public static ChainRequest? SeenChainRequest { get; set; }
 
   public ValueTask<string> Handle(
     ChainRequest request,
     MessageHandlerDelegate<ChainRequest, string> next,
     CancellationToken cancellationToken)
   {
-    Seen = request;
+    SeenChainRequest = request;
     return next(request, cancellationToken);
   }
 }
@@ -100,40 +100,40 @@ public class ReplacementRequestTests
   [Fact]
   public async Task SingleBehavior_ForwardsReplacementRequestToHandler()
   {
-    LeafRequestHandler.Received = null;
-    LeafRequest original = new() { Marker = "original" };
+    LeafRequestHandler.ReceivedLeafRequest = null;
+    LeafRequest originalLeafRequest = new() { Marker = "original" };
 
-    string marker = await Send(original);
+    string marker = await Send(originalLeafRequest);
 
     marker.ShouldBe("replaced");
-    LeafRequestHandler.Received.ShouldBeSameAs(LeafReplacementBehavior.Replacement);
-    LeafRequestHandler.Received.ShouldNotBeSameAs(original);
+    LeafRequestHandler.ReceivedLeafRequest.ShouldBeSameAs(LeafReplacementBehavior.ReplacementLeafRequest);
+    LeafRequestHandler.ReceivedLeafRequest.ShouldNotBeSameAs(originalLeafRequest);
   }
 
   [Fact]
   public async Task TwoBehaviorChain_ForwardsReplacementThroughNestedDelegate()
   {
-    ChainInnerBehavior.Seen = null;
-    ChainRequestHandler.Received = null;
-    ChainRequest original = new() { Marker = "original" };
+    ChainInnerBehavior.SeenChainRequest = null;
+    ChainRequestHandler.ReceivedChainRequest = null;
+    ChainRequest originalChainRequest = new() { Marker = "original" };
 
-    string marker = await Send(original);
+    string marker = await Send(originalChainRequest);
 
     marker.ShouldBe("replaced");
-    ChainInnerBehavior.Seen.ShouldBeSameAs(ChainOuterBehavior.Replacement);
-    ChainRequestHandler.Received.ShouldBeSameAs(ChainOuterBehavior.Replacement);
-    ChainRequestHandler.Received.ShouldNotBeSameAs(original);
+    ChainInnerBehavior.SeenChainRequest.ShouldBeSameAs(ChainOuterBehavior.ReplacementChainRequest);
+    ChainRequestHandler.ReceivedChainRequest.ShouldBeSameAs(ChainOuterBehavior.ReplacementChainRequest);
+    ChainRequestHandler.ReceivedChainRequest.ShouldNotBeSameAs(originalChainRequest);
   }
 
   private static async Task<string> Send<TRequest>(TRequest request)
     where TRequest : IRequest<string>
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    services.AddGeneratedMediator<ReplacementPipeline>();
-    using ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender<ReplacementPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ReplacementPipeline>>();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    serviceCollection.AddGeneratedMediator<ReplacementPipeline>();
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender<ReplacementPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ReplacementPipeline>>();
     return await sender.Send(request);
   }
 }

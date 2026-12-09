@@ -25,8 +25,8 @@ public sealed class TestCommand : ICommand<Unit>
   public sealed class Handler : IRequestHandler<TestCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private TestCommand Command = null!;
-    private CancellationToken Ct;
+    private TestCommand CurrentTestCommand = null!;
+    private CancellationToken RequestCancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -36,8 +36,8 @@ public sealed class TestCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TestCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      CurrentTestCommand = command;
+      RequestCancellationToken = ct;
 
       if (!FindRepoRoot())
       {
@@ -79,7 +79,7 @@ public sealed class TestCommand : ICommand<Unit>
 
       Directory.CreateDirectory(coverageDirectory);
 
-      DotNetTestBuilder testBuilder = DotNet.Test()
+      DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
         .WithProject(solutionFile)
         .WithConfiguration("Release")
         .WithWorkingDirectory(RepoRoot)
@@ -87,19 +87,19 @@ public sealed class TestCommand : ICommand<Unit>
         .WithResultsDirectory("artifacts/coverage")
         .WithNoValidation();
 
-      if (Command.NoBuild)
+      if (CurrentTestCommand.NoBuild)
       {
-        testBuilder = testBuilder.WithNoBuild();
+        dotNetTestBuilder = dotNetTestBuilder.WithNoBuild();
       }
 
-      CommandResult command = testBuilder.Build();
+      CommandResult testCommandResult = dotNetTestBuilder.Build();
 
-      if (Command.Quiet)
+      if (CurrentTestCommand.Quiet)
       {
-        CommandOutput result = await command.CaptureAsync(Ct);
-        if (!result.Success)
+        CommandOutput commandOutput = await testCommandResult.CaptureAsync(RequestCancellationToken);
+        if (!commandOutput.Success)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(commandOutput.Combined);
           Terminal.WriteErrorLine("Tests failed!".Red());
           Environment.ExitCode = 1;
           return false;
@@ -107,7 +107,7 @@ public sealed class TestCommand : ICommand<Unit>
       }
       else
       {
-        int exitCode = await command.RunAsync(Ct);
+        int exitCode = await testCommandResult.RunAsync(RequestCancellationToken);
         if (exitCode != 0)
         {
           Terminal.WriteErrorLine("Tests failed!".Red());

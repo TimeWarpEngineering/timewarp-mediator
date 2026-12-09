@@ -6,25 +6,25 @@ internal static class Program
 {
   private static async Task<int> Main()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    services.AddGeneratedMediator<ClientPipeline>();
-    services.AddGeneratedMediator<ServerPipeline>();
-    ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope scope = provider.CreateScope();
-    IServiceProvider scoped = scope.ServiceProvider;
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    serviceCollection.AddGeneratedMediator<ClientPipeline>();
+    serviceCollection.AddGeneratedMediator<ServerPipeline>();
+    ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IServiceProvider scopedServiceProvider = serviceScope.ServiceProvider;
 
-    ISender unscoped = scoped.GetRequiredService<ISender>();
-    ISender<ClientPipeline> client = scoped.GetRequiredService<ISender<ClientPipeline>>();
-    ISender<ServerPipeline> server = scoped.GetRequiredService<ISender<ServerPipeline>>();
+    ISender unscopedSender = scopedServiceProvider.GetRequiredService<ISender>();
+    ISender<ClientPipeline> clientSender = scopedServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    ISender<ServerPipeline> serverSender = scopedServiceProvider.GetRequiredService<ISender<ServerPipeline>>();
 
-    string clientResult = await client.Send(new ClientPing("hello"));
-    string serverResult = await server.Send(new ServerPing("hello"));
+    string clientResult = await clientSender.Send(new ClientPing("hello"));
+    string serverResult = await serverSender.Send(new ServerPing("hello"));
 
     bool clientMissed = false;
     try
     {
-      await client.Send((object) new ServerPing("nope"));
+      await clientSender.Send((object) new ServerPing("nope"));
     }
     catch (NoHandlerException)
     {
@@ -34,7 +34,7 @@ internal static class Program
     bool unscopedMissed = false;
     try
     {
-      await unscoped.Send((object) new ClientPing("nope"));
+      await unscopedSender.Send((object) new ClientPing("nope"));
     }
     catch (NoHandlerException)
     {

@@ -12,79 +12,30 @@
 // value itself, so the getter does not allocate.
 // Unit.ValueTask shadows System.Threading.Tasks.ValueTask under using static Unit.
 // Call sites write Unit.ValueTask. A signature still binds to the framework type.
+// Unit stands in for System.Void, which is not a valid generic argument. Prefer the qualified
+// names Unit.Value and Unit.ValueTask. Value keeps its MediatR name: consumers call Unit.Value.
 #endregion
 
 namespace TimeWarp.Mediator;
 
-/// <summary>
-/// Represents a void type, since <see cref="System.Void"/> is not a valid return type in C#.
-/// </summary>
 public readonly struct Unit : IEquatable<Unit>
 {
-  private static readonly Unit Instance = new();
+  private static readonly Unit SingleUnit = new();
 
-  /// <summary>
-  /// Default and only value of the <see cref="Unit"/> type.
-  /// </summary>
-  public static ref readonly Unit Value => ref Instance;
+  [TypeStemIdentifier("MediatR name every consumer calls as Unit.Value")]
+  public static ref readonly Unit Value => ref SingleUnit;
 
-  /// <summary>
-  /// Completed <see cref="System.Threading.Tasks.ValueTask{T}"/> of <see cref="Value"/>.
-  /// The getter has no backing field. A static field of type <see cref="System.Threading.Tasks.ValueTask{T}"/>
-  /// of <see cref="Unit"/> on <see cref="Unit"/> is a recursive type, and the Mono
-  /// WebAssembly loader rejects it.
-  /// Under <c>using static TimeWarp.Mediator.Unit</c> this name does not hide
-  /// <see cref="System.Threading.Tasks.Task"/> (the removed <c>Unit.Task</c> property did).
-  /// It does shadow <see cref="System.Threading.Tasks.ValueTask"/>.
-  /// Prefer the qualified names <c>Unit.Value</c> and <c>Unit.ValueTask</c>.
-  /// </summary>
-  public static System.Threading.Tasks.ValueTask<Unit> ValueTask => new(Instance);
+  public static System.Threading.Tasks.ValueTask<Unit> ValueTask => new(SingleUnit);
 
-  /// <summary>
-  /// Returns a hash code for this instance.
-  /// </summary>
-  /// <returns>
-  /// A hash code for this instance, suitable for use in hashing algorithms and data structures like a hash table.
-  /// </returns>
   public override int GetHashCode() => 0;
 
-  /// <summary>
-  /// Determines whether the current object is equal to another object of the same type.
-  /// </summary>
-  /// <param name="other">An object to compare with this object.</param>
-  /// <returns>
-  /// <c>true</c> if the current object is equal to the <paramref name="other"/> parameter; otherwise, <c>false</c>.
-  /// </returns>
   public bool Equals(Unit other) => true;
 
-  /// <summary>
-  /// Determines whether the specified <see cref="object"/> is equal to this instance.
-  /// </summary>
-  /// <param name="obj">The object to compare with the current instance.</param>
-  /// <returns>
-  /// <c>true</c> if the specified <see cref="object"/> is equal to this instance; otherwise, <c>false</c>.
-  /// </returns>
   public override bool Equals(object? obj) => obj is Unit;
 
-  /// <summary>
-  /// Determines whether the <paramref name="first"/> object is equal to the <paramref name="second"/> object.
-  /// </summary>
-  /// <param name="first">The first object.</param>
-  /// <param name="second">The second object.</param>
-  /// <returns><c>true</c> if the <paramref name="first"/> object is equal to the <paramref name="second"/> object; otherwise, <c>false</c>.</returns>
-  public static bool operator ==(Unit first, Unit second) => true;
+  public static bool operator ==(Unit leftUnit, Unit rightUnit) => true;
 
-  /// <summary>
-  /// Determines whether the <paramref name="first"/> object is not equal to the <paramref name="second"/> object.
-  /// </summary>
-  /// <param name="first">The first object.</param>
-  /// <param name="second">The second object.</param>
-  /// <returns><c>true</c> if the <paramref name="first"/> object is not equal to the <paramref name="second"/> object; otherwise, <c>false</c>.</returns>
-  public static bool operator !=(Unit first, Unit second) => false;
+  public static bool operator !=(Unit leftUnit, Unit rightUnit) => false;
 
-  /// <summary>
-  /// Returns a <see cref="string"/> that represents this instance.
-  /// </summary>
-  /// <returns>A <see cref="string"/> that represents this instance.</returns>
   public override string ToString() => "()";
 }

@@ -17,6 +17,8 @@
 // cache could hold a stale nupkg of the same version), then builds and runs on
 // each of those frameworks as an outside consumer would. Each run must print
 // package-pong.
+// PackageIdFromFileName: TimeWarp.Mediator.Generators.14.0.0.nupkg -> TimeWarp.Mediator.Generators;
+// the version starts at the first ".<digit>" segment.
 #endregion
 
 namespace DevCli.Commands;
@@ -30,8 +32,8 @@ public sealed class PackCommand : ICommand<Unit>
   public sealed class Handler : IRequestHandler<PackCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private PackCommand Command = null!;
-    private CancellationToken Ct;
+    private PackCommand CurrentPackCommand = null!;
+    private CancellationToken RequestCancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -41,8 +43,8 @@ public sealed class PackCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(PackCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      CurrentPackCommand = command;
+      RequestCancellationToken = ct;
 
       if (!FindRepoRoot())
       {
@@ -95,17 +97,17 @@ public sealed class PackCommand : ICommand<Unit>
       foreach (string relativeProject in RepoLayout.PackableProjects)
       {
         Terminal.WriteLine($"\nPacking {relativeProject}...");
-        DotNetPackBuilder packBuilder = DotNet.Pack(Path.Combine(RepoRoot, relativeProject))
+        DotNetPackBuilder dotNetPackBuilder = DotNet.Pack(Path.Combine(RepoRoot, relativeProject))
           .WithConfiguration("Release")
           .WithOutput(outputDir)
           .WithNoValidation();
 
-        if (Command.NoBuild)
+        if (CurrentPackCommand.NoBuild)
         {
-          packBuilder = packBuilder.WithNoBuild();
+          dotNetPackBuilder = dotNetPackBuilder.WithNoBuild();
         }
 
-        int exitCode = await packBuilder.RunAsync(Ct);
+        int exitCode = await dotNetPackBuilder.RunAsync(RequestCancellationToken);
         if (exitCode != 0)
         {
           Terminal.WriteErrorLine($"Pack failed for {relativeProject}!".Red());
@@ -171,8 +173,8 @@ public sealed class PackCommand : ICommand<Unit>
 
     private static string[] FindLibTargetFrameworks(string nupkgPath)
     {
-      using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
-      return archive.Entries
+      using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
+      return zipArchive.Entries
         .Select(entry => entry.FullName.Split('/'))
         .Where(parts => parts.Length > 2 && parts[0] == "lib")
         .Select(parts => parts[1])
@@ -201,25 +203,25 @@ public sealed class PackCommand : ICommand<Unit>
       foreach (string framework in RepoLayout.LibTargetFrameworks)
       {
         Terminal.WriteLine($"Package smoke ({framework})...");
-        CommandOutput output = await DotNet.Run()
+        CommandOutput smokeCommandOutput = await DotNet.Run()
           .WithProject(Path.Combine(RepoRoot, RepoLayout.PackageSmokeProject))
           .WithConfiguration("Release")
           .WithFramework(framework)
           .WithProperty("TimeWarpMediatorVersion", version)
           .WithProperty("RestorePackagesPath", packagesPath)
           .WithNoValidation()
-          .CaptureAsync(Ct);
+          .CaptureAsync(RequestCancellationToken);
 
-        if (output.ExitCode != 0 || !output.Stdout.Contains("package-pong", StringComparison.Ordinal))
+        if (smokeCommandOutput.ExitCode != 0 || !smokeCommandOutput.Stdout.Contains("package-pong", StringComparison.Ordinal))
         {
-          Terminal.WriteErrorLine(output.Combined);
+          Terminal.WriteErrorLine(smokeCommandOutput.Combined);
           Terminal.WriteErrorLine(
             $"Package smoke failed on {framework}: the packed nupkgs do not build or pong in a clean consumer.".Red());
-          Environment.ExitCode = output.ExitCode == 0 ? 1 : output.ExitCode;
+          Environment.ExitCode = smokeCommandOutput.ExitCode == 0 ? 1 : smokeCommandOutput.ExitCode;
           return false;
         }
 
-        Terminal.WriteLine(output.Stdout.Trim());
+        Terminal.WriteLine(smokeCommandOutput.Stdout.Trim());
       }
 
       return true;
@@ -250,8 +252,6 @@ public sealed class PackCommand : ICommand<Unit>
       return true;
     }
 
-    // TimeWarp.Mediator.Generators.14.0.0.nupkg -> TimeWarp.Mediator.Generators.
-    // The version starts at the first ".<digit>" segment.
     private static string PackageIdFromFileName(string fileName)
     {
       string name = fileName.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase)
@@ -275,14 +275,14 @@ public sealed class PackCommand : ICommand<Unit>
         return null;
       }
 
-      Regex namePattern = new(
+      Regex namePatternRegex = new(
         $"^{Regex.Escape(packageId)}\\.[0-9].*\\.nupkg$",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
       return Directory.GetFiles(outputDir, "*.nupkg")
         .Where(path =>
           !path.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase)
-          && namePattern.IsMatch(Path.GetFileName(path)))
+          && namePatternRegex.IsMatch(Path.GetFileName(path)))
         .OrderBy(path => path, StringComparer.Ordinal)
         .FirstOrDefault();
     }

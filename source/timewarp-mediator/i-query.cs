@@ -4,18 +4,12 @@
 
 #region Design
 // Marker only. Handlers implement IRequestHandler. IIdempotent is data for tooling, not a dispatch rule.
+// A query is read-only and idempotent by definition. Neither is enforced, and dispatch is
+// identical to IRequest<TResponse>.
 #endregion
 
 namespace TimeWarp.Mediator;
 
-/// <summary>
-/// A read-only query request with a response. Queries are idempotent by definition.
-/// </summary>
-/// <remarks>
-/// Inherits <see cref="IIdempotent"/>. Neither read-only behavior nor idempotency is enforced: there is no
-/// idempotency key, deduplication store, or retry logic, and dispatch is identical to <see cref="IRequest{TResponse}"/>.
-/// </remarks>
-/// <typeparam name="TResponse">Response type.</typeparam>
 public interface IQuery<out TResponse> : IRequest<TResponse>, IIdempotent
 {
 }

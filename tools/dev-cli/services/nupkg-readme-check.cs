@@ -6,6 +6,7 @@
 // every link must be absolute (http/https/mailto) or an in-page #anchor. The
 // first heading must name the package, which catches a project that packs the
 // repository readme (or a sibling's) instead of its own source/<project>/readme.md.
+// LinkTargetRegex matches an inline link or image target ](target) up to whitespace or ')'.
 #endregion
 
 namespace DevCli;
@@ -14,30 +15,29 @@ internal static class NupkgReadmeCheck
 {
   internal const string ReadmeEntry = "readme.md";
 
-  // Inline link or image target: ](target) — capture the target up to whitespace or ')'.
-  private static readonly Regex LinkTargetPattern = new(
+  private static readonly Regex LinkTargetRegex = new(
     @"\]\((?<target>[^)\s]+)",
     RegexOptions.CultureInvariant);
 
-  private static readonly Regex AllowedTargetPattern = new(
+  private static readonly Regex AllowedTargetRegex = new(
     @"^(https?://|mailto:|#)",
     RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
   internal static IReadOnlyList<string> FindProblems(string nupkgPath, string packageId)
   {
     List<string> problems = [];
-    using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
-    ZipArchiveEntry? entry = archive.GetEntry(ReadmeEntry);
-    if (entry is null)
+    using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
+    ZipArchiveEntry? zipArchiveEntry = zipArchive.GetEntry(ReadmeEntry);
+    if (zipArchiveEntry is null)
     {
       problems.Add($"no {ReadmeEntry}");
       return problems;
     }
 
     string text;
-    using (StreamReader reader = new(entry.Open()))
+    using (StreamReader streamReader = new(zipArchiveEntry.Open()))
     {
-      text = reader.ReadToEnd();
+      text = streamReader.ReadToEnd();
     }
 
     string? firstHeading = text
@@ -49,10 +49,10 @@ internal static class NupkgReadmeCheck
       problems.Add($"{ReadmeEntry} first heading is '{firstHeading}', expected '# {packageId}'");
     }
 
-    foreach (Match match in LinkTargetPattern.Matches(text))
+    foreach (Match match in LinkTargetRegex.Matches(text))
     {
       string target = match.Groups["target"].Value;
-      if (!AllowedTargetPattern.IsMatch(target))
+      if (!AllowedTargetRegex.IsMatch(target))
       {
         problems.Add($"{ReadmeEntry} has a relative link '{target}' (nuget.org cannot resolve it)");
       }

@@ -43,9 +43,9 @@ public sealed class MartinScopedPingHandler : IRequestHandler<MartinScopedPing, 
 
 public static class MartinScopedRegistration
 {
-  public static void Add(IServiceCollection services)
+  public static void Add(IServiceCollection serviceCollection)
   {
-    services.AddScoped<BenchmarkPeers.ScopeToken>();
-    services.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped);
+    serviceCollection.AddScoped<BenchmarkPeers.ScopeToken>();
+    serviceCollection.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped);
   }
 }

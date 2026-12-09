@@ -101,7 +101,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<bool> BuildAsync(string repoRoot, string[] projects, CancellationToken ct)
+    private async Task<bool> BuildAsync(string repoRoot, string[] projects, CancellationToken cancellationToken)
     {
       Terminal.WriteLine($"Building {projects.Length} sample project(s)...");
 
@@ -113,7 +113,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
           .WithProject(project)
           .WithConfiguration("Release")
           .WithNoValidation()
-          .RunAsync(ct);
+          .RunAsync(cancellationToken);
 
         if (exitCode != 0)
         {
@@ -130,36 +130,36 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       string repoRoot,
       string project,
       string framework,
-      CancellationToken ct)
+      CancellationToken cancellationToken)
     {
       string relativePath = Path.GetRelativePath(repoRoot, project);
       string outputDir = Path.Combine(repoRoot, "artifacts", "publish", AotSampleName, framework);
       Terminal.WriteLine($"Publishing {relativePath} ({framework}, NativeAOT)...");
 
-      using CancellationTokenSource publishTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-      publishTimeout.CancelAfter(AotPublishTimeout);
+      using CancellationTokenSource publishTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      publishTimeoutCancellationTokenSource.CancelAfter(AotPublishTimeout);
 
-      CommandOutput publish;
+      CommandOutput publishCommandOutput;
       try
       {
-        publish = await DotNet.Publish()
+        publishCommandOutput = await DotNet.Publish()
           .WithProject(project)
           .WithConfiguration("Release")
           .WithFramework(framework)
           .WithOutput(outputDir)
           .WithNoValidation()
-          .CaptureAsync(publishTimeout.Token);
+          .CaptureAsync(publishTimeoutCancellationTokenSource.Token);
       }
-      catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+      catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
       {
         Terminal.WriteErrorLine($"NativeAOT publish timed out after {AotPublishTimeout.TotalSeconds:0}s: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
       }
 
-      if (publish.ExitCode != 0)
+      if (publishCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine(publish.Combined);
+        Terminal.WriteErrorLine(publishCommandOutput.Combined);
         Terminal.WriteErrorLine($"NativeAOT publish failed: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
@@ -179,71 +179,71 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"Running {binary}...");
-      using CancellationTokenSource runTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-      runTimeout.CancelAfter(SampleTimeout);
+      using CancellationTokenSource runTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      runTimeoutCancellationTokenSource.CancelAfter(SampleTimeout);
 
-      CommandOutput output;
+      CommandOutput runCommandOutput;
       try
       {
-        output = await Shell.Builder(binary)
+        runCommandOutput = await Shell.Builder(binary)
           .WithWorkingDirectory(outputDir)
           .WithNoValidation()
-          .CaptureAsync(runTimeout.Token);
+          .CaptureAsync(runTimeoutCancellationTokenSource.Token);
       }
-      catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+      catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
       {
         Terminal.WriteErrorLine($"Sample timed out after {SampleTimeout.TotalSeconds:0}s: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
       }
 
-      return AcceptSampleOutput(output, AotSampleName, relativePath);
+      return AcceptSampleOutput(runCommandOutput, AotSampleName, relativePath);
     }
 
-    private async Task<bool> RunAsync(string repoRoot, string project, string framework, CancellationToken ct)
+    private async Task<bool> RunAsync(string repoRoot, string project, string framework, CancellationToken cancellationToken)
     {
       string relativePath = Path.GetRelativePath(repoRoot, project);
       string sampleName = Path.GetFileNameWithoutExtension(project);
       Terminal.WriteLine($"Running {relativePath} ({framework})...");
 
-      using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-      timeout.CancelAfter(SampleTimeout);
+      using CancellationTokenSource timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      timeoutCancellationTokenSource.CancelAfter(SampleTimeout);
 
-      CommandOutput output;
+      CommandOutput runCommandOutput;
       try
       {
-        output = await DotNet.Run()
+        runCommandOutput = await DotNet.Run()
           .WithProject(project)
           .WithConfiguration("Release")
           .WithFramework(framework)
           .WithNoBuild()
           .WithNoValidation()
-          .CaptureAsync(timeout.Token);
+          .CaptureAsync(timeoutCancellationTokenSource.Token);
       }
-      catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+      catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
       {
         Terminal.WriteErrorLine($"Sample timed out after {SampleTimeout.TotalSeconds:0}s: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
       }
 
-      return AcceptSampleOutput(output, sampleName, relativePath);
+      return AcceptSampleOutput(runCommandOutput, sampleName, relativePath);
     }
 
-    private bool AcceptSampleOutput(CommandOutput output, string sampleName, string relativePath)
+    private bool AcceptSampleOutput(CommandOutput sampleCommandOutput, string sampleName, string relativePath)
     {
-      if (output.ExitCode != 0)
+      if (sampleCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine(output.Combined);
-        Terminal.WriteErrorLine($"Sample exited {output.ExitCode}: {relativePath}".Red());
+        Terminal.WriteErrorLine(sampleCommandOutput.Combined);
+        Terminal.WriteErrorLine($"Sample exited {sampleCommandOutput.ExitCode}: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
       }
 
       if (RepoLayout.SampleExpectedOutput.TryGetValue(sampleName, out string? expected)
-        && !output.Stdout.Contains(expected, StringComparison.Ordinal))
+        && !sampleCommandOutput.Stdout.Contains(expected, StringComparison.Ordinal))
       {
-        Terminal.WriteErrorLine(output.Combined);
+        Terminal.WriteErrorLine(sampleCommandOutput.Combined);
         Terminal.WriteErrorLine($"Sample output is missing '{expected}': {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
@@ -261,8 +261,8 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
     private static string[] ReadTargetFrameworks(string project)
     {
-      XDocument document = XDocument.Load(project);
-      string? frameworks = document.Descendants("TargetFrameworks")
+      XDocument projectXDocument = XDocument.Load(project);
+      string? frameworks = projectXDocument.Descendants("TargetFrameworks")
         .Select(element => element.Value.Trim())
         .FirstOrDefault(value => value.Length > 0);
       if (!string.IsNullOrEmpty(frameworks))
@@ -270,7 +270,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         return frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
       }
 
-      string? framework = document.Descendants("TargetFramework")
+      string? framework = projectXDocument.Descendants("TargetFramework")
         .Select(element => element.Value.Trim())
         .FirstOrDefault(value => value.Length > 0);
       return string.IsNullOrEmpty(framework) ? [] : [framework];

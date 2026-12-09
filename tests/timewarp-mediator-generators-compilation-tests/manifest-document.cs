@@ -42,8 +42,8 @@ internal sealed class ManifestDocument
 
   public static ManifestDocument Parse(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    JsonElement root = jsonDocument.RootElement;
     return new ManifestDocument(
         root.GetProperty("version").GetInt32(),
         root.GetProperty("namespace").GetString()!,

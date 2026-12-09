@@ -7,9 +7,9 @@ public class HandlerBindingTests
   [Fact]
   public async Task MultiInterfaceHandler_HandlesEveryNotification()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    IPublisher publisher = scope.ServiceProvider.GetRequiredService<IPublisher>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IPublisher publisher = serviceScope.ServiceProvider.GetRequiredService<IPublisher>();
     BindingLog.Events.Clear();
 
     await publisher.Publish(new OrderPlaced());
@@ -21,9 +21,9 @@ public class HandlerBindingTests
   [Fact]
   public async Task MultiInterfaceHandler_HandlesEveryRequest()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    ISender sender = serviceScope.ServiceProvider.GetRequiredService<ISender>();
     BindingLog.Events.Clear();
 
     (await sender.Send(new GetOrderCount())).ShouldBe(3);
@@ -36,23 +36,23 @@ public class HandlerBindingTests
   [Fact]
   public void MultiInterfaceHandler_RegistersTheConcreteHandlerOnly()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
 
-    scope.ServiceProvider.GetRequiredService<OrderHandler>().ShouldBeOfType<OrderHandler>();
-    scope.ServiceProvider.GetService<INotificationHandler<OrderPlaced>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<INotificationHandler<OrderShipped>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<IRequestHandler<GetOrderCount, int>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<IRequestHandler<GetOrderLabel, string>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<IRequestHandler<ArchiveOrder>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetRequiredService<OrderHandler>().ShouldBeOfType<OrderHandler>();
+    serviceScope.ServiceProvider.GetService<INotificationHandler<OrderPlaced>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<INotificationHandler<OrderShipped>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<IRequestHandler<GetOrderCount, int>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<IRequestHandler<GetOrderLabel, string>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<IRequestHandler<ArchiveOrder>>().ShouldBeNull();
   }
 
   [Fact]
   public async Task DerivedHandler_DoesNotRebindInheritedInterfaces()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IMediator mediator = serviceScope.ServiceProvider.GetRequiredService<IMediator>();
     BindingLog.Events.Clear();
 
     await mediator.Publish(new InvoiceRaised());
@@ -61,18 +61,18 @@ public class HandlerBindingTests
 
     total.ShouldBe(42m);
     BindingLog.Events.ShouldBe(new[] { "invoice:raised:InvoiceHandler", "invoice:paid" });
-    scope.ServiceProvider.GetRequiredService<InvoiceHandler>().ShouldBeOfType<InvoiceHandler>();
-    scope.ServiceProvider.GetRequiredService<AuditedInvoiceHandler>().ShouldBeOfType<AuditedInvoiceHandler>();
-    scope.ServiceProvider.GetService<INotificationHandler<InvoiceRaised>>().ShouldBeNull();
-    scope.ServiceProvider.GetService<INotificationHandler<InvoicePaid>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetRequiredService<InvoiceHandler>().ShouldBeOfType<InvoiceHandler>();
+    serviceScope.ServiceProvider.GetRequiredService<AuditedInvoiceHandler>().ShouldBeOfType<AuditedInvoiceHandler>();
+    serviceScope.ServiceProvider.GetService<INotificationHandler<InvoiceRaised>>().ShouldBeNull();
+    serviceScope.ServiceProvider.GetService<INotificationHandler<InvoicePaid>>().ShouldBeNull();
   }
 
   [Fact]
   public async Task AbstractGenericBase_DerivedHandlerBinds()
   {
-    using ServiceProvider provider = CreateProvider();
-    using IServiceScope scope = provider.CreateScope();
-    IPublisher publisher = scope.ServiceProvider.GetRequiredService<IPublisher>();
+    using ServiceProvider serviceProvider = CreateProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IPublisher publisher = serviceScope.ServiceProvider.GetRequiredService<IPublisher>();
     BindingLog.Events.Clear();
 
     await publisher.Publish(new RefundIssued());
@@ -83,13 +83,13 @@ public class HandlerBindingTests
   [Fact]
   public async Task ScopedHandler_StaysInsideTheScope()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope first = provider.CreateScope();
-    using IServiceScope second = provider.CreateScope();
-    ISender firstSender = first.ServiceProvider.GetRequiredService<ISender>();
-    ISender secondSender = second.ServiceProvider.GetRequiredService<ISender>();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope firstServiceScope = serviceProvider.CreateScope();
+    using IServiceScope secondServiceScope = serviceProvider.CreateScope();
+    ISender firstSender = firstServiceScope.ServiceProvider.GetRequiredService<ISender>();
+    ISender secondSender = secondServiceScope.ServiceProvider.GetRequiredService<ISender>();
 
     Guid firstToken = await firstSender.Send(new ScopedToken());
     Guid firstAgain = await firstSender.Send(new ScopedToken());
@@ -97,26 +97,26 @@ public class HandlerBindingTests
 
     firstAgain.ShouldBe(firstToken);
     secondToken.ShouldNotBe(firstToken);
-    first.ServiceProvider.GetRequiredService<ScopedTokenHandler>().Token.ShouldBe(firstToken);
+    firstServiceScope.ServiceProvider.GetRequiredService<ScopedTokenHandler>().Token.ShouldBe(firstToken);
   }
 
   [Fact]
   public void Manifest_ListsEachBinding()
   {
     const string bindings = "TimeWarp.Mediator.Generators.Tests.Bindings.";
-    ManifestDocument manifest = ManifestDocument.Parse(MediatorManifest.Json);
-    manifest.Request(bindings + "GetOrderCount").Handler.ShouldBe(bindings + "OrderHandler");
-    manifest.Request(bindings + "GetOrderLabel").Handler.ShouldBe(bindings + "OrderHandler");
-    manifest.Request(bindings + "ArchiveOrder").Handler.ShouldBe(bindings + "OrderHandler");
-    manifest.Notification(bindings + "OrderShipped").Handlers.ShouldBe(new[] { bindings + "OrderHandler" });
-    manifest.Notification(bindings + "InvoicePaid").Handlers.ShouldBe(new[] { bindings + "AuditedInvoiceHandler" });
-    manifest.Requests.Select(r => r.Handler).ShouldNotContain(bindings + "AuditedInvoiceHandler");
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
+    manifestDocument.Request(bindings + "GetOrderCount").Handler.ShouldBe(bindings + "OrderHandler");
+    manifestDocument.Request(bindings + "GetOrderLabel").Handler.ShouldBe(bindings + "OrderHandler");
+    manifestDocument.Request(bindings + "ArchiveOrder").Handler.ShouldBe(bindings + "OrderHandler");
+    manifestDocument.Notification(bindings + "OrderShipped").Handlers.ShouldBe(new[] { bindings + "OrderHandler" });
+    manifestDocument.Notification(bindings + "InvoicePaid").Handlers.ShouldBe(new[] { bindings + "AuditedInvoiceHandler" });
+    manifestDocument.Requests.Select(r => r.Handler).ShouldNotContain(bindings + "AuditedInvoiceHandler");
   }
 
   private static ServiceProvider CreateProvider()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator();
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator();
+    return serviceCollection.BuildServiceProvider();
   }
 }
