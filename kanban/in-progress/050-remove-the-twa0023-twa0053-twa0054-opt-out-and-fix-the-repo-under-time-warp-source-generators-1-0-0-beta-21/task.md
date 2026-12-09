@@ -90,6 +90,10 @@ Bumps the ten pins from the description and removes the TWA0023, TWA0053 and TWA
 
 Smoke: run `dotnet build timewarp-mediator.slnx -c Release --no-incremental --nologo`. Expect `0 Warning(s)` and `0 Error(s)`, and no `TW0007`, `TWA0023`, `TWA0053` or `TWA0054` anywhere in the output. Run `grep -n "TWA00\(23\|53\|54\).severity" .editorconfig`. Expect no match.
 
+### Review disposition
+
+Two rounds, roster general. Round 1 was effort 3. Round 2 was effort 2 and reviewed the fix delta only. Final counts: 1 bug fixed (M1), 0 open, 0 wontfix. Disposition: clean. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven
@@ -99,6 +103,7 @@ Smoke: run `dotnet build timewarp-mediator.slnx -c Release --no-incremental --no
 - Review: grok session 01a258f0-1316-75d0-84a7-cca4dc078d8e (2026-12-09), round 1, roster general, effort 3, turn cap 200
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a258f0-1316-75d0-84a7-cca4dc078d8e, max-turns 200, artifacts general.md, merged.md — 2026-12-09T04:05:48Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53e1220e-a64f-420f-8e7e-b1ff6705f2a2, max-turns 500, Done — 2026-12-09T04:10:27Z
+- Review: grok session 01a258fe-df0d-7402-8e6a-a71722a107b1 (2026-12-09), round 2, roster general, effort 2, turn cap 120
 
 ## Learnings
 
@@ -110,3 +115,4 @@ The restatement drops the original's "if nuget.org has a newer version on the sa
 
 - Round 1: Blocked — open M1
 - Round 1 fix pass: M1 fixed (TW0007 usings moved to `global-usings.cs`, AOT-lane TWA0023/TWA0053 fixed, warning count re-recorded from a `--no-incremental` build)
+- Round 2: Done
