@@ -93,3 +93,4 @@ Smoke: run `./bin/dev build --clean`. Expect `0 Warning(s)` and `0 Error(s)`, an
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven
 - Implement: 22a220ad-4320-4d77-ae15-e590e8a2abec (2026-12-09), ganda task work implement node
 - Notes: 01a258e1-d627-7613-bcde-ad5c33b8dabe (2026-12-09), Steven asked to roll the outdated package pins into this task before launch
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 22a220ad-4320-4d77-ae15-e590e8a2abec, max-turns 500, Done — 2026-12-09T03:54:17Z
