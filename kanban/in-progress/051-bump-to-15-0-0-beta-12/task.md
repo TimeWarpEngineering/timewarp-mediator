@@ -61,6 +61,7 @@ Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `T
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4071c73d-a790-4b86-917e-77e70dff1a62, max-turns 500, Done — 2026-12-09T05:04:32Z
 - Review oracle round 1: general (grok), effort 1, 2026-12-09. Open findings M1 and M2 in `review/round-1/merged.md`. No disposition yet.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25930-7213-7c90-8abd-ee7c30da783e, max-turns 80, artifacts general.md, merged.md — 2026-12-09T05:11:46Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6278be18-604a-47fb-a339-70d656682f45, max-turns 500, Done — 2026-12-09T05:12:35Z
 
 ## Learnings
 
