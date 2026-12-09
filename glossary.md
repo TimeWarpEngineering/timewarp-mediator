@@ -8,7 +8,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Term | Meaning |
 |------|---------|
-| _example_ | Replace this row with a repo-specific word and its one meaning. This example row is not a glossary entry. |
+| product commit | A commit that changes a path outside `kanban/`. A commit that changes only `kanban/` paths is a kanban commit. |
 
 ## Acronyms
 

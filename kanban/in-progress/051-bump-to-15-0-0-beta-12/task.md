@@ -20,15 +20,38 @@ The version bump is the only product commit. Make no later product commit on the
 
 This walk stops when the bump pull request has merged. It does not run `./bin/dev release`, create a tag, or push packages. After this merge, the master push CI must go green, and the release is `./bin/dev release` from a clean synced master.
 
+## Goal (implementer restatement)
+
+`15.0.0-beta.11` is published and master has moved (task 050), so stamp `15.0.0-beta.12`. Set `<Version>` in `source/Directory.Build.props` and every consumer-facing install line (root readme, the three package readmes, the `tw-mediator` skill) to `15.0.0-beta.12`. Write `documentation/release-notes/15.0.0-beta.12.md` from the product diff since `v15.0.0-beta.11`: `///` docs removed from `TimeWarp.Mediator`, CS1591 silenced there, public names and dispatch unchanged, `[TypeStemIdentifier]` keeps MediatR names; dev-tool pin bumps are build notes, not features. Leave `AnalyzerReleases.Unshipped.md` alone. One product commit only. No tag, no release, no package push.
+
+Done when: the version reads `15.0.0-beta.12` in all six files, the notes match the diff, `./bin/dev check-version` passes, and the build is green.
+
 ## Checklist
 
-- [ ] `<Version>` in `source/Directory.Build.props` is `15.0.0-beta.12`
-- [ ] The five consumer-facing files above name `15.0.0-beta.12`
-- [ ] `documentation/release-notes/15.0.0-beta.12.md` exists and matches the diff since `v15.0.0-beta.11`
-- [ ] `AnalyzerReleases.Unshipped.md` is unchanged
-- [ ] `./bin/dev check-version` passes
+- [x] `<Version>` in `source/Directory.Build.props` is `15.0.0-beta.12`
+- [x] The five consumer-facing files above name `15.0.0-beta.12`
+- [x] `documentation/release-notes/15.0.0-beta.12.md` exists and matches the diff since `v15.0.0-beta.11`
+- [x] `AnalyzerReleases.Unshipped.md` is unchanged
+- [x] `./bin/dev check-version` passes
 - [ ] `ganda repo audit` passes
-- [ ] No tag and no `./bin/dev release` in this walk
+- [x] No tag and no `./bin/dev release` in this walk
+
+## Results
+
+Bump `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `15.0.0-beta.12`, past the published `15.0.0-beta.11`. `<Version>` in `source/Directory.Build.props` and the install lines in `readme.md`, the three package readmes, and `skills/tw-mediator/SKILL.md` now name `15.0.0-beta.12`. `documentation/release-notes/15.0.0-beta.12.md` covers the only consumer-visible change since the tag (task 050). The `///` documentation comments are gone from `TimeWarp.Mediator`, so IntelliSense shows no summary text, and CS1591 is silenced on that project. Public names and dispatch are unchanged, and `[TypeStemIdentifier]` keeps the MediatR names `Unit.Value`, `MediatorBehaviorAttribute.Scope`, and `next`. `Unit`'s operator parameters were renamed, which does not affect source. Dev-tool pin bumps appear as build notes. `AnalyzerReleases.Unshipped.md` is unchanged. This change makes no tag, no release, and no package push.
+
+Gates:
+
+- `./bin/dev build`: passed
+- Test files: none. The change edits no test file and no code. The version string and markdown have no covering test runfile, so CI runs the full suite.
+- `./bin/dev check-version`: passed ("Source is 1 prerelease increment ahead of v15.0.0-beta.11 ... safe to release")
+- `./bin/dev pack`: passed. Both `15.0.0-beta.12` nupkgs passed layout checks, and the package smoke printed `package-pong`.
+- `./bin/dev deps check`: not run, because no package reference changed.
+
+### How to validate
+
+Smoke: `./bin/dev check-version`, then `./bin/dev pack`.
+Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `TimeWarp.Mediator.15.0.0-beta.12.nupkg` and `TimeWarp.Mediator.Generators.15.0.0-beta.12.nupkg`, verifies both layouts, and the smoke consumer prints `package-pong`. `grep -rn 15.0.0-beta.11 readme.md source skills` finds nothing.
 
 ## Session
 
