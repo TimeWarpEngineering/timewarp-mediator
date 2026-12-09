@@ -24,7 +24,7 @@ This walk stops when the bump pull request has merged. It does not run `./bin/de
 
 `15.0.0-beta.11` is published and master has moved (task 050), so stamp `15.0.0-beta.12`. Set `<Version>` in `source/Directory.Build.props` and every consumer-facing install line (root readme, the three package readmes, the `tw-mediator` skill) to `15.0.0-beta.12`. Write `documentation/release-notes/15.0.0-beta.12.md` from the product diff since `v15.0.0-beta.11`: `///` docs removed from `TimeWarp.Mediator`, CS1591 silenced there, public names and dispatch unchanged, `[TypeStemIdentifier]` keeps MediatR names; dev-tool pin bumps are build notes, not features. Leave `AnalyzerReleases.Unshipped.md` alone. One product commit only. No tag, no release, no package push.
 
-Done when: the version reads `15.0.0-beta.12` in all six files, the notes match the diff, `./bin/dev check-version` passes, and the build is green.
+Done when: the version reads `15.0.0-beta.12` in all six files, the notes match the diff, `./bin/dev check-version` passes, the build is green, and `ganda repo audit` passes on the pushed head (the walk's host audit step runs it; the implementer oracle may not).
 
 ## Checklist
 
@@ -33,7 +33,7 @@ Done when: the version reads `15.0.0-beta.12` in all six files, the notes match 
 - [x] `documentation/release-notes/15.0.0-beta.12.md` exists and matches the diff since `v15.0.0-beta.11`
 - [x] `AnalyzerReleases.Unshipped.md` is unchanged
 - [x] `./bin/dev check-version` passes
-- [ ] `ganda repo audit` passes
+- [ ] `ganda repo audit` passes (owned by the walk's host audit step on the pushed head; not run by the implementer)
 - [x] No tag and no `./bin/dev release` in this walk
 
 ## Results
@@ -47,6 +47,8 @@ Gates:
 - `./bin/dev check-version`: passed ("Source is 1 prerelease increment ahead of v15.0.0-beta.11 ... safe to release")
 - `./bin/dev pack`: passed. Both `15.0.0-beta.12` nupkgs passed layout checks, and the package smoke printed `package-pong`.
 - `./bin/dev deps check`: not run, because no package reference changed.
+- `ganda repo audit`: not run in the implementer pass. The implement oracle forbids it; the walk's host audit step audits and attests the pushed head after this pass and sends any failure back. Its result is the walk's audit record, not this list.
+- Fix pass round 1 (M2): `documentation/release-notes/15.0.0-beta.12.md` only (markdown). No build or test input changed. `./bin/dev build`: passed. No test file covers the notes.
 
 ### How to validate
 
@@ -57,3 +59,14 @@ Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `T
 
 - Created: 01a258e1-d627-7613-bcde-ad5c33b8dabe (2026-12-09), Steven asked to bump past the published 15.0.0-beta.11 and then release
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4071c73d-a790-4b86-917e-77e70dff1a62, max-turns 500, Done — 2026-12-09T05:04:32Z
+- Review oracle round 1: general (grok), effort 1, 2026-12-09. Open findings M1 and M2 in `review/round-1/merged.md`. No disposition yet.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25930-7213-7c90-8abd-ee7c30da783e, max-turns 80, artifacts general.md, merged.md — 2026-12-09T05:11:46Z
+
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` Done when drops the original checklist item `ganda repo audit` passes. The product stamp, the five install lines, the notes, the single product commit, and the no-tag / no-release stop match the original task.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass for round 1: M1 fixed (audit ownership recorded under `## Results` and in the checklist and Done when; the audit itself is the host step's). M2 fixed (Build paragraph names Microsoft.NET.Test.Sdk 18.13.0 and xunit.runner.visualstudio 4.0.2). The notes fix is a documentation commit; `<Version>` and source stay as the bump commit set them.
