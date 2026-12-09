@@ -2,8 +2,6 @@
 // Closed Ping/Pong used by the generated Mediator and CallSiteInlining.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 public sealed class Ping : IRequest<Pong>

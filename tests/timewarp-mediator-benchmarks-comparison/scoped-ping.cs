@@ -11,8 +11,6 @@ extern alias scopedmartin;
 // The State pipeline row is a different request.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 [MediatorScope(typeof(ClientPipeline))]

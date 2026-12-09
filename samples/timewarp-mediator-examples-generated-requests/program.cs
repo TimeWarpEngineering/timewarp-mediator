@@ -2,8 +2,6 @@
 // Sends Actions a sibling generator emits; Mediator dispatches them through the declared pattern.
 #endregion
 
-using TimeWarp.Mediator.Examples.GeneratedRequests;
-
 internal static class Program
 {
   private static async Task<int> Main()

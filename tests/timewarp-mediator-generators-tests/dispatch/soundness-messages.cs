@@ -8,8 +8,6 @@
 // cannot keep its scope in a thread-static slot. ScopeMarker is registered by the test.
 #endregion
 
-using System.Threading;
-
 namespace TimeWarp.Mediator.Generators.Tests.Dispatch;
 
 public interface ILabel

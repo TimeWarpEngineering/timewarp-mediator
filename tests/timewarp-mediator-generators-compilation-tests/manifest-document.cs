@@ -7,8 +7,6 @@
 // so a renamed or dropped key fails the test instead of silently matching nothing.
 #endregion
 
-using System.Text.Json;
-
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
 internal sealed class ManifestDocument

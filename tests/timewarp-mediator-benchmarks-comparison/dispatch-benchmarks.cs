@@ -22,8 +22,6 @@ extern alias scopedmartin;
 // extern-aliased satellite handlers.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 #if !BENCHMARK_AOT

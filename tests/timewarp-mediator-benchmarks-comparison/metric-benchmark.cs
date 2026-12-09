@@ -23,10 +23,6 @@
 // optimized away and a struct is not boxed; NoInlining keeps that store visible.
 #endregion
 
-using System.Diagnostics;
-using System.Globalization;
-using System.Runtime.CompilerServices;
-
 namespace MediatorBenchmarks;
 
 internal static class MetricBenchmark

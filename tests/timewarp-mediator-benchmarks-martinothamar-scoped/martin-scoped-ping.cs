@@ -8,11 +8,6 @@
 // The handler body matches ScopedPingHandler: read ScopeToken, return a pong of the message.
 #endregion
 
-using System.Threading;
-using System.Threading.Tasks;
-using Mediator;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace MartinothamarScopedBenchmarks;
 
 public sealed class MartinScopedPing : IRequest<MartinScopedPong>

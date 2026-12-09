@@ -2,8 +2,6 @@
 // Unscoped and ClientPipeline notifications for the IPublisher benchmark rows.
 #endregion
 
-using TimeWarp.Mediator;
-
 namespace MediatorBenchmarks;
 
 public sealed class Pinged : INotification
