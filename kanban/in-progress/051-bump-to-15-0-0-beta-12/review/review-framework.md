@@ -6,11 +6,11 @@
 **Plan / brief:** `task.md` `## Goal (implementer restatement)` and the original description. Stamp `15.0.0-beta.12` in `source/Directory.Build.props` and the five consumer install lines, and write `documentation/release-notes/15.0.0-beta.12.md` from the diff since `v15.0.0-beta.11`. One product commit. No tag and no release.
 **Effort:** 1 (general only)
 **Reviewer roster:** general
-**Session IDs:** implementer-claude `4071c73d-a790-4b86-917e-77e70dff1a62`. Review oracle: grok, general, this session (no session id exposed in the environment).
+**Session IDs:** implementer-claude `4071c73d-a790-4b86-917e-77e70dff1a62`. Review round 1: grok, general. Review round 2: grok, general, session `01a25937-c7bd-7fe2-a09b-9bc55c5dc32c`.
 
 ## Budget (by-diff)
 
-- Lines changed: 129
+- Lines changed: 104
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,9 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-12-09
+**Diff scope:** fix delta `576dbe9e..HEAD`. Product commit `8a9af388` (`documentation/release-notes/15.0.0-beta.12.md`). Kitchen commits `44aa98cf`, `71457ada`, and `e94567a3`. Prior round files were not rewritten.
+**Effort:** 1 (general only). The by-diff budget above stands (104 lines, turn cap 80).
