@@ -56,3 +56,4 @@ Expect: check-version reports the source `15.0.0-beta.12` as new. Pack writes `T
 ## Session
 
 - Created: 01a258e1-d627-7613-bcde-ad5c33b8dabe (2026-12-09), Steven asked to bump past the published 15.0.0-beta.11 and then release
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4071c73d-a790-4b86-917e-77e70dff1a62, max-turns 500, Done — 2026-12-09T05:04:32Z
