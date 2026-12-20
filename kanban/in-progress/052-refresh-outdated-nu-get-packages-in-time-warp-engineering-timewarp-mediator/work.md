@@ -33,3 +33,7 @@ Expect: all three exit 0. `./bin/dev --help` lists the commands, and the build r
   Change: `<Version>` moves from 15.0.0-beta.12 to 15.0.0-beta.13, and a starter `documentation/release-notes/15.0.0-beta.13.md` is added. Why: `v15.0.0-beta.12` is already tagged, so on a `task/*` branch the `released-version` audit check fails with an Error. `ganda repo audit --fix` writes this bump, and the host audit step would write it too (timewarp-ganda `documentation/developer/standards/released-version.md`). The task's goal is unchanged: this is a dev-only bump, the wave merges it, and nothing is released. Only the next unreleased version is recorded.
 - Original: "TimeWarp.Nuru 4.0.0-beta.21 -> 4.0.0-beta.26 / TimeWarp.Nuru.DevCli 4.0.0-beta.21 -> 4.0.0-beta.26" (the only pins listed).
   Change: TimeWarp.Amuru and TimeWarp.Amuru.Tools also move from 3.0.0-beta.12 to 3.0.0-beta.15, and TimeWarp.Terminal from 2.0.0-beta.7 to 2.0.0-beta.8. Why: Nuru 4.0.0-beta.26 requires those minimums, and the old pins fail restore with NU1605. These are dev-only pins in the same `Directory.Packages.props`.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 51b8528e-0817-41c0-a118-3bafd92b9ffa, max-turns 500, Done — 2026-12-20T15:21:53Z
