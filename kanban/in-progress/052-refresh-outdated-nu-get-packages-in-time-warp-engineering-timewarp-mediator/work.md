@@ -14,6 +14,12 @@
 
 The dev CLI now uses TimeWarp.Nuru and TimeWarp.Nuru.DevCli 4.0.0-beta.26 (was 4.0.0-beta.21). Nuru 4.0.0-beta.26 needs TimeWarp.Amuru 3.0.0-beta.15 or later and TimeWarp.Terminal 2.0.0-beta.8 or later. With the old pins (Amuru 3.0.0-beta.12, Terminal 2.0.0-beta.7), restore failed with NU1605 (package downgrade, treated as an error). So those pins moved to the minimum versions, and TimeWarp.Amuru.Tools moved to 3.0.0-beta.15 so it stays on the same version as Amuru. Every changed pin is in the `Dev CLI` group of `Directory.Packages.props`. The dev CLI built with the new packages and reported no new diagnostics, so `ganda repo fix` had nothing to apply. `agent.md` now names the new Nuru version. `ganda repo audit --fix` failed the `released-version` check because `v15.0.0-beta.12` is already tagged. Its fix raised `<Version>` to 15.0.0-beta.13 and started `documentation/release-notes/15.0.0-beta.13.md`, which now lists the pin bumps. That commit is part of this change (see Spec corrections). Nothing is released.
 
+### Review
+
+Round 1 (general, effort 1) closed clean with zero bugs, suggestions or nits and zero open, fixed or wontfix findings. The restatement matches the task. The five existing references belong to the non-packable dev CLI. Nuru's package manifest confirms the Amuru and Terminal minimums. The recorded build and CLI smoke checks cover the change. The audit correction records the next unreleased version.
+
+See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json` for the review scope and disposition.
+
 ### How to validate
 
 Gates run on the committed tree:
@@ -37,3 +43,9 @@ Expect: all three exit 0. `./bin/dev --help` lists the commands, and the build r
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 51b8528e-0817-41c0-a118-3bafd92b9ffa, max-turns 500, Done — 2026-12-20T15:21:53Z
+- Round 1 general reviewer, Codex, effort 1, session 01a2940b-f5e6-7701-b5e0-804ad800ab99, uncapped. The references helper checked package consumers.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T15:23:03Z
+
+## Review
+
+- Round 1: Done
