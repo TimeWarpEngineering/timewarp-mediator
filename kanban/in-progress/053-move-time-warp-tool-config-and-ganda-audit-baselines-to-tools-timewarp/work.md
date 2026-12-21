@@ -15,6 +15,12 @@
 
 ## Results
 
+### Review disposition
+
+Round 1 was clean (effort 1, general). No bugs, suggestions or nits were raised. There are zero open, fixed or wontfix findings. The four moves preserve blob IDs and modes, and the two path edits match revision 2. The recorded discovery, classification and baseline probes cover the migration. Q10 belongs to the host and Q11 follows the merge. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
+### Implementation
+
 Moves this repository's TimeWarp tool config and Ganda audit baselines from `.timewarp/` to `.tools/timewarp/` under repo change spec `tools-timewarp-paths` revision 2. `ttp apply` moved four tracked files with bytes and mode unchanged: `.timewarp/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, `.timewarp/ganda.jsonc` to `.tools/timewarp/ganda/ganda.jsonc`, and `.timewarp/suppression-baseline.json` and `.timewarp/line-cap-baseline.json` to `.tools/timewarp/ganda/audit/`. No key, value or baseline entry changed. The repository tracks no `source-comments` or `region-annotations` baseline, so those two rows stay `missing`. The commit also points two references at the canonical `dev.jsonc`: one in `agent.md` (prose) and one in a `tools/dev-cli/endpoints/workflow-command.cs` comment. These are allowed edits. The only workflow has no path filters, so no workflow changed. Git hooks, `.gitignore` (`/.timewarp/signals/`), `.editorconfig` and every other path are unchanged. No version bump and no release.
 
 ### How to validate
@@ -66,3 +72,9 @@ Checks:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4c5252e6-0093-4ffc-bf03-fa8d06b0e71d, max-turns 500, Done — 2026-12-21T09:06:53Z
+- Round 1 general review, effort 1, Codex session 01a297da-f125-72a2-a847-e02053e7fc15, with read-only reference search by /root/references.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:08:43Z
+
+## Review
+
+- Round 1: Done
