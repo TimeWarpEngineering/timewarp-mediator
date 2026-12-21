@@ -50,8 +50,8 @@ public class ScopedPipelineTests
   public void ClientSender_HasMonomorphicClientPing_NotServerPing()
   {
     MethodInfo[] methods = typeof(Sender_ClientPipeline).GetMethods(BindingFlags.Public | BindingFlags.Instance);
-    methods.Any(method => IsMonomorphicSend(method, typeof(ClientPing))).ShouldBeTrue();
-    methods.Any(method => IsMonomorphicSend(method, typeof(ServerPing))).ShouldBeFalse();
+    methods.Any(methodInfo => IsMonomorphicSend(methodInfo, typeof(ClientPing))).ShouldBeTrue();
+    methods.Any(methodInfo => IsMonomorphicSend(methodInfo, typeof(ServerPing))).ShouldBeFalse();
   }
 
   [Fact]

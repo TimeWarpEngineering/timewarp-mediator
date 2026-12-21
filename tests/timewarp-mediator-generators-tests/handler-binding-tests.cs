@@ -110,7 +110,7 @@ public class HandlerBindingTests
     manifestDocument.Request(bindings + "ArchiveOrder").Handler.ShouldBe(bindings + "OrderHandler");
     manifestDocument.Notification(bindings + "OrderShipped").Handlers.ShouldBe(new[] { bindings + "OrderHandler" });
     manifestDocument.Notification(bindings + "InvoicePaid").Handlers.ShouldBe(new[] { bindings + "AuditedInvoiceHandler" });
-    manifestDocument.Requests.Select(r => r.Handler).ShouldNotContain(bindings + "AuditedInvoiceHandler");
+    manifestDocument.Requests.Select(manifestRequest => manifestRequest.Handler).ShouldNotContain(bindings + "AuditedInvoiceHandler");
   }
 
   private static ServiceProvider CreateProvider()

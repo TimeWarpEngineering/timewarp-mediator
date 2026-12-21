@@ -175,7 +175,7 @@ public sealed class PackCommand : ICommand<Unit>
     {
       using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
       return zipArchive.Entries
-        .Select(entry => entry.FullName.Split('/'))
+        .Select(zipArchiveEntry => zipArchiveEntry.FullName.Split('/'))
         .Where(parts => parts.Length > 2 && parts[0] == "lib")
         .Select(parts => parts[1])
         .Distinct(StringComparer.Ordinal)

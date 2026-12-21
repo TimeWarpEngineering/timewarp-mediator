@@ -36,7 +36,7 @@ internal sealed class ManifestDocument
   public IReadOnlyList<string> Membership { get; }
 
   public IEnumerable<string> Handlers =>
-      Requests.Select(r => r.Handler).Concat(Notifications.SelectMany(n => n.Handlers));
+      Requests.Select(manifestRequest => manifestRequest.Handler).Concat(Notifications.SelectMany(manifestNotification => manifestNotification.Handlers));
 
   public static ManifestDocument Parse(string json)
   {
@@ -52,12 +52,12 @@ internal sealed class ManifestDocument
 
   public ManifestRequest Request(string requestType)
   {
-    ManifestRequest[] matches = Requests.Where(r => r.Request == requestType).ToArray();
+    ManifestRequest[] matches = Requests.Where(manifestRequest => manifestRequest.Request == requestType).ToArray();
     if (matches.Length != 1)
     {
       throw new InvalidOperationException(
           "Expected one manifest request '" + requestType + "' but found " + matches.Length + ": "
-          + string.Join(", ", Requests.Select(r => r.Request)));
+          + string.Join(", ", Requests.Select(manifestRequest => manifestRequest.Request)));
     }
 
     return matches[0];
@@ -65,12 +65,12 @@ internal sealed class ManifestDocument
 
   public ManifestNotification Notification(string notificationType)
   {
-    ManifestNotification[] matches = Notifications.Where(n => n.Notification == notificationType).ToArray();
+    ManifestNotification[] matches = Notifications.Where(manifestNotification => manifestNotification.Notification == notificationType).ToArray();
     if (matches.Length != 1)
     {
       throw new InvalidOperationException(
           "Expected one manifest notification '" + notificationType + "' but found " + matches.Length + ": "
-          + string.Join(", ", Notifications.Select(n => n.Notification)));
+          + string.Join(", ", Notifications.Select(manifestNotification => manifestNotification.Notification)));
     }
 
     return matches[0];
