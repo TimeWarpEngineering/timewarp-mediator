@@ -8,7 +8,7 @@
 // Classify is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli): on a pull
 // request that changes only declared non-build paths it prints its message and
 // the run exits 0 without building. Every other event builds. Repo additions
-// (assets/logo.png is packed) live in .timewarp/dev.jsonc pullRequestBuild,
+// (assets/logo.png is packed) live in .tools/timewarp/dev-cli/dev.jsonc pullRequestBuild,
 // not here.
 // Release:  clean -> build -> pack -> check-version -> push (no test gate; pack
 //           still runs the layout gate and package smoke).
