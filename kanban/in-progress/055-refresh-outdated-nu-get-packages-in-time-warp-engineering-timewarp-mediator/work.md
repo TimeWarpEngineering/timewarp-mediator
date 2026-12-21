@@ -36,3 +36,11 @@ Gates:
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install`: fail, 26 TWA0023 errors, all in `TimeWarp.Nuru.DevCli 4.0.0-beta.26` package content.
 - Test files edited (`tests/timewarp-mediator-generators-compilation-tests/manifest-document.cs`, `tests/timewarp-mediator-generators-tests/handler-binding-tests.cs`, `tests/timewarp-mediator-generators-tests/scoped-pipeline-tests.cs`, `tests/timewarp-mediator-generators-tests/unit-value-task-tests.cs`, `tests/timewarp-mediator-benchmarks-comparison/dispatch-benchmarks.cs`, `tests/timewarp-mediator-benchmarks-martinothamar-scoped/martin-scoped-ping.cs`): not standalone runfiles (xunit / benchmark projects, no `#if !JARIBU_MULTI` guard) and `./bin/dev test` has no `files` parameter; CI runs them. Edits are lambda parameter renames only; the build compiled them.
 - `ganda repo audit --fix`: fail, verify-build (dev CLI self-install, the blocker above). All 46 other checks pass. The `released-version` fix was reverted (see Notes).
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9bac4314-97a3-4f58-88ff-c8d0a5b78211, max-turns 500, Blocked — 2026-12-21T18:17:27Z
+
+## Blocked
+
+2026-12-21: TimeWarp.SourceGenerators 1.0.0-beta.23's TWA0023 reports 26 lambda-parameter sites in the content sources of TimeWarp.Nuru.DevCli 4.0.0-beta.26 (the latest), so tools/dev-cli no longer compiles. Unblocks when SourceGenerators ships a TWA0023 that skips NuGet package files (as TWA0038 does), or when Nuru.DevCli ships sources clean under beta.23 and this task bumps it. Also needs a person's decision: the audit's released-version check bumps <Version>, which task.md forbids.
