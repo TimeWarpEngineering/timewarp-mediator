@@ -62,3 +62,7 @@ Checks:
 - Q10 host: see the walk's audit and the pull request checks
 - Q11 after merge: Flow 273
 ```
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4c5252e6-0093-4ffc-bf03-fa8d06b0e71d, max-turns 500, Done — 2026-12-21T09:06:53Z
