@@ -16,3 +16,11 @@ Edit Directory.Packages.props in this repo only.
 
 - Minted by ganda task wave run 20261221T174011Z-90a06e
 - Wave plan: dev-only, no release
+
+## Resume note
+
+2026-12-22
+
+```text
+Resume existing task 055. TimeWarp.Nuru.DevCli 4.0.0-beta.28 is now published and passes the beta.23 consumer check; update the DevCli pin to beta.28 in this task, validate the dev CLI and resolve TWA0023. Follow global audit policy: keep every ganda repo audit --fix change, including released-version bumps; record spec corrections. Do not release this dev-only pin task.
+```
