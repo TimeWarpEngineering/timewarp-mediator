@@ -12,6 +12,10 @@ Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-mediator (filter
 - After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`; apply shipped code fixes with `ganda repo fix <ID>` and commit; hand-fix only ids with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053); hand-fix those.
 - Edit Directory.Packages.props in this repo only.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Bumped the three pins in `Directory.Packages.props` (commit f24bd621).
@@ -63,10 +67,19 @@ The dev-only TimeWarp pins are refreshed: Build.Tasks 2.0.1-beta.4, SourceGenera
   - `tests/timewarp-mediator-benchmarks-martinothamar-scoped/martin-scoped-ping.cs`
 - `ganda repo audit --fix`: pass, 46 passed, 0 failed, 0 warnings. The first run made the `<Version>` fix; the run on the final tree changed nothing.
 
+### Review
+
+Round 1, effort 1, general. Disposition **clean**. Zero bugs, suggestions or nits. Zero open, fixed or wontfix findings. The resume note and spec corrections account for the dependency floors and audit version bump. The recorded build covers the lambda renames, with test execution deferred to CI.
+
+Host records in `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
+
+- Round 1 general reviewer, Codex, session 01a29c39-1cee-7840-b642-8aba5c427b92, effort 1, uncapped. Package reference search by references (gpt-6-luna).
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9bac4314-97a3-4f58-88ff-c8d0a5b78211, max-turns 500, Blocked — 2026-12-21T18:17:27Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 303e8de6-3fab-464c-a865-c90b68f226f9, max-turns 500, Done — 2026-12-22T05:28:09Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-22T05:29:18Z
 
 ## Blocked
 
