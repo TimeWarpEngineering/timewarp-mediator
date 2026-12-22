@@ -41,6 +41,6 @@ public static class MartinScopedRegistration
   public static void Add(IServiceCollection serviceCollection)
   {
     serviceCollection.AddScoped<BenchmarkPeers.ScopeToken>();
-    serviceCollection.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped);
+    serviceCollection.AddMediator(mediatorOptions => mediatorOptions.ServiceLifetime = ServiceLifetime.Scoped);
   }
 }

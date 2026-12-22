@@ -72,7 +72,7 @@ internal static class RepoLayout
 
     return XDocument.Load(propsPath)
       .Descendants("Version")
-      .Select(element => element.Value.Trim())
+      .Select(xElement => xElement.Value.Trim())
       .FirstOrDefault(value => value.Length > 0);
   }
 

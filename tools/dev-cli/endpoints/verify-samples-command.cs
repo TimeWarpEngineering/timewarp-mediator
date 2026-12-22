@@ -256,14 +256,14 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
     {
       return XDocument.Load(project)
         .Descendants("OutputType")
-        .Any(element => string.Equals(element.Value.Trim(), "Exe", StringComparison.OrdinalIgnoreCase));
+        .Any(xElement => string.Equals(xElement.Value.Trim(), "Exe", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string[] ReadTargetFrameworks(string project)
     {
       XDocument projectXDocument = XDocument.Load(project);
       string? frameworks = projectXDocument.Descendants("TargetFrameworks")
-        .Select(element => element.Value.Trim())
+        .Select(xElement => xElement.Value.Trim())
         .FirstOrDefault(value => value.Length > 0);
       if (!string.IsNullOrEmpty(frameworks))
       {
@@ -271,7 +271,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       }
 
       string? framework = projectXDocument.Descendants("TargetFramework")
-        .Select(element => element.Value.Trim())
+        .Select(xElement => xElement.Value.Trim())
         .FirstOrDefault(value => value.Length > 0);
       return string.IsNullOrEmpty(framework) ? [] : [framework];
     }

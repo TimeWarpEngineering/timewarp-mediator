@@ -70,9 +70,9 @@ public class DispatchBenchmarks
     ScopedPublisher = GeneratedServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
 
     ServiceCollection martinServiceCollection = new();
-    martinServiceCollection.AddMediator(options =>
+    martinServiceCollection.AddMediator(mediatorOptions =>
     {
-      options.Assemblies = [typeof(MartinPing)];
+      mediatorOptions.Assemblies = [typeof(MartinPing)];
     });
     MartinothamarMediator = martinServiceCollection.BuildServiceProvider().GetRequiredService<global::Mediator.IMediator>();
 
@@ -84,7 +84,7 @@ public class DispatchBenchmarks
 #if !BENCHMARK_AOT
     ServiceCollection mediatRServiceCollection = new();
     mediatRServiceCollection.AddLogging();
-    mediatRServiceCollection.AddMediatR(configuration => configuration.RegisterServicesFromAssemblyContaining<MediatRPingHandler>());
+    mediatRServiceCollection.AddMediatR(mediatRServiceConfiguration => mediatRServiceConfiguration.RegisterServicesFromAssemblyContaining<MediatRPingHandler>());
     MediatRMediator = mediatRServiceCollection.BuildServiceProvider().GetRequiredService<MediatR.IMediator>();
 #endif
   }

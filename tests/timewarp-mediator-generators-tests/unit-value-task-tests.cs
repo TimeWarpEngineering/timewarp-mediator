@@ -11,7 +11,7 @@ public class UnitValueTaskTests
       BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
     FieldInfo[] fields = typeof(Unit).GetFields(bindingFlags);
-    fields.ShouldNotContain(field => field.FieldType == typeof(ValueTask<Unit>));
+    fields.ShouldNotContain(fieldInfo => fieldInfo.FieldType == typeof(ValueTask<Unit>));
 
     PropertyInfo valueTaskPropertyInfo = typeof(Unit).GetProperty(nameof(Unit.ValueTask), bindingFlags).ShouldNotBeNull();
     valueTaskPropertyInfo.GetMethod.ShouldNotBeNull();
