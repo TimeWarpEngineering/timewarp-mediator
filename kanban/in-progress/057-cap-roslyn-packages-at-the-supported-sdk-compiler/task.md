@@ -12,8 +12,8 @@ Package refresh task 056 reproduced CS9057 and subsequent CS0234 with Roslyn 5.1
 
 ## Checklist
 
-- [ ] Add and verify the compiler-version ceilings.
-- [ ] Run validation and record results.
+- [x] Add and verify the compiler-version ceilings.
+- [x] Run validation and record results.
 
 ## Session
 
