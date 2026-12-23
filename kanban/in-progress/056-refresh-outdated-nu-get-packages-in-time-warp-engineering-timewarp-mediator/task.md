@@ -16,3 +16,11 @@ Edit Directory.Packages.props in this repo only.
 
 - Minted by ganda task wave run 20261223T000515Z-1aec6b
 - Wave plan: dev-only, no release
+
+## Resume note
+
+2026-12-23
+
+```text
+Task 057 merged in PR #155 with sdk-roslyn ceilings for the four explicitly named pins. Merge current origin/master into the existing 056 branch. Restore the incompatible 5.13.0 updates from commit 51662ad6 to the current compatible values (5.12.0) in Directory.Packages.props, preserving all task history and any compatible updates. Run the ceiling-aware outdated selector against the original scope and compatible build/test gates, including the existing compiler compatibility assertion. If no compatible refresh remains, document the outcome and use supported board-only closure on task 056. Preserve applicable audit fixes. No discretionary version bump or release.
+```
