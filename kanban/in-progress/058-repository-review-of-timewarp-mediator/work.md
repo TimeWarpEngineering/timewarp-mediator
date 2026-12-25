@@ -1,5 +1,9 @@
 # Work
 
+## Decisions
+
+Steven answered all eight questions on 2026-12-25. His answers and the filed task are in `repo-review/decisions.md`. The other recommendations are not decided yet.
+
 ## Session
 
 - 2026-12-23 repo review, inventory unit: claude-opus-5-6 / 22ef4535-23de-4637-b25c-26f68e7f8c58 -> `repo-review/inventory.md`, `repo-review/architecture.md`, `repo-review/scope.md`

@@ -55,6 +55,8 @@
 
 ## Questions for the owner
 
+> Steven answered on 2026-12-25: see [decisions.md](decisions.md).
+
 The questions and suggestions come from `disposition.md`. The last column was added here. Neither the suggestions nor that column was challenged.
 
 | Task | Question | Suggestion | If the answer is the other one |

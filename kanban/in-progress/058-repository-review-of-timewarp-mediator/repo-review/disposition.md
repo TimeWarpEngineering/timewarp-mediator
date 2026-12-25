@@ -290,6 +290,8 @@ Round 1 upheld every row in this section, on a different model. The claim is the
 
 ## Choices for the owner
 
+> Steven answered on 2026-12-25: see [decisions.md](decisions.md).
+
 These findings are decided, but the fix needs an answer from the owner. Each candidate task should state the choice. The suggestions are this session's own and were not challenged.
 
 | ID | Question | Suggestion |
