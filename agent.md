@@ -106,12 +106,11 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 - No repo-wide `LangVersion` pin: `net11.0` projects, including the generator and analyzer,
   use the SDK default. Generator-emitted code stays conservative so consumers on
   older language versions still compile it.
-- Generator MSBuild properties (from `TimeWarp.Mediator.Generators` buildTransitive props):
-  `TimeWarpMediatorNamespace` (default `TimeWarp.Mediator.Generated`; the generator reads this),
-  `TimeWarpMediatorAssembly` (default `true`; the analyzer reads this for membership; `false`
-  does not stop emission), `TimeWarpMediatorGenerator` (`true` on a generator reference; the
-  analyzer then skips graph checks owned by the generator). A library avoids emission by not referencing
-  `TimeWarp.Mediator.Generators`. `TimeWarpMediatorProfile` and `TimeWarpMediatorAssemblyName`
+- A `TimeWarp.Mediator.Generators` reference emits a mediator by default.
+  `TimeWarpMediatorGenerator=false` disables generated source and generator diagnostics.
+  `TimeWarpMediatorAssembly=false` affects analyzer membership only and does not stop emission.
+  See [Build properties](documentation/architecture.md#build-properties) for defaults and analyzer behavior.
+  `TimeWarpMediatorProfile` and `TimeWarpMediatorAssemblyName`
   are removed. Host identity comes from the compilation.
 
 ## Code Style

@@ -240,11 +240,11 @@ profile.
 
 ## Membership
 
-A project that references `TimeWarp.Mediator.Generators` emits a mediator for that
-compilation. The generator includes the host and emits unless TWM008 stops it because a
-runtime assembly is missing. It does not read `TimeWarpMediatorAssembly`. A library avoids
-emission by not referencing Generators. It opts into a host's graph with
-`[assembly: MediatorAssembly]`.
+A reference to `TimeWarp.Mediator.Generators` enables mediator generation by default.
+Set `TimeWarpMediatorGenerator=false` to stop generated source and generator diagnostics.
+When enabled, the generator includes the host and reports TWM008 instead of emitting
+if a runtime assembly is missing. Libraries can leave the generator reference on the host
+and join its graph with `[assembly: MediatorAssembly]`.
 
 The generator package sets `TimeWarpMediatorAssembly` to `true` unless the project sets it
 to `false`. The analyzer reads that property. `true`, or `[assembly: MediatorAssembly]`, puts
@@ -265,13 +265,13 @@ Open generics close per request when the constraints match. A type that is not a
 `IPipelineBehavior<,>` is TWM010 and is dropped. A behavior that closes over no request in its
 pipeline is TWM011.
 
-Build properties:
+### Build properties
 
 | Property | Read by | Meaning |
 |---|---|---|
 | `TimeWarpMediatorNamespace` | generator | Generated namespace. Default `TimeWarp.Mediator.Generated`. Set a distinct value on each host that shares a compilation |
 | `TimeWarpMediatorAssembly` | analyzer | Analyzer membership. Default `true` on a generator reference. Does not control emission |
-| `TimeWarpMediatorGenerator` | analyzer | A generator reference sets this to `true`. The analyzer leaves graph validation to the generator and checks sends and generated declarations after generation. |
+| `TimeWarpMediatorGenerator` | generator and analyzer | Set to `false` to disable generated source and generator diagnostics. A generator reference defaults to `true`. When enabled, the analyzer leaves graph validation to the generator and checks sends and generated declarations after generation. |
 
 `TimeWarpMediatorProfile` is removed. The host assembly name and public key come from the
 compilation, so a strong-named `InternalsVisibleTo` grant still matches the host.

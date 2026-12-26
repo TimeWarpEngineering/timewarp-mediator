@@ -59,10 +59,13 @@ With central package management, keep the versions in `Directory.Packages.props`
 
 ### Membership
 
-A project that references Generators emits a mediator. The generator package sets
-`TimeWarpMediatorAssembly=true`, which the analyzer reads as membership. The generator does
-not read that property. A library that holds handlers or requests for a host opts in and
-does not reference Generators:
+A Generators reference emits a mediator by default. Set `TimeWarpMediatorGenerator=false`
+to stop generated source and generator diagnostics. `TimeWarpMediatorAssembly=false`
+affects analyzer membership only and does not stop emission. See
+[Build properties](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/architecture.md#build-properties).
+<!-- why: task 071 review M1, 2026-12-26 -->
+
+A library that holds handlers or requests for a host can join its graph without referencing Generators:
 
 ```csharp
 [assembly: MediatorAssembly]
@@ -197,9 +200,7 @@ See the rule descriptions and fixes in
 - **Friend of two hosts.** `InternalsVisibleTo` re-exposes those types, so one test project
   that is a friend of two hosts sees two `Mediator` types (CS0436 / CS0121). Alias one
   reference and use `extern alias`, or give each host its own `TimeWarpMediatorNamespace`.
-- **Libraries do not reference Generators.** A reference to `TimeWarp.Mediator.Generators`
-  always emits a mediator in that compilation. `TimeWarpMediatorAssembly=false` does not
-  stop emission. A library such as Nuru references `TimeWarp.Mediator`, opts in with
+- **Leave the generator reference on the host.** A library such as Nuru references `TimeWarp.Mediator`, opts in with
   `[assembly: MediatorAssembly]`, and leaves the generator reference on the app. The app
   calls `AddGeneratedMediator()`.
 - **`TimeWarpMediatorNamespace`.** Default `TimeWarp.Mediator.Generated`. Set it when two
