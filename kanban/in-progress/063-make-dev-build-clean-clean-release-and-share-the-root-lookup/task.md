@@ -10,10 +10,10 @@
 
 ## Checklist
 
-- [ ] Add `.WithConfiguration("Release")` to the clean step (`build-command.cs:81-84`). Keep the flag.
-- [ ] Add one `TryFindRoot` for the five commands. Add no shared helper for the quiet run or the timeout.
-- [ ] Correct the three comments in RR-tooling-10. The one at `workflow.yml:79` should name the pull request classifier, which needs the full history.
-- [ ] **Done when:** `dev build --clean` removes the Release output before it builds.
+- [x] Add `.WithConfiguration("Release")` to the clean step (`build-command.cs:81-84`). Keep the flag.
+- [x] Add one `TryFindRoot` for the five commands. Add no shared helper for the quiet run or the timeout.
+- [x] Correct the three comments in RR-tooling-10. The one at `workflow.yml:79` should name the pull request classifier, which needs the full history.
+- [x] **Done when:** `dev build --clean` removes the Release output before it builds.
 
 ## Constraints
 

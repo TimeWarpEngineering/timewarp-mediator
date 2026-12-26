@@ -76,6 +76,21 @@ internal static class RepoLayout
       .FirstOrDefault(value => value.Length > 0);
   }
 
+  internal static bool TryFindRoot(ITerminal terminal, out string repoRoot)
+  {
+    string? root = Git.FindRoot();
+    if (root is null)
+    {
+      terminal.WriteErrorLine("Error: could not find repository root.");
+      Environment.ExitCode = 1;
+      repoRoot = string.Empty;
+      return false;
+    }
+
+    repoRoot = root;
+    return true;
+  }
+
   internal static string SolutionPath(string repoRoot) =>
     Path.Combine(repoRoot, SolutionFileName);
 }

@@ -16,7 +16,7 @@
 // shared check-version/release commands), so there is nothing to drift. Handlers are invoked directly so CI does not need a
 // pre-installed ./bin/dev. CI passes the OIDC key via NUGET_API_KEY env (never
 // argv). Push is skipped when no API key is supplied (local pack-only).
-// Handler is internal: TimeWarp.Nuru.DevCli 4.0.0-beta.19 ships NuGetVersionService,
+// Handler is internal: TimeWarp.Nuru.DevCli ships NuGetVersionService,
 // IRepoConfigService, and IPackableProjectService as internal, and a public
 // constructor cannot take them.
 #endregion
@@ -62,7 +62,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
     {
       RequestCancellationToken = ct;
 
-      if (!FindRepoRoot())
+      if (!RepoLayout.TryFindRoot(Terminal, out RepoRoot))
       {
         return Unit.Value;
       }
@@ -87,20 +87,6 @@ public sealed class WorkflowCommand : ICommand<Unit>
       }
 
       return Unit.Value;
-    }
-
-    private bool FindRepoRoot()
-    {
-      string? root = Git.FindRoot();
-      if (root is null)
-      {
-        Terminal.WriteErrorLine("Error: could not find repository root.");
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      RepoRoot = root;
-      return true;
     }
 
     private async Task RunPrAsync()

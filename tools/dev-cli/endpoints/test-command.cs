@@ -39,10 +39,12 @@ public sealed class TestCommand : ICommand<Unit>
       CurrentTestCommand = command;
       RequestCancellationToken = ct;
 
-      if (!FindRepoRoot())
+      if (!RepoLayout.TryFindRoot(Terminal, out RepoRoot))
       {
         return Unit.Value;
       }
+
+      Terminal.WriteLine("Running test suite...");
 
       if (!await TestAsync())
       {
@@ -51,21 +53,6 @@ public sealed class TestCommand : ICommand<Unit>
 
       Terminal.WriteLine("\nTests completed successfully!".Green());
       return Unit.Value;
-    }
-
-    private bool FindRepoRoot()
-    {
-      string? root = Git.FindRoot();
-      if (root is null)
-      {
-        Terminal.WriteErrorLine("Error: could not find repository root.");
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      RepoRoot = root;
-      Terminal.WriteLine("Running test suite...");
-      return true;
     }
 
     private async Task<bool> TestAsync()
