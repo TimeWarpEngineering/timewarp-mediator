@@ -8,6 +8,7 @@ Publish the packages that CI tested.
 ## Session
 
 Reviewed T13, its filing decision and RR-tooling-04 against the current workflow and CLI. The guard counts successful runs and the release handler rebuilds with the key in scope.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:43:00Z
 
 ## Results
 
