@@ -32,6 +32,11 @@ The metric host times five million calls per batch and averages the first consec
 - Smoke with `--list flat`. Expect BenchmarkDotNet to list object send, both martinothamar rows and MediatR. Passed.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings on the revised product tree. The initial pass had 45 passes and one warning about task 060.
 
+### Review disposition
+
+Clean after two rounds with one general reviewer (effort 2, then effort 1). Final counts: 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 0 wontfix. Round 2 sampled the four rows that round 1 had rejected, 15 times each, and all 60 samples passed. See `review/review-framework.md`, `review/round-1/`, and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
