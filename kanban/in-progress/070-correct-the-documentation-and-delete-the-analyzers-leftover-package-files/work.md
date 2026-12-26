@@ -90,15 +90,15 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 
 ### Review disposition
 
-- Outcome: clean, after 2 rounds at effort 2 with the `general` reviewer.
-- Final counts: 0 open, 4 fixed (1 suggestion, 3 nits), 0 wontfix.
-- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+- Outcome: not final. Round 2 was clean. Round 3 reviewed the merge with task 066 and opened two nits, M5 and M6, for a fix pass.
+- Counts after 3 rounds at effort 2 with the `general` reviewer: 2 open (2 nits), 4 fixed (1 suggestion, 3 nits), 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
-
+- Round 3: Blocked — open M5, M6
 ## Parked
 
 2026-12-26 at ci: The task branch still conflicts with origin/master (fa0d06014) in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs, and this run already sent it to implement 2 times. Merge origin/master into the branch, resolve, and run ganda task work again.
