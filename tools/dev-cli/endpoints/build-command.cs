@@ -35,10 +35,12 @@ public sealed class BuildCommand : ICommand<Unit>
       CurrentBuildCommand = command;
       RequestCancellationToken = ct;
 
-      if (!FindRepoRoot())
+      if (!RepoLayout.TryFindRoot(Terminal, out RepoRoot))
       {
         return Unit.Value;
       }
+
+      Terminal.WriteLine($"Building repository at {RepoRoot}...");
 
       if (!await CleanAsync())
       {
@@ -54,21 +56,6 @@ public sealed class BuildCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private bool FindRepoRoot()
-    {
-      string? root = Git.FindRoot();
-      if (root is null)
-      {
-        Terminal.WriteErrorLine("Error: could not find repository root.");
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      RepoRoot = root;
-      Terminal.WriteLine($"Building repository at {RepoRoot}...");
-      return true;
-    }
-
     private async Task<bool> CleanAsync()
     {
       if (!CurrentBuildCommand.Clean)
@@ -80,6 +67,7 @@ public sealed class BuildCommand : ICommand<Unit>
       Terminal.WriteLine($"\nCleaning {solutionFile}...");
       CommandResult cleanCommandResult = DotNet.Clean()
         .WithProject(solutionFile)
+        .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
 

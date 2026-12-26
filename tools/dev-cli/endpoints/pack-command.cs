@@ -46,7 +46,7 @@ public sealed class PackCommand : ICommand<Unit>
       CurrentPackCommand = command;
       RequestCancellationToken = ct;
 
-      if (!FindRepoRoot())
+      if (!RepoLayout.TryFindRoot(Terminal, out RepoRoot))
       {
         return Unit.Value;
       }
@@ -68,20 +68,6 @@ public sealed class PackCommand : ICommand<Unit>
 
       Terminal.WriteLine("\nPack completed successfully!".Green());
       return Unit.Value;
-    }
-
-    private bool FindRepoRoot()
-    {
-      string? root = Git.FindRoot();
-      if (root is null)
-      {
-        Terminal.WriteErrorLine("Error: could not find repository root.");
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      RepoRoot = root;
-      return true;
     }
 
     private async Task<bool> PackAsync()

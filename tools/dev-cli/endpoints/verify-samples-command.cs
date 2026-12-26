@@ -37,11 +37,8 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(VerifySamplesCommand command, CancellationToken ct)
     {
-      string? repoRoot = Git.FindRoot();
-      if (repoRoot is null)
+      if (!RepoLayout.TryFindRoot(Terminal, out string repoRoot))
       {
-        Terminal.WriteErrorLine("Error: could not find repository root.");
-        Environment.ExitCode = 1;
         return Unit.Value;
       }
 
