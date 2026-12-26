@@ -16,7 +16,7 @@
 
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
-public sealed class GeneratedHandlerTests
+public sealed partial class GeneratedHandlerTests
 {
   [Fact]
   public async Task DeclaredHandler_FromPostInitializationOutput_DedupesTheVisibleHandler()

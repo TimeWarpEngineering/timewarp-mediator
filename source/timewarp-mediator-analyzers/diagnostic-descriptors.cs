@@ -1,5 +1,5 @@
 #region Purpose
-// TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, TWM012, and TWM013 descriptors shared by the analyzer and the generator.
+// TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, TWM012, TWM013, and TWM014 descriptors shared by the analyzer and the generator.
 // TWM007, TWM008, TWM010, and TWM011 are generator-only: they describe what the host's generated mediator emits.
 #endregion
 
@@ -61,8 +61,18 @@ internal static class DiagnosticDescriptors
       category: Category,
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true,
-      description: "ISender<TScope>.Send only dispatches requests assigned to that TScope marker, and in a generator host the unscoped ISender/IMediator only dispatches unscoped requests. Use the matching sender, or Send(object), which throws NoHandlerException.",
+      description: "ISender<TScope>.Send only dispatches requests assigned to that TScope marker, and in a generator host the unscoped ISender/IMediator only dispatches unscoped requests. Use the matching sender.",
       helpLinkUri: HelpLink("TWM004"));
+
+  internal static readonly DiagnosticDescriptor MissingDispatch = new(
+      id: "TWM014",
+      title: "No generated dispatcher handles this request",
+      messageFormat: "No generated dispatcher handles request '{0}'. Check [assembly: MediatorAssembly] or declare the generated request with GeneratedRequestPattern.",
+      category: Category,
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true,
+      helpLinkUri: HelpLink("TWM014"),
+      customTags: WellKnownDiagnosticTags.CompilationEnd);
 
   internal static readonly DiagnosticDescriptor InaccessibleMemberType = new(
       id: "TWM007",
