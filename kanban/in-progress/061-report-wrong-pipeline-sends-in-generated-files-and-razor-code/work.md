@@ -30,6 +30,11 @@ Round 1 fix pass addressed M1 in the beta.14 release notes and M2 in the analyze
 - `dotnet msbuild bin/task061/Probe.csproj` in the temporary library reported only TWM004 at Probe.razor(4,36) with the wrong sender and succeeded with the matching sender. Verified both action sets in CalculatorState.ActionSets.g.cs.
 - `ganda repo audit --fix` passed.
 
+### Review disposition
+
+Clean after 2 rounds at effort 1 (roster: general). M1 (bug) and M2 (nit) are fixed. No finding is open or wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
