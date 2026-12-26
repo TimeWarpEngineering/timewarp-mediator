@@ -22,6 +22,14 @@ The current install instructions use `--prerelease`. Historical release notes an
 2026-12-26 — Resolved the four verification conflicts with origin/master. Preserved dispatch coverage and both catalog rows. Only TWM014 remains unshipped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:33:10Z
 - Conflict: verify found origin/master (ab4b80344) conflicting in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:31:03Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4d67b21a-0ed8-46b2-99ff-07376651532b, max-turns 120, artifacts verdict.json — 2026-12-26T01:35:01Z
+
+2026-12-26 — Address round 1 findings M1–M4 on migration links, the Nuru version, the compilation-end comment and the host dependency.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:36:54Z
+
+2026-12-26 — Integrated origin/master through 185f1391. Kept the complete task history and clarified the two typed dispatch paths alongside the exception behavior from task 073.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:40:06Z
+- Conflict: verify found origin/master (55a09ccde) conflicting in documentation/architecture.md; implement merges that commit and resolves (try 2 of 2) — 2026-12-26T01:36:58Z
 
 ## Results
 
@@ -47,3 +55,22 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
   - `send-scope-analyzer-tests.cs` passed.
 - `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~GeneratedHandlerTests.TypedSend_` passed all six cases in `generated-handler-tests.typed-send.cs`.
 - `ganda repo audit --fix` passed all 46 checks with no warnings on the resolved tree.
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and errors. No test files changed or were named in the findings. The analyzer edit only moved a comment.
+- Smoke with a comparison of the minimal host install commands and project references. Expect all three packages to match. This passed, as did checking the three migration summaries against the guide.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
+
+#### Architecture conflict resolution
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke the typed dispatch paths with the following xUnit tests. Expect direct handler calls without behaviors and private dispatch methods for behavior chains. No test reads the Markdown directly. These files have no `#if !JARIBU_MULTI` guard.
+- `host-dispatch-tests.cs` passed 7 cases with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~HostDispatchTests`.
+- `type-switch-tests.cs` passed 7 cases with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~TypeSwitchTests`.
+- `unit-value-task-tests.cs` passed 3 cases with `dotnet vstest tests/timewarp-mediator-generators-tests/bin/Release/net11.0/timewarp-mediator-generators-tests.dll --TestCaseFilter:FullyQualifiedName~UnitValueTaskTests`.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
