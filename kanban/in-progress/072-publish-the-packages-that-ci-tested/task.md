@@ -11,8 +11,8 @@ The release builds the packages again and publishes those, not the ones that CI 
 
 ## Checklist
 
-- [ ] In release mode, download the `Packages-*` artifact of the green push run, check the package set and the version, and push. Remove clean, build, and pack from release mode.
-- [ ] Give the publishing key only to the push step. Update `documentation/overview.md:79-80`.
+- [x] In release mode, download the `Packages-*` artifact of the green push run, check the package set and the version, and push. Remove clean, build, and pack from release mode.
+- [x] Give the publishing key only to the push step. Update `documentation/overview.md:79-80`.
 
 ## Session
 
