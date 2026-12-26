@@ -1,5 +1,5 @@
 #region Purpose
-// TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, TWM012, TWM013, and TWM014 descriptors shared by the analyzer and the generator.
+// Diagnostic descriptors shared by the analyzer and the generator.
 // TWM007, TWM008, TWM010, and TWM011 are generator-only: they describe what the host's generated mediator emits.
 #endregion
 

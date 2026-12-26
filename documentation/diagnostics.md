@@ -63,8 +63,8 @@ cases are reported:
 - an argument typed as an interface or abstract class (`IRequest<int>`) when every bound request
   it could be belongs to another pipeline.
 
-A library sees only part of the graph, so it skips those two. `Send(object)` is never reported.
-It throws `NoHandlerException` at runtime.
+A library sees only part of the graph, so it skips those two. TWM004 does not check `Send(object)`.
+See [TWM015](#twm015) for arguments without a message interface.
 
 ## TWM007
 

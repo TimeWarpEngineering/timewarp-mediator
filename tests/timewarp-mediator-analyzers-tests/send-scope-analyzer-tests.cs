@@ -106,6 +106,44 @@ public class SendScopeAnalyzerTests
   }
 
   [Fact]
+  public async Task Twm016_InterfaceArgument_ReportsUnscopedHandlerUntilClientHasAMatch()
+  {
+    string source = Pipelines + """
+        public sealed class Note : INotification { }
+        public sealed class Handler : INotificationHandler<Note>
+        {
+            public ValueTask Handle(Note notification, CancellationToken cancellationToken) => default;
+        }
+        public static class Caller
+        {
+            public static void Go(IPublisher<ClientPipeline> client, INotification notification)
+            {
+                client.Publish(notification);
+                client.Publish(new Note());
+            }
+        }
+        """;
+
+    ImmutableArray<Diagnostic> diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(source, generatorHost: true);
+    diagnostics.Length.ShouldBe(2);
+    diagnostics.ShouldAllBe(d => d.Id == "TWM016" && d.GetMessage().Contains("unscoped", StringComparison.Ordinal));
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("client.Publish(notification)");
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("client.Publish(new Note())");
+
+    string both = source + """
+        public sealed class ClientNote : INotification { }
+        [MediatorScope(typeof(ClientPipeline))]
+        public sealed class ClientHandler : INotificationHandler<ClientNote>
+        {
+            public ValueTask Handle(ClientNote notification, CancellationToken cancellationToken) => default;
+        }
+        """;
+    Diagnostic remaining = (await AnalyzerTestHelper.GetDiagnosticsAsync(both, generatorHost: true)).ShouldHaveSingleItem();
+    remaining.Id.ShouldBe("TWM016");
+    AnalyzerTestHelper.LocatedText(remaining).ShouldBe("client.Publish(new Note())");
+  }
+
+  [Fact]
   public async Task Library_UnboundRequest_UsesDeclaredScope()
   {
     const string library = """
