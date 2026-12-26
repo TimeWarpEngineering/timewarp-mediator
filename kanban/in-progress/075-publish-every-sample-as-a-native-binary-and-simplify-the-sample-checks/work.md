@@ -21,6 +21,8 @@
 
 ## Notes
 
+- Fixed round 1 M1 in agent.md. Each executable sample overrides the sample warning default. No test files changed or were named.
+
 - Checked review 058 T15 and RR-hosts-04 through RR-hosts-06 against the current projects. Both silent failure branches now report actual values on stderr.
 - SDK 11.0.101 evaluated the AOT project with C# 15, nullable enabled, both analyzers enabled and warnings as errors. ILLink and ILCompiler 11.0.1 inherit TreatWarningsAsErrors. The two new native projects follow the same warning and XML documentation settings.
 - Kept the generator's language version and the comparison project's unconditional optimization. CI duration remains unmeasured.
@@ -32,7 +34,7 @@ The sample verifier publishes and runs all three executable samples as native bi
 ### How to validate
 
 - Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` after CLI edits. Installation passed.
-- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev build` passed with zero warnings and zero errors on implementation and the M1 fix pass.
 - `./bin/dev verify-samples` passed in 64 seconds locally. Expect three native publishes and three zero exits, including generated requests from the netstandard2.0 generator.
 - No standalone test file changed or references VerifySamplesCommand or RepoLayout. The executable samples exercise the verifier directly.
-- `ganda repo audit --fix` passed all 46 checks without warnings.
+- `ganda repo audit --fix` passed all 46 checks without warnings on implementation and the M1 fix pass.

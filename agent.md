@@ -93,7 +93,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 
 - `Directory.Build.props` (root): nullable, strict features, banned-API analyzer,
   and `TreatWarningsAsErrors`. `tests/` and `samples/` set `TreatWarningsAsErrors` back to
-  `false`. The AOT sample sets it back to `true` so trim and AOT warnings fail publish.
+  `false`. Each executable sample sets it back to `true` so trim and AOT warnings fail publish.
   Product assemblies are unsigned. The reflection runtime's `.snk` left with that package
   (review F16). The generator grants `InternalsVisibleTo` to its compilation tests.
   A consumer that is itself strong-named still binds: the generator reads
