@@ -22,6 +22,7 @@ The current install instructions use `--prerelease`. Historical release notes an
 2026-12-26 — Resolved the four verification conflicts with origin/master. Preserved dispatch coverage and both catalog rows. Only TWM014 remains unshipped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:33:10Z
 - Conflict: verify found origin/master (ab4b80344) conflicting in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:31:03Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4d67b21a-0ed8-46b2-99ff-07376651532b, max-turns 120, artifacts verdict.json — 2026-12-26T01:35:01Z
 
 ## Results
 
@@ -47,3 +48,7 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
   - `send-scope-analyzer-tests.cs` passed.
 - `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~GeneratedHandlerTests.TypedSend_` passed all six cases in `generated-handler-tests.typed-send.cs`.
 - `ganda repo audit --fix` passed all 46 checks with no warnings on the resolved tree.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
