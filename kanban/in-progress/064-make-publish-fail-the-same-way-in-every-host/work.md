@@ -11,6 +11,7 @@
 
 2026-12-26. Checked task 058 recommendations T5, decisions and disposition RR-emission-10 against the current emitter. Both overloads still directly forward the lone notification. Its single-handler method can throw during resolution or Handle, while multiple handlers use async and multiple notification types have a catch.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:01:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session be8d575e-0f14-449c-9be8-ecbeb60b4c7c, max-turns 80, artifacts verdict.json — 2026-12-26T01:03:44Z
 
 ## Results
 
@@ -26,3 +27,7 @@ Both generated Publish overloads now catch synchronous failures when dispatching
 - `./bin/dev build` passed with zero warnings and zero errors.
 - `tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. CI runs it.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
