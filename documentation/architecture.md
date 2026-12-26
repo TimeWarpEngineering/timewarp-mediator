@@ -93,11 +93,15 @@ requests all have behaviors also has no `HandlerCache` and resolves notification
 every publish.
 
 `Publish<TNotification>` stays typed and runs every assignable handler sequentially, most
-derived notification type first, then each type's handlers in display-name order. One bound
-notification returns that handler `ValueTask`. Several bound notifications observe a completed
-handler inline. A fault, a cancellation, or a throw before a task is returned stays on the
-caller's `ValueTask`, and later handlers do not run. An incomplete handler is awaited, and the
-later handlers then run once, in the same order. A handler of a base notification or of
+derived notification type first, then each type's handlers in display-name order.
+
+In every host, if resolving or invoking a handler throws synchronously, both `Publish`
+overloads return a faulted `ValueTask` carrying the original exception. With one bound
+notification, `Publish` forwards the handler's `ValueTask` directly when the call succeeds.
+With several bound notifications, `Publish` observes completed handlers inline and awaits
+an incomplete handler before continuing. A fault or cancellation stops dispatch and appears
+on the caller's `ValueTask`. After a successful await, the remaining handlers run once in
+the same order. A handler of a base notification or of
 `INotification` runs for a derived notification. There is no pluggable notification publisher.
 
 `Send(object)` orders request cases most-derived first. A runtime type with no handler of its

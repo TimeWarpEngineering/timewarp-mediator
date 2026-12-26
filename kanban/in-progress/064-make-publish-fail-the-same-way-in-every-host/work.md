@@ -13,9 +13,11 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:01:53Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session be8d575e-0f14-449c-9be8-ecbeb60b4c7c, max-turns 80, artifacts verdict.json — 2026-12-26T01:03:44Z
 
+- Fix pass 2 addressed M1 in the beta.14 upgrade notes and M2 in the architecture guide. Both now describe synchronous failures during handler resolution and invocation.
+
 ## Results
 
-Both generated Publish overloads now catch synchronous failures when dispatching a single notification type and return a faulted ValueTask. Callers such as TimeWarp.State can observe the original exception through the task. Successful calls still forward the handler's ValueTask directly.
+Both generated Publish overloads now catch synchronous failures when dispatching a single notification type and return a faulted ValueTask. Callers such as TimeWarp.State can observe the original exception through the task. Successful calls still forward the handler's ValueTask directly. The beta.14 release notes explain where callers should await Publish to catch failures.
 
 ### How to validate
 
@@ -23,6 +25,8 @@ Both generated Publish overloads now catch synchronous failures when dispatching
 - Expect — Both typed and object Publish return a faulted ValueTask in each host. Awaiting it yields the same InvalidOperationException instance the handler threw.
 
 ### Gates
+
+The same gates cover implementation and the documentation fix pass. The fix pass changed no test files.
 
 - `./bin/dev build` passed with zero warnings and zero errors.
 - `tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. CI runs it.
