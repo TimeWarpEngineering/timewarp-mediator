@@ -3,11 +3,10 @@
 #endregion
 
 #region Design
-// MediatR 14.2.0 handlers return Task. The row keeps that contract, so its allocation
+// MediatR 15.0.0 handlers return Task. The row keeps that contract, so its allocation
 // includes the Task. The handler body otherwise matches PingHandler.
 #endregion
 
-#if !BENCHMARK_AOT
 namespace MediatorBenchmarks;
 
 public sealed class MediatRPingHandler : MediatR.IRequestHandler<Ping, Pong>
@@ -17,4 +16,3 @@ public sealed class MediatRPingHandler : MediatR.IRequestHandler<Ping, Pong>
     return Task.FromResult(new Pong { Message = request.Message });
   }
 }
-#endif

@@ -6,11 +6,11 @@
 
 ## Checklist
 
-- [ ] Raise `Iterations` to 5,000,000 and correct the Design region (`metric-benchmark.cs:14-30`).
-- [ ] Add the check from RR-hosts-01: time the loop twice in one process, and fail when the results differ too much.
-- [ ] Return the `ValueTask<object?>` from the `object-send` row, without `.AsTask()`.
-- [ ] Delete `aot-benchmark-runner.cs`, its project settings, every `BENCHMARK_AOT` condition, and the sentence at `agent.md:71`.
-- [ ] Correct the MediatR version, the martinothamar lifetime, and the sample list at `agent.md:77`.
+- [x] Raise `Iterations` to 5,000,000 and correct the Design region (`metric-benchmark.cs:14-30`).
+- [x] Add the check from RR-hosts-01: time the loop twice in one process, and fail when the results differ too much.
+- [x] Return the `ValueTask<object?>` from the `object-send` row, without `.AsTask()`.
+- [x] Delete `aot-benchmark-runner.cs`, its project settings, every `BENCHMARK_AOT` condition, and the sentence at `agent.md:71`.
+- [x] Correct the MediatR version, the martinothamar lifetime, and the sample list at `agent.md:77`.
 
 ## Constraints
 

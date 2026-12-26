@@ -4,10 +4,7 @@
 
 namespace MediatorBenchmarks;
 
-public sealed class Ping : IRequest<Pong>
-#if !BENCHMARK_AOT
-    , MediatR.IRequest<Pong>
-#endif
+public sealed class Ping : IRequest<Pong>, MediatR.IRequest<Pong>
 {
   public string Message { get; set; } = "hi";
 }
