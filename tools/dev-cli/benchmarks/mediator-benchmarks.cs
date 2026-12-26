@@ -31,7 +31,6 @@ internal static partial class DevBenchmarks
     Add(benchmarks, "object-send", "Generated ISender.Send(object) of Ping, nanoseconds per call");
     Add(benchmarks, "interface-send-unit", "Generated ISender.Send of a void request, nanoseconds per call");
     Add(benchmarks, "monomorphic-send-unit", "Generated Mediator.Send of a void request, nanoseconds per call");
-    Add(benchmarks, "call-site-inlining", "Direct Dispatch_* of Ping, nanoseconds per call");
     Add(benchmarks, "scoped-send", "Scoped ISender.Send of ScopedPing, nanoseconds per call");
     Add(benchmarks, "interface-publish", "IPublisher.Publish of an unscoped notification, nanoseconds per call");
     Add(benchmarks, "scoped-publish", "Scoped IPublisher.Publish, nanoseconds per call");

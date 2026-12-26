@@ -57,19 +57,21 @@ The generator emits one `internal sealed` `Mediator` per host in the generated n
 same namespace. Every generated type is `internal`.
 
 `Send<TResponse>(IRequest<TResponse>)` and `Send<TRequest>(TRequest)` where
-`TRequest : IRequest` are type switches. An arm calls the cached handler directly when there are no behaviors.
-Otherwise it calls `Dispatch_*`. Both paths return a `ValueTask` without boxing. `Send(object)` and `Publish(object)` are the boxing paths.
+`TRequest : IRequest` are type switches. Without behaviors, each arm calls the cached
+handler directly. With behaviors, it calls a private `Dispatch_*` method. Neither path
+boxes the response. `Send(object)` and `Publish(object)` are the boxing paths.
 
 A response arm reinterprets `ValueTask<TConcrete>` as `ValueTask<TResponse>` only when those
 types are the same. A covariant send, or a request that implements two `IRequest<>` closures,
 awaits the concrete task and casts the result. A mismatch throws `InvalidCastException`.
 
-Typed `Send` and `Dispatch_*` return the handler `ValueTask` directly:
+Typed `Send` throws `ArgumentNullException` for a null request and `NoHandlerException` for
+a missing handler. Both exceptions are synchronous, even when the pipeline has behaviors.
 
-- A null argument, `NoHandlerException`, and a handler that throws before it returns a
-  `ValueTask` leave `Send` as a thrown exception.
-- A handler that returns a faulted or canceled `ValueTask` stays faulted. `Send` does not
-  throw that fault synchronously.
+Without behaviors, `Send` returns the handler's `ValueTask` directly. With behaviors, it
+returns the first behavior's `ValueTask`. If the handler throws before returning a task,
+the exception escapes the call unless a behavior captures it, as an async behavior can.
+A returned faulted or canceled `ValueTask` reports the failure when awaited.
 
 A request with behaviors resolves one scoped chain and invokes it. The chain builds its
 `MessageHandlerDelegate<TRequest, TResponse>` steps once per scope and resolves each behavior

@@ -10,9 +10,9 @@ Some arguments to `Publish` and `Send` reach no handler, and nobody is told.
 
 ## Checklist
 
-- [ ] Report an argument to `Publish(object)` or `Send(object)` whose static type is a class or struct with no message interface. An argument typed `object`, or cast to it, stays allowed.
-- [ ] Steven agreed (2026-12-25): also report a `Publish` in a generator host when the notification has handlers only in other pipelines.
-- [ ] **Done when:** the rule for a wrong-pipeline `Publish` is written in the analyzer's Design region, and tests cover both reports.
+- [x] Report an argument to `Publish(object)` or `Send(object)` whose static type is a class or struct with no message interface. An argument typed `object`, or cast to it, stays allowed.
+- [x] Steven agreed (2026-12-25): also report a `Publish` in a generator host when the notification has handlers only in other pipelines.
+- [x] **Done when:** the rule for a wrong-pipeline `Publish` is written in the analyzer's Design region, and tests cover both reports.
 
 ## Constraints
 

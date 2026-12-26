@@ -84,7 +84,6 @@ internal static class MetricBenchmark
     "object-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedObjectSend().GetAwaiter().GetResult()),
     "interface-send-unit" => () => dispatchBenchmarks.TimeWarpGeneratedInterfaceSendUnit().GetAwaiter().GetResult(),
     "monomorphic-send-unit" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedMonomorphicSendUnit().GetAwaiter().GetResult()),
-    "call-site-inlining" => () => Keep(dispatchBenchmarks.TimeWarpCallSiteInliningPrototype().GetAwaiter().GetResult()),
     "scoped-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedScopedSend().GetAwaiter().GetResult()),
     "interface-publish" => () => dispatchBenchmarks.TimeWarpGeneratedInterfacePublish().GetAwaiter().GetResult(),
     "scoped-publish" => () => dispatchBenchmarks.TimeWarpGeneratedScopedPublish().GetAwaiter().GetResult(),

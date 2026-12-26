@@ -46,6 +46,13 @@ Private dispatch methods now use the dispatcher's validated service provider and
 - `type-switch-tests.cs` compiled. No `#if !JARIBU_MULTI` guard, so CI runs the xUnit tests.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
+### Review disposition
+
+- Clean after two rounds at effort 1 with the `general` reviewer.
+- Final counts: three suggestions (M1, M2, M3) fixed, none open, none wontfix. No bugs or nits were raised.
+- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

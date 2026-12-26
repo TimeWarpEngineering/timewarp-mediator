@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Two scopes can send the same request concurrently. A skipped step never constructs its service.
 // A chain exists only for a request that closed at least one behavior. A reference-type step
 // resolves on first use and reuses that instance only after a later resolve returns the same
 // object. A value-type step calls GetRequiredService on every call.

@@ -27,6 +27,8 @@ The current install instructions use `--prerelease`. Historical release notes an
 2026-12-26 — Address round 1 findings M1–M4 on migration links, the Nuru version, the compilation-end comment and the host dependency.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:36:54Z
 
+2026-12-26 — Integrated origin/master through 185f1391. Kept the complete task history and clarified the two typed dispatch paths alongside the exception behavior from task 073.
+
 ## Results
 
 Removed the completed State, Architecture and Nuru migrations, corrected the dispatch and analyzer documentation, and consolidated the diagnostic catalog. Added the missing generated request pattern row and an xUnit check against all shared descriptors, including generator-only rules. Moved four shipped rule changes into the release ledger and removed standalone analyzer packaging settings, its readme and the unused Workspaces dependency.
@@ -57,6 +59,15 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `./bin/dev build` passed with zero warnings and errors. No test files changed or were named in the findings. The analyzer edit only moved a comment.
 - Smoke with a comparison of the minimal host install commands and project references. Expect all three packages to match. This passed, as did checking the three migration summaries against the guide.
 - `ganda repo audit --fix` passed all 46 checks with no warnings.
+
+#### Architecture conflict resolution
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke the typed dispatch paths with the following xUnit tests. Expect direct handler calls without behaviors and private dispatch methods for behavior chains. No test reads the Markdown directly. These files have no `#if !JARIBU_MULTI` guard.
+- `host-dispatch-tests.cs` passed 7 cases with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~HostDispatchTests`.
+- `type-switch-tests.cs` passed 7 cases with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~TypeSwitchTests`.
+- `unit-value-task-tests.cs` passed 3 cases with `dotnet vstest tests/timewarp-mediator-generators-tests/bin/Release/net11.0/timewarp-mediator-generators-tests.dll --TestCaseFilter:FullyQualifiedName~UnitValueTaskTests`.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
 ## Review
 
