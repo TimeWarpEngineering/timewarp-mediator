@@ -21,7 +21,7 @@ public sealed class HostDispatchTests
   public void NoBehaviorDispatch_DoesNotCacheOnTheThread()
   {
     HostCompilation host = HostCompiler.Compile("NoBehaviorShape", TokenSource);
-    Problems(host).ShouldBeEmpty();
+    host.Problems().ShouldBeEmpty();
     string generated = string.Join(
         "\n",
         host.Compilation.SyntaxTrees
@@ -41,12 +41,12 @@ public sealed class HostDispatchTests
   [Fact]
   public async Task ScopedHandler_StaysInsideTheScope_AndDisposedScopeThrows()
   {
-    Assembly assembly = Load(HostCompiler.Compile("ScopedLifetime", TokenSource));
-    await using ServiceProvider provider = Provider(assembly);
+    Assembly assembly = HostCompiler.Compile("ScopedLifetime", TokenSource).Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope first = provider.CreateScope();
     using IServiceScope second = provider.CreateScope();
-    ISender firstSender = Sender(first, assembly);
-    ISender secondSender = Sender(second, assembly);
+    ISender firstSender = HostCompilation.Sender(first, assembly);
+    ISender secondSender = HostCompilation.Sender(second, assembly);
     IRequest<string> request = Request(assembly);
 
     string firstToken = await firstSender.Send(request);
@@ -63,14 +63,14 @@ public sealed class HostDispatchTests
   [Fact]
   public async Task TransientHandler_IsResolvedOncePerCache()
   {
-    Assembly assembly = Load(HostCompiler.Compile("TransientHandler", CountingSource));
+    Assembly assembly = HostCompiler.Compile("TransientHandler", CountingSource).Load();
     Type handler = assembly.GetType("App.CountingHandler", true)!;
     ServiceCollection services = new();
-    AddGenerated(assembly, services);
+    HostCompilation.AddGenerated(assembly, services);
     services.AddTransient(handler);
     await using ServiceProvider provider = services.BuildServiceProvider();
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<int> request = (IRequest<int>) Activator.CreateInstance(assembly.GetType("App.CountPing", true)!)!;
 
     int first = await sender.Send(request);
@@ -84,10 +84,10 @@ public sealed class HostDispatchTests
   [Fact]
   public async Task UnresolvableHandler_DoesNotBlockTheOtherRequest()
   {
-    Assembly assembly = Load(HostCompiler.Compile("LazyHandlers", TwoHandlerSource));
-    await using ServiceProvider provider = Provider(assembly);
+    Assembly assembly = HostCompiler.Compile("LazyHandlers", TwoHandlerSource).Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     Type goodHandler = assembly.GetType("App.GoodHandler", true)!;
     Type badHandler = assembly.GetType("App.BadHandler", true)!;
     IRequest<string> good = (IRequest<string>)Activator.CreateInstance(assembly.GetType("App.GoodPing", true)!)!;
@@ -107,10 +107,10 @@ public sealed class HostDispatchTests
   [Fact]
   public void SynchronousHandlerThrow_EscapesSend()
   {
-    Assembly assembly = Load(HostCompiler.Compile("SyncThrow", SyncThrowSource));
-    using ServiceProvider provider = Provider(assembly);
+    Assembly assembly = HostCompiler.Compile("SyncThrow", SyncThrowSource).Load();
+    using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<string> request = (IRequest<string>) Activator.CreateInstance(assembly.GetType("App.Boom", true)!)!;
 
     Should.Throw<InvalidOperationException>(() => sender.Send(request));
@@ -121,7 +121,7 @@ public sealed class HostDispatchTests
   {
     HostCompilation host = HostCompiler.Compile("HostCtor", ConstructorSource);
 
-    Problems(host).ShouldBeEmpty();
+    host.Problems().ShouldBeEmpty();
   }
 
   [Fact]
@@ -129,49 +129,12 @@ public sealed class HostDispatchTests
   {
     HostCompilation host = HostCompiler.Compile("HostRequired", RequiredMemberSource);
 
-    Problems(host).ShouldBeEmpty();
-  }
-
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).ToArray();
-  }
-
-  private static ServiceProvider Provider(Assembly assembly)
-  {
-    ServiceCollection services = new();
-    AddGenerated(assembly, services);
-    return services.BuildServiceProvider();
-  }
-
-  private static void AddGenerated(Assembly assembly, IServiceCollection services)
-  {
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, new object[] { services });
-  }
-
-  private static ISender Sender(IServiceScope scope, Assembly assembly)
-  {
-    Type mediator = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
-    return (ISender) scope.ServiceProvider.GetRequiredService(mediator);
+    host.Problems().ShouldBeEmpty();
   }
 
   private static IRequest<string> Request(Assembly assembly)
   {
     return (IRequest<string>) Activator.CreateInstance(assembly.GetType("App.TokenPing", true)!)!;
-  }
-
-  private static Assembly Load(HostCompilation host)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(host.Compilation.AssemblyName, isCollectible: true);
-    return context.LoadFromStream(stream);
   }
 
   private const string TokenSource = @"

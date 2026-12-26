@@ -131,7 +131,7 @@ public sealed class PublishResumeTests
   public async Task SharedRequestAndNotificationHandler_UsesOneCacheSlot()
   {
     HostCompilation compiled = HostCompiler.Compile("SharedSlot", SharedSource);
-    Problems(compiled).ShouldBeEmpty();
+    compiled.Problems().ShouldBeEmpty();
     string generated = compiled.Compilation.SyntaxTrees
         .Single(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
         .GetText()
@@ -142,8 +142,8 @@ public sealed class PublishResumeTests
     Count(cache, "GetRequiredService<global::App.SharedHandler>").ShouldBe(1);
     cache.ShouldNotContain("SharedHandler2");
 
-    Assembly assembly = Load(compiled, "SharedSlot");
-    IMediator mediator = CreateMediator(assembly);
+    Assembly assembly = compiled.Load();
+    IMediator mediator = HostCompilation.CreateMediator(assembly);
     object? response = await mediator.Send(Activator.CreateInstance(assembly.GetType("App.Ping", true)!)!);
     object note = Activator.CreateInstance(assembly.GetType("App.DerivedNote", true)!)!;
 
@@ -159,9 +159,9 @@ public sealed class PublishResumeTests
   private static (IMediator Mediator, Assembly Assembly) Host(string assemblyName)
   {
     HostCompilation compiled = HostCompiler.Compile(assemblyName, ResumeSource);
-    Problems(compiled).ShouldBeEmpty();
-    Assembly assembly = Load(compiled, assemblyName);
-    return (CreateMediator(assembly), assembly);
+    compiled.Problems().ShouldBeEmpty();
+    Assembly assembly = compiled.Load();
+    return (HostCompilation.CreateMediator(assembly), assembly);
   }
 
   private static ValueTask PublishTyped(IMediator mediator, object notification)
@@ -241,39 +241,6 @@ public sealed class PublishResumeTests
     }
 
     return count;
-  }
-
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics.Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
-  }
-
-  private static readonly List<object> Roots = new();
-
-  private static IMediator CreateMediator(Assembly assembly)
-  {
-    ServiceCollection services = new();
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, new object[] { services });
-    ServiceProvider provider = services.BuildServiceProvider();
-    IServiceScope scope = provider.CreateScope();
-    Roots.Add(provider);
-    Roots.Add(scope);
-    Type mediatorType = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
-    return (IMediator)scope.ServiceProvider.GetRequiredService(mediatorType);
-  }
-
-  private static Assembly Load(HostCompilation host, string assemblyName)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(assemblyName, isCollectible: true);
-    return context.LoadFromStream(stream);
   }
 
   // DerivedNote, BaseNote, and IAudited. Order is derived, then base, then audit.

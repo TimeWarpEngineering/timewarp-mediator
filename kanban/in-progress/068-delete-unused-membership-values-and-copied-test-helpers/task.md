@@ -6,8 +6,8 @@ Several membership values have no reader, and the tests carry copies of the same
 
 ## Checklist
 
-- [ ] Delete the five members listed in RR-analyzer-07, and `MembershipOptions.HostAssemblyName`.
-- [ ] Move the copied test helpers onto `HostCompilation`. Delete the unused `Load`, the test for the removed property, and its parameters in `HostCompiler`.
+- [x] Delete the five members listed in RR-analyzer-07, and `MembershipOptions.HostAssemblyName`.
+- [x] Move the copied test helpers onto `HostCompilation`. Delete the unused `Load`, the test for the removed property, and its parameters in `HostCompiler`.
 
 ## Constraints
 

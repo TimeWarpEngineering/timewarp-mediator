@@ -14,7 +14,7 @@ public sealed class GeneratorDiagnosticsTests
     HostCompilation host = HostCompiler.Compile("InternalHost", HostSource, member);
 
     host.Diagnostics.ShouldNotContain(d => d.Id == "CS0122" || d.Id == "TWM001");
-    Diagnostic error = Errors(host).ShouldHaveSingleItem();
+    Diagnostic error = host.Errors().ShouldHaveSingleItem();
     error.Id.ShouldBe("TWM007");
     error.Location.ShouldBe(Location.None);
     error.GetMessage().ShouldContain("Members.HiddenHandler");
@@ -34,7 +34,7 @@ public sealed class GeneratorDiagnosticsTests
 
     HostCompilation host = HostCompiler.Compile("VisibleHost", HostSource, member);
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Manifest().Request("Members.Hidden").Handler.ShouldBe("Members.HiddenHandler");
   }
 
@@ -46,7 +46,7 @@ public sealed class GeneratorDiagnosticsTests
     HostCompilation host = HostCompiler.Compile("ScopeHost", "namespace App { public sealed class Program { } }", member);
 
     host.Diagnostics.ShouldNotContain(d => d.Id == "CS0122" || d.Id == "TWM001");
-    Diagnostic error = Errors(host).ShouldHaveSingleItem();
+    Diagnostic error = host.Errors().ShouldHaveSingleItem();
     error.Id.ShouldBe("TWM007");
     error.GetMessage().ShouldContain("Members.HiddenPipeline");
     error.GetMessage().ShouldContain("InternalsVisibleTo(\"ScopeHost\")");
@@ -69,7 +69,7 @@ public sealed class GeneratorDiagnosticsTests
         "namespace App { public sealed class Program { } }",
         member);
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Diagnostics.ShouldNotContain(d => d.Id == "CS0122");
     ManifestDocument manifest = host.Manifest();
     ManifestRequest pay = manifest.Request("Members.Pay");
@@ -113,10 +113,10 @@ public sealed class GeneratorDiagnosticsTests
   {
     HostCompilation host = HostCompiler.Compile("BadBehavior", BehaviorSource(NotABehavior));
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     Diagnostic warning = host.Diagnostics.Single(d => d.Id == "TWM010");
     warning.GetMessage().ShouldContain("Pipes.NotABehavior");
-    Span(warning).ShouldBe("MediatorBehavior(typeof(Pipes.NotABehavior))");
+    HostCompilation.Span(warning).ShouldBe("MediatorBehavior(typeof(Pipes.NotABehavior))");
   }
 
   [Fact]
@@ -124,11 +124,11 @@ public sealed class GeneratorDiagnosticsTests
   {
     HostCompilation host = HostCompiler.Compile("UnusedBehavior", BehaviorSource(ConstrainedBehavior));
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     Diagnostic warning = host.Diagnostics.Single(d => d.Id == "TWM011");
     warning.GetMessage().ShouldContain("Pipes.AuditedBehavior<TRequest, TResponse>");
     warning.GetMessage().ShouldContain("unscoped");
-    Span(warning).ShouldBe("MediatorBehavior(typeof(Pipes.AuditedBehavior<,>))");
+    HostCompilation.Span(warning).ShouldBe("MediatorBehavior(typeof(Pipes.AuditedBehavior<,>))");
   }
 
   [Fact]
@@ -136,7 +136,7 @@ public sealed class GeneratorDiagnosticsTests
   {
     HostCompilation host = HostCompiler.Compile("EmptyPipeline", BehaviorSource(EmptyPipelineBehavior));
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     Diagnostic warning = host.Diagnostics.Single(d => d.Id == "TWM011");
     warning.GetMessage().ShouldContain("Pipes.EmptyPipeline");
   }
@@ -153,26 +153,6 @@ public sealed class GeneratorDiagnosticsTests
   {
     return HostCompiler.GetSystemReferences()
         .Append(MetadataReference.CreateFromFile(typeof(IMediator).Assembly.Location));
-  }
-
-  private static Diagnostic[] Errors(HostCompilation host)
-  {
-    return host.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
-  }
-
-  private static string Span(Diagnostic diagnostic)
-  {
-    diagnostic.Location.SourceTree.ShouldNotBeNull();
-    return diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
-  }
-
-  private static Assembly Load(HostCompilation host, string assemblyName)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    return new AssemblyLoadContext(assemblyName, isCollectible: true).LoadFromStream(stream);
   }
 
   private const string HostSource = @"

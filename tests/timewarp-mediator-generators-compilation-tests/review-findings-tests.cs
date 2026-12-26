@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Each test is one finding: empty host-name property, notification scope, strong name,
+// Each test is one finding: notification scope, strong name,
 // array interface constraints, derived-handler dedupe, aliased behaviors, type-parameter
 // and nested pipeline slots, duplicate references, notification drops, assembly order,
 // and a host-declared runtime type.
@@ -15,16 +15,6 @@ namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
 public sealed class ReviewFindingsTests
 {
-  [Fact]
-  public void EmptyAssemblyNameProperty_StillTreatsTheCompilationAsTheHost()
-  {
-    HostCompilation host = HostCompiler.Compile("EmptyPropertyHost", BehaviorHost, "");
-
-    host.Diagnostics.ShouldNotContain(d => d.Id == "TWM001" || d.Id == "TWM010" || d.Id == "TWM011");
-    host.Manifest().Membership.ShouldContain("EmptyPropertyHost");
-    host.Manifest().Request("App.Ping").Behaviors.ShouldBe(new[] { "App.OpenBehavior<App.Ping, string>" });
-  }
-
   [Fact]
   public void NotificationScopeOnTheMessage_AssignsThePublisher()
   {
@@ -227,30 +217,6 @@ using TimeWarp.Mediator;
 namespace " + ns + @"
 {
     public sealed class Orphan : IRequest<int> { }
-}
-";
-
-  private const string BehaviorHost = @"
-using System.Threading;
-using System.Threading.Tasks;
-using TimeWarp.Mediator;
-
-[assembly: MediatorBehavior(typeof(App.OpenBehavior<,>))]
-
-namespace App
-{
-    public sealed class Ping : IRequest<string> { }
-
-    public sealed class PingHandler : IRequestHandler<Ping, string>
-    {
-        public ValueTask<string> Handle(Ping request, CancellationToken cancellationToken) => ValueTask.FromResult(""pong"");
-    }
-
-    public sealed class OpenBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-        where TRequest : notnull
-    {
-        public ValueTask<TResponse> Handle(TRequest request, MessageHandlerDelegate<TRequest, TResponse> next, CancellationToken cancellationToken) => next(request, cancellationToken);
-    }
 }
 ";
 

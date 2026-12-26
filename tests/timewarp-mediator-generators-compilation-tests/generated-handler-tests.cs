@@ -41,9 +41,9 @@ public sealed class GeneratedHandlerTests
         SyntaxHost,
         new EmittedHandler(handler));
 
-    Problems(host).ShouldBeEmpty();
-    MediatorSource(host).ShouldContain("global::App.PingHandler");
-    Assembly assembly = Load(host);
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.PingHandler");
+    Assembly assembly = host.Load();
     string result = await Send(assembly, "App.Ping");
     result.ShouldBe("pong");
   }
@@ -59,9 +59,9 @@ public sealed class GeneratedHandlerTests
         new EmittedHandler(MetadataHandler),
         MetadataReference.CreateFromImage(referenceImage));
 
-    Problems(host).ShouldBeEmpty();
-    MediatorSource(host).ShouldContain("global::App.PingHandler");
-    Assembly assembly = Load(host, runtimeImage);
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.PingHandler");
+    Assembly assembly = host.Load(runtimeImage);
     string result = await Send(assembly, "App.Ping");
     result.ShouldBe("pong");
   }
@@ -78,7 +78,7 @@ public sealed class GeneratedHandlerTests
     Diagnostic twm012 = host.Diagnostics.Where(diagnostic => diagnostic.Id == "TWM012").ShouldHaveSingleItem();
     twm012.GetMessage().ShouldContain("not a constant string");
     twm012.GetMessage().ShouldContain("handlerTypeName");
-    MediatorSource(host).ShouldNotContain("PingHandler");
+    host.MediatorSource().ShouldNotContain("PingHandler");
   }
 
   [Fact]
@@ -89,9 +89,9 @@ public sealed class GeneratedHandlerTests
         NestedSourceHost,
         new SourceOutputHandler(NestedHandler));
 
-    Problems(host).ShouldBeEmpty();
-    MediatorSource(host).ShouldContain("global::App.CounterState.Handler");
-    Assembly assembly = Load(host);
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.CounterState.Handler");
+    Assembly assembly = host.Load();
     string result = await Send(assembly, "App.CounterState+Increment");
     result.ShouldBe("pong");
   }
@@ -101,9 +101,9 @@ public sealed class GeneratedHandlerTests
   {
     HostCompilation host = HostCompiler.Compile("UnrelatedArgument", UnrelatedArgumentHost);
 
-    Problems(host).ShouldBeEmpty();
-    MediatorSource(host).ShouldContain("global::App.PingHandler");
-    Assembly assembly = Load(host);
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.PingHandler");
+    Assembly assembly = host.Load();
     string result = await Send(assembly, "App.Ping");
     result.ShouldBe("pong");
   }
@@ -125,8 +125,8 @@ public sealed class GeneratedHandlerTests
 
     host.Diagnostics.ShouldNotContain(diagnostic =>
         diagnostic.Id == "TWM001" || diagnostic.Id == "TWM002" || diagnostic.Id == "TWM012");
-    Problems(host).ShouldBeEmpty();
-    MediatorSource(host).ShouldContain("global::App.CounterState.Handler");
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.CounterState.Handler");
   }
 
   [Fact]
@@ -142,7 +142,7 @@ public sealed class GeneratedHandlerTests
     host.Diagnostics.ShouldContain(diagnostic =>
         (diagnostic.Id == "CS0234" || diagnostic.Id == "CS0246")
         && diagnostic.GetMessage().Contains("MissingHandler"));
-    MediatorSource(host).ShouldContain("global::App.MissingHandler");
+    host.MediatorSource().ShouldContain("global::App.MissingHandler");
   }
 
   [Fact]
@@ -157,69 +157,13 @@ public sealed class GeneratedHandlerTests
     host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM001" || diagnostic.Id == "CS0246");
   }
 
-  private static string MediatorSource(HostCompilation host)
-  {
-    return string.Join(
-        "\n",
-        host.Compilation.SyntaxTrees
-            .Where(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
-            .Select(tree => tree.GetText().ToString()));
-  }
-
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics
-        .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-        .ToArray();
-  }
-
   private static async Task<string> Send(Assembly assembly, string requestTypeName)
   {
-    await using ServiceProvider provider = Provider(assembly);
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<string> request = (IRequest<string>)Activator.CreateInstance(assembly.GetType(requestTypeName, true)!)!;
     return await sender.Send(request);
-  }
-
-  private static ServiceProvider Provider(Assembly assembly)
-  {
-    ServiceCollection services = new();
-    AddGenerated(assembly, services);
-    return services.BuildServiceProvider();
-  }
-
-  private static void AddGenerated(Assembly assembly, IServiceCollection services)
-  {
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, new object[] { services });
-  }
-
-  private static ISender Sender(IServiceScope scope, Assembly assembly)
-  {
-    Type mediator = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
-    return (ISender)scope.ServiceProvider.GetRequiredService(mediator);
-  }
-
-  private static Assembly Load(HostCompilation host, byte[]? companion = null)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(host.Compilation.AssemblyName, isCollectible: true);
-    Assembly? companionAssembly = null;
-    if (companion is not null)
-    {
-      companionAssembly = context.LoadFromStream(new MemoryStream(companion));
-      context.Resolving += (_, name) =>
-          companionAssembly.GetName().Name == name.Name ? companionAssembly : null;
-    }
-
-    return context.LoadFromStream(stream);
   }
 
   private sealed class EmittedHandler : IIncrementalGenerator
