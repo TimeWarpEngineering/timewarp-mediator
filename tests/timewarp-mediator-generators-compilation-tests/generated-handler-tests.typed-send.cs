@@ -58,7 +58,7 @@ public sealed partial class GeneratedHandlerTests
     SyntaxTree original = host.Compilation.SyntaxTrees.Single(tree => tree.FilePath.Length == 0);
     SyntaxTree updated = CSharpSyntaxTree.ParseText(SendPing + "\n" + Pattern, HostCompiler.ParseOptions);
     AnalyzerOptions options = new(ImmutableArray<AdditionalText>.Empty,
-        HostCompiler.CreateOptionsProvider(HostCompiler.DefaultNamespace, name));
+        HostCompiler.CreateOptionsProvider(HostCompiler.DefaultNamespace));
     ImmutableArray<Diagnostic> diagnostics = await host.Compilation.ReplaceSyntaxTree(original, updated)
         .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new TimeWarp.Mediator.Analyzers.RequestHandlerAnalyzer()), options)
         .GetAnalyzerDiagnosticsAsync();

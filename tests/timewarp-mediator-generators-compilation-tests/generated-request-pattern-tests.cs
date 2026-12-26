@@ -23,12 +23,12 @@ public sealed partial class GeneratedRequestPatternTests
         Join(ContractsSource, BehaviorSource, PatternHost),
         new SiblingGenerator(RoleActionSets));
 
-    Problems(host).ShouldBeEmpty();
-    string mediator = MediatorSource(host);
+    host.Errors().ShouldBeEmpty();
+    string mediator = host.MediatorSource();
     mediator.ShouldContain("case global::App.RoleState.CreateRoleActionSet.Action");
     mediator.ShouldContain("case global::App.RoleState.UpdateRoleActionSet.Action");
     mediator.ShouldContain("global::App.Tag<global::App.RoleState.CreateRoleActionSet.Action, global::App.CreateRole.Response>");
-    Assembly assembly = Load(host);
+    Assembly assembly = host.Load();
     (await Send(assembly, "App.RoleState+CreateRoleActionSet+Action")).ShouldBe("created");
     (await Send(assembly, "App.RoleState+UpdateRoleActionSet+Action")).ShouldBe("updated");
     Log(assembly).ShouldBe(new[] { "Action:App.CreateRole+Response", "Action:App.UpdateRole+Response" });
@@ -42,14 +42,14 @@ public sealed partial class GeneratedRequestPatternTests
         Join(ContractsSource, ScopedHost),
         new SiblingGenerator(CounterActionSets));
 
-    Problems(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Compilation.SyntaxTrees
         .Where(tree => tree.FilePath.Contains("Sender_ClientPipeline.g.cs", StringComparison.Ordinal))
         .ShouldHaveSingleItem()
         .GetText()
         .ToString()
         .ShouldContain("case global::App.CounterState.CreateRoleActionSet.Action");
-    Assembly assembly = Load(host);
+    Assembly assembly = host.Load();
     Type scope = assembly.GetType("App.ClientPipeline", true)!;
     ServiceCollection services = new();
     assembly
@@ -79,8 +79,8 @@ public sealed partial class GeneratedRequestPatternTests
         new SiblingGenerator(RoleActionSets),
         MetadataReference.CreateFromImage(referenceImage));
 
-    Problems(host).ShouldBeEmpty();
-    Assembly assembly = Load(host, runtimeImage);
+    host.Errors().ShouldBeEmpty();
+    Assembly assembly = host.Load(runtimeImage);
     (await Send(assembly, "App.RoleState+CreateRoleActionSet+Action")).ShouldBe("created");
     (await Send(assembly, "App.RoleState+UpdateRoleActionSet+Action")).ShouldBe("updated");
   }
@@ -93,8 +93,8 @@ public sealed partial class GeneratedRequestPatternTests
         Join(ContractsSource, DerivedSourceHost),
         new SiblingGenerator(RoleActionSets));
 
-    Problems(host).ShouldBeEmpty();
-    Assembly assembly = Load(host);
+    host.Errors().ShouldBeEmpty();
+    Assembly assembly = host.Load();
     (await Send(assembly, "App.RoleState+CreateRoleActionSet+Action")).ShouldBe("created");
   }
 
@@ -113,7 +113,7 @@ public sealed partial class GeneratedRequestPatternTests
           "'App.RoleState' declares generated handler 'App.RoleState.UpdateRoleActionSet.Handler' for request 'App.RoleState.UpdateRoleActionSet.Action', which does not exist after generation",
         },
         ignoreOrder: true);
-    twm013.ShouldAllBe(diagnostic => Span(diagnostic) == "GeneratedRequestPattern");
+    twm013.ShouldAllBe(diagnostic => HostCompilation.Span(diagnostic) == "GeneratedRequestPattern");
     host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM001" || diagnostic.Id == "TWM002");
   }
 
@@ -165,7 +165,7 @@ public sealed partial class GeneratedRequestPatternTests
     Diagnostic twm013 = host.Diagnostics.Where(diagnostic => diagnostic.Id == "TWM013").ShouldHaveSingleItem();
     twm013.GetMessage().ShouldBe(
         "Request pattern 'TimeWarp.Mediator.GeneratedRequestPatternAttribute' on 'App.RoleState' cannot be expanded: " + detail);
-    MediatorSource(host).ShouldNotContain("RoleState");
+    host.MediatorSource().ShouldNotContain("RoleState");
   }
 
   [Fact]
@@ -176,7 +176,7 @@ public sealed partial class GeneratedRequestPatternTests
     Diagnostic twm013 = host.Diagnostics.Where(diagnostic => diagnostic.Id == "TWM013").ShouldHaveSingleItem();
     twm013.GetMessage().ShouldBe(
         "Request pattern 'App.BareAttribute' on 'App.RoleState' has no constant requestTypeName. Add a constructor parameter named requestTypeName, or a const string field named RequestTypeName on the attribute.");
-    Span(twm013).ShouldBe("Bare");
+    HostCompilation.Span(twm013).ShouldBe("Bare");
   }
 
   [Fact]
@@ -239,27 +239,6 @@ public sealed partial class GeneratedRequestPatternTests
         .ToArray();
   }
 
-  private static string Span(Diagnostic diagnostic)
-  {
-    return diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
-  }
-
-  private static string MediatorSource(HostCompilation host)
-  {
-    return string.Join(
-        "\n",
-        host.Compilation.SyntaxTrees
-            .Where(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
-            .Select(tree => tree.GetText().ToString()));
-  }
-
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics
-        .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-        .ToArray();
-  }
-
   private static string[] Log(Assembly assembly)
   {
     object entries = assembly.GetType("App.Log", true)!.GetField("Entries")!.GetValue(null)!;
@@ -268,38 +247,12 @@ public sealed partial class GeneratedRequestPatternTests
 
   private static async Task<string?> Send(Assembly assembly, string requestTypeName)
   {
-    ServiceCollection services = new();
-    assembly
-        .GetType(HostCompiler.DefaultNamespace + ".TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod)
-        .Invoke(null, new object[] { services });
-    await using ServiceProvider provider = services.BuildServiceProvider();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = (ISender)scope.ServiceProvider.GetRequiredService(
-        assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     object request = Activator.CreateInstance(assembly.GetType(requestTypeName, true)!)!;
     object? response = await sender.Send(request);
     return response?.ToString();
-  }
-
-  // Companions are the runtime images of referenced libraries, loaded beside the host.
-  private static Assembly Load(HostCompilation host, params byte[][] companions)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(host.Compilation.AssemblyName, isCollectible: true);
-    List<Assembly> loaded = new();
-    foreach (byte[] companion in companions)
-    {
-      loaded.Add(context.LoadFromStream(new MemoryStream(companion)));
-    }
-
-    context.Resolving += (_, name) =>
-        loaded.FirstOrDefault(companion => companion.GetName().Name == name.Name);
-    return context.LoadFromStream(stream);
   }
 
   // Stands in for a consumer generator such as an action-set emitter. Its output is not visible

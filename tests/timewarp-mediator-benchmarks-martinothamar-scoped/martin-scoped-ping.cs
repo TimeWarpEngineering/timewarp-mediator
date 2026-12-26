@@ -4,7 +4,7 @@
 
 #region Design
 // martinothamar emits one ServiceLifetime per compilation, so this assembly is Scoped
-// and the comparison project stays Transient for MartinothamarGenerated.
+// and the comparison project stays Singleton for MartinothamarGenerated.
 // The handler body matches ScopedPingHandler: read ScopeToken, return a pong of the message.
 #endregion
 

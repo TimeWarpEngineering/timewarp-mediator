@@ -15,7 +15,7 @@ namespace TimeWarp.Mediator.Analyzers;
 
 using System.Collections.Concurrent;
 
-internal sealed class DispatchCoverage
+internal sealed class DispatchCoverage(IAssemblySymbol compilationAssembly)
 {
   private readonly ConcurrentDictionary<INamedTypeSymbol, byte> Generated = new(SymbolEqualityComparer.Default);
   private readonly ConcurrentQueue<(INamedTypeSymbol Request, Location Location, bool Member)> Sends = new();
@@ -35,7 +35,7 @@ internal sealed class DispatchCoverage
   internal void RecordSend(MessageGraph graph, INamedTypeSymbol request, Location location)
   {
     bool member = graph.Membership.Includes(request);
-    if (!member || SymbolEqualityComparer.Default.Equals(request.ContainingAssembly, graph.Membership.CompilationAssembly))
+    if (!member || SymbolEqualityComparer.Default.Equals(request.ContainingAssembly, compilationAssembly))
     {
       Sends.Enqueue((request, location, member));
     }

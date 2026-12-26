@@ -26,14 +26,14 @@ public sealed partial class GeneratedRequestPatternTests
         libraries.Contracts,
         libraries.ContractState);
 
-    Problems(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM013");
-    string mediator = MediatorSource(host);
+    string mediator = host.MediatorSource();
     mediator.ShouldContain("case global::App.ThingState.CreateThingActionSet.Action");
     mediator.ShouldContain("case global::App.ThingState.UpdateThingActionSet.Action");
     mediator.ShouldContain(
         "global::App.Tag<global::App.ThingState.CreateThingActionSet.Action, global::OneOf.OneOf<global::Ns.CreateThing.Response, global::Ns.SharedProblemDetails>>");
-    Assembly assembly = Load(host, libraries.OneOfImage, libraries.ContractsImage);
+    Assembly assembly = host.Load(libraries.OneOfImage, libraries.ContractsImage);
     (await Send(assembly, "App.ThingState+CreateThingActionSet+Action")).ShouldBe("0:Response { Name = widget }");
     (await Send(assembly, "App.ThingState+UpdateThingActionSet+Action")).ShouldBe("1:conflict");
     Log(assembly).ShouldBe(new[]
@@ -56,10 +56,10 @@ public sealed partial class GeneratedRequestPatternTests
         libraries.ContractState,
         HostCompiler.CompileLibrary("Shadow", ShadowLibrary));
 
-    Problems(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM013");
-    MediatorSource(host).ShouldContain("case global::App.ThingState.CreateThingActionSet.Action");
-    Assembly assembly = Load(host, libraries.OneOfImage, libraries.ContractsImage);
+    host.MediatorSource().ShouldContain("case global::App.ThingState.CreateThingActionSet.Action");
+    Assembly assembly = host.Load(libraries.OneOfImage, libraries.ContractsImage);
     (await Send(assembly, "App.ThingState+CreateThingActionSet+Action")).ShouldBe("0:Response { Name = widget }");
   }
 
@@ -74,12 +74,12 @@ public sealed partial class GeneratedRequestPatternTests
         libraries.Contracts,
         libraries.StateRuntime);
 
-    Problems(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM013");
-    string mediator = MediatorSource(host);
+    string mediator = host.MediatorSource();
     mediator.ShouldContain("global::TimeWarp.State.StateTransactionBehavior<global::App.CounterState.CreateThingActionSet.Action,");
     mediator.ShouldNotContain("global::App.MediatorActionOnly<global::App.CounterState.CreateThingActionSet.Action,");
-    Assembly assembly = Load(host, libraries.ContractsImage, libraries.StateRuntimeImage);
+    Assembly assembly = host.Load(libraries.ContractsImage, libraries.StateRuntimeImage);
 
     await Send(assembly, "App.CounterState+CreateThingActionSet+Action");
 
@@ -106,7 +106,7 @@ public sealed partial class GeneratedRequestPatternTests
     Diagnostic twm013 = host.Diagnostics.Where(diagnostic => diagnostic.Id == "TWM013").ShouldHaveSingleItem();
     twm013.GetMessage().ShouldBe(
         "Request pattern 'State.ContractStateAttribute' on 'App.ThingState' cannot be expanded: request interface 'TimeWarp.Mediator.IRequest<OneOf.OneOf<Ns.NoResponse.Response, Ns.SharedProblemDetails>>' does not resolve to an interface");
-    Span(twm013).ShouldBe("ContractState");
+    HostCompilation.Span(twm013).ShouldBe("ContractState");
   }
 
   [Fact]

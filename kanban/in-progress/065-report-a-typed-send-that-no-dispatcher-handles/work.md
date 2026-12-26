@@ -10,6 +10,7 @@ Report a typed Send that no dispatcher handles
 - **Check first:** the second challenge ran on the same model as the first for RR-contracts-01.
 
 ## Session
+- 2026-12-26 Resolve the host compiler conflict with origin/master at 51570deb and retain task 065 validation history.
 
 2026-12-26 Implement task 065 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:13:23Z
@@ -59,6 +60,16 @@ TWM014 reports concrete typed sends that the generated dispatchers miss when a r
 - `scoped-pipeline-tests.cs` passed all 9 ScopedPipelineTests cases.
 - `./bin/dev verify-samples` passed, including NativeAOT, generated requests and named pipelines.
 - `ganda repo audit --fix` passed all 46 checks with no warnings.
+
+#### Integration with origin/master at 51570deb
+
+- Smoke the stale dispatcher case with the shared namespace-only options provider. Expect TWM014 to clear when the pattern appears. Dispatch coverage now gets the host assembly directly from Roslyn because task 068 removed it from Membership.
+- `./bin/dev build` passed with zero warnings and errors after fixing CS1061 on the removed property.
+- The xUnit files lack the `#if !JARIBU_MULTI` guard. CI runs them as projects. Local checks ran sequentially.
+- `host-compiler.cs` was exercised by the compilation suite via `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll`. All 117 tests passed.
+- `generated-handler-tests.typed-send.cs` passed in that suite with the updated provider call.
+- `send-scope-analyzer-tests.cs` passed in `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll`. All 54 tests passed.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one advisory for the live task 069.
 
 ### Review
 

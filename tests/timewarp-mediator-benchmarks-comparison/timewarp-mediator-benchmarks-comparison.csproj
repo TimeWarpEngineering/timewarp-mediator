@@ -12,19 +12,6 @@
 
   <Import Project="..\..\source\timewarp-mediator-generators\build-transitive\timewarp-mediator-generators.props" />
 
-  <!-- PublishAot lane. BenchmarkDotNet's host is not part of that compilation.
-       Publish with -p:BenchmarkAot=true to print the TimeWarp* table. That table is not a dev benchmark verdict. -->
-  <PropertyGroup Condition="'$(BenchmarkAot)' == 'true'">
-    <PublishAot>true</PublishAot>
-    <IsAotCompatible>true</IsAotCompatible>
-    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
-    <EnableAotAnalyzer>true</EnableAotAnalyzer>
-    <DefineConstants>$(DefineConstants);BENCHMARK_AOT</DefineConstants>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL3050</WarningsAsErrors>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\source\timewarp-mediator\timewarp-mediator.csproj" />
     <ProjectReference Include="..\..\source\timewarp-mediator-generators\timewarp-mediator-generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
@@ -36,9 +23,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BenchmarkDotNet" Condition="'$(BenchmarkAot)' != 'true'" />
-    <PackageReference Include="MediatR" Condition="'$(BenchmarkAot)' != 'true'" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Condition="'$(BenchmarkAot)' != 'true'" />
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Mediator.SourceGenerator">
       <PrivateAssets>all</PrivateAssets>

@@ -1,4 +1,3 @@
-#if !BENCHMARK_AOT
 #region Purpose
 // One in-process sample of a TimeWarp comparison row, for `dev benchmark run`.
 #endregion
@@ -7,27 +6,25 @@
 // The shared runner builds this project and starts it once per sample with
 // `--metric <name>`. Setup of the comparison host (TimeWarp, martinothamar, MediatR)
 // stays outside the timed loop. The line `ns=` is nanoseconds per call. Lower is better.
-// The runner owns the base-versus-head verdict, so this process does not compare
-// anything and does not read a stored number.
-// A name that is not a TimeWarp row exits 1. The manual BenchmarkDotNet comparison
-// is the entry point with no `--metric` argument. Names match DevBenchmarks.
-// Warmup is two stretches of wall time with a short sleep between them. A fixed
-// call count ends inside the tiered-compilation call-counting delay, and the timed
-// loop then measures tier-0 code. The first stretch queues the tier-1 compile
-// (PGO stays on), the sleep lets that compile install, and the second stretch runs
-// the installed code. The project does not set TieredCompilation to false: that
-// would also change the manual BenchmarkDotNet run. PromoteWarmup runs past the 100 ms
-// call-counting delay so the tier-0 JIT of the hot path settles. TierInstallPause is when
-// background tier-1 compilation installs. SteadyWarmup runs the installed tier-1 code
-// before the timed loop. Keep stores into a generic static field so the call is not
-// optimized away and a struct is not boxed; NoInlining keeps that store visible.
+// The runner owns the base-versus-head verdict. Compare only runs of the same harness.
+// An unknown row exits 1. Without --metric the host runs BenchmarkDotNet.
+// Warmup exercises dispatch while tiered compilation promotes hot methods. The pause
+// gives background compilation time to install new code before the second warmup.
+// The counted loop in Measure can still start unoptimized. Five million calls spread
+// that startup cost over the batch. To ride out a cold start or interruption,
+// average the first consecutive pair whose slower batch takes at most 20% longer.
+// Reuse each new batch as the next comparison point. Fail after eight batches
+// if no pair agrees, so persistent noise cannot keep the runner waiting.
+// Keep stores results without boxing structs. NoInlining keeps the store visible.
 #endregion
 
 namespace MediatorBenchmarks;
 
 internal static class MetricBenchmark
 {
-  private const int Iterations = 100_000;
+  private const int Iterations = 5_000_000;
+  private const int MaxBatches = 8;
+  private const double MaxBatchRatio = 1.20;
 
   private static readonly TimeSpan PromoteWarmup = TimeSpan.FromMilliseconds(750);
 
@@ -50,6 +47,26 @@ internal static class MetricBenchmark
     Thread.Sleep(TierInstallPause);
     Warmup(invoke, SteadyWarmup);
 
+    double current = Measure(invoke);
+    double previous = current;
+    for (int batch = 2; batch <= MaxBatches; batch++)
+    {
+      previous = current;
+      current = Measure(invoke);
+      if (Math.Max(previous, current) <= MaxBatchRatio * Math.Min(previous, current))
+      {
+        double nanoseconds = (previous + current) / 2;
+        Console.WriteLine("ns=" + nanoseconds.ToString("G17", CultureInfo.InvariantCulture));
+        return 0;
+      }
+    }
+
+    Console.Error.WriteLine($"Unstable comparison row '{name}' after {MaxBatches} batches: last pair {previous:F3} and {current:F3} ns per call exceed the allowed ratio of {MaxBatchRatio:F2}.");
+    return 1;
+  }
+
+  private static double Measure(Action invoke)
+  {
     long started = Stopwatch.GetTimestamp();
     for (int index = 0; index < Iterations; index++)
     {
@@ -57,9 +74,7 @@ internal static class MetricBenchmark
     }
 
     long elapsed = Stopwatch.GetTimestamp() - started;
-    double nanoseconds = elapsed * (1_000_000_000d / Stopwatch.Frequency) / Iterations;
-    Console.WriteLine("ns=" + nanoseconds.ToString("G17", CultureInfo.InvariantCulture));
-    return 0;
+    return elapsed * (1_000_000_000d / Stopwatch.Frequency) / Iterations;
   }
 
   private static Action? Resolve(DispatchBenchmarks dispatchBenchmarks, string name) => name switch
@@ -99,4 +114,3 @@ internal static class MetricBenchmark
     public static T? Value;
   }
 }
-#endif

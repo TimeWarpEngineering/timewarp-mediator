@@ -93,11 +93,15 @@ requests all have behaviors also has no `HandlerCache` and resolves notification
 every publish.
 
 `Publish<TNotification>` stays typed and runs every assignable handler sequentially, most
-derived notification type first, then each type's handlers in display-name order. One bound
-notification returns that handler `ValueTask`. Several bound notifications observe a completed
-handler inline. A fault, a cancellation, or a throw before a task is returned stays on the
-caller's `ValueTask`, and later handlers do not run. An incomplete handler is awaited, and the
-later handlers then run once, in the same order. A handler of a base notification or of
+derived notification type first, then each type's handlers in display-name order.
+
+In every host, if resolving or invoking a handler throws synchronously, both `Publish`
+overloads return a faulted `ValueTask` carrying the original exception. With one bound
+notification, `Publish` forwards the handler's `ValueTask` directly when the call succeeds.
+With several bound notifications, `Publish` observes completed handlers inline and awaits
+an incomplete handler before continuing. A fault or cancellation stops dispatch and appears
+on the caller's `ValueTask`. After a successful await, the remaining handlers run once in
+the same order. A handler of a base notification or of
 `INotification` runs for a derived notification. There is no pluggable notification publisher.
 
 `Send(object)` orders request cases most-derived first. A runtime type with no handler of its
@@ -298,6 +302,12 @@ builds that project at the base commit and at the working tree, takes interleave
 prints one JSON object on stdout (`schema` `dev-benchmark/v1`: `ratio`, `noiseBand`, and
 `verdict` of `win`, `noise`, or `regression`). The sample is nanoseconds per call. Lower is
 better. Nothing reads or writes a stored baseline.
+
+Choose a base that includes the switch to five million calls per batch (task 062).
+Each side builds its own harness, so results from earlier commits are incompatible.
+The host averages the first two consecutive batches where the slower one takes at
+most 20% longer than the faster one. If no such pair appears within eight batches,
+the sample fails and the entire run stops without a verdict.
 
 `dotnet run` on that project with no `--metric` argument is the manual BenchmarkDotNet
 comparison against MediatR and martinothamar. That ranking is not a named benchmark.

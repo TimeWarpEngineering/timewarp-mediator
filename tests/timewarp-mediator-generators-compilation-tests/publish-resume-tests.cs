@@ -4,7 +4,7 @@
 
 #region Design
 // Existing order tests complete every handler synchronously, so they never enter PublishTypedRest
-// or the fast-path catch. These hosts have three notification types. The slot count is read from
+// or the fast-path catch. The resume host has three notification types. The slot count is read from
 // HandlerCache because a scoped registration returns one instance either way.
 #endregion
 
@@ -14,6 +14,45 @@ namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
 public sealed class PublishResumeTests
 {
+  [Fact]
+  public async Task SynchronousThrow_FaultsBothPublishOverloads_InEveryHostShape()
+  {
+    await CheckHost("SingleHandler", "");
+    await CheckHost("MultipleHandlers", """
+        public sealed class SecondHandler : INotificationHandler<DerivedNote>
+        {
+            public ValueTask Handle(DerivedNote notification, CancellationToken cancellationToken) => default;
+        }
+        """);
+    await CheckHost("MultipleNotifications", """
+        public sealed class Other : INotification { }
+        public sealed class OtherHandler : INotificationHandler<Other>
+        {
+            public ValueTask Handle(Other notification, CancellationToken cancellationToken) => default;
+        }
+        """);
+
+    static async Task CheckHost(string name, string extra)
+    {
+      HostCompilation compiled = HostCompiler.Compile(name, ThrowSource + Environment.NewLine + extra);
+      compiled.Problems().ShouldBeEmpty();
+      Assembly assembly = compiled.Load();
+      IMediator mediator = HostCompilation.CreateMediator(assembly);
+      object note = Note(assembly);
+      Exception expected = Fault(assembly, "Thrown");
+
+      await CheckFault(PublishTyped(mediator, note), expected);
+      await CheckFault(PublishObject(mediator, note), expected);
+    }
+
+    static async Task CheckFault(ValueTask pending, Exception expected)
+    {
+      pending.IsFaulted.ShouldBeTrue();
+      Exception surfaced = await Should.ThrowAsync<InvalidOperationException>(async () => await pending);
+      surfaced.ShouldBeSameAs(expected);
+    }
+  }
+
   [Fact]
   public async Task IncompleteDerivedHandler_RunsLaterHandlersOnceInOrder()
   {
@@ -131,7 +170,7 @@ public sealed class PublishResumeTests
   public async Task SharedRequestAndNotificationHandler_UsesOneCacheSlot()
   {
     HostCompilation compiled = HostCompiler.Compile("SharedSlot", SharedSource);
-    Problems(compiled).ShouldBeEmpty();
+    compiled.Problems().ShouldBeEmpty();
     string generated = compiled.Compilation.SyntaxTrees
         .Single(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
         .GetText()
@@ -142,8 +181,8 @@ public sealed class PublishResumeTests
     Count(cache, "GetRequiredService<global::App.SharedHandler>").ShouldBe(1);
     cache.ShouldNotContain("SharedHandler2");
 
-    Assembly assembly = Load(compiled, "SharedSlot");
-    IMediator mediator = CreateMediator(assembly);
+    Assembly assembly = compiled.Load();
+    IMediator mediator = HostCompilation.CreateMediator(assembly);
     object? response = await mediator.Send(Activator.CreateInstance(assembly.GetType("App.Ping", true)!)!);
     object note = Activator.CreateInstance(assembly.GetType("App.DerivedNote", true)!)!;
 
@@ -159,9 +198,9 @@ public sealed class PublishResumeTests
   private static (IMediator Mediator, Assembly Assembly) Host(string assemblyName)
   {
     HostCompilation compiled = HostCompiler.Compile(assemblyName, ResumeSource);
-    Problems(compiled).ShouldBeEmpty();
-    Assembly assembly = Load(compiled, assemblyName);
-    return (CreateMediator(assembly), assembly);
+    compiled.Problems().ShouldBeEmpty();
+    Assembly assembly = compiled.Load();
+    return (HostCompilation.CreateMediator(assembly), assembly);
   }
 
   private static ValueTask PublishTyped(IMediator mediator, object notification)
@@ -243,38 +282,26 @@ public sealed class PublishResumeTests
     return count;
   }
 
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics.Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
-  }
+  private const string ThrowSource = """
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TimeWarp.Mediator;
 
-  private static readonly List<object> Roots = new();
+namespace Notes;
 
-  private static IMediator CreateMediator(Assembly assembly)
-  {
-    ServiceCollection services = new();
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, new object[] { services });
-    ServiceProvider provider = services.BuildServiceProvider();
-    IServiceScope scope = provider.CreateScope();
-    Roots.Add(provider);
-    Roots.Add(scope);
-    Type mediatorType = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
-    return (IMediator)scope.ServiceProvider.GetRequiredService(mediatorType);
-  }
+public static class Gate
+{
+    public static readonly InvalidOperationException Thrown = new InvalidOperationException("sync");
+}
 
-  private static Assembly Load(HostCompilation host, string assemblyName)
-  {
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(assemblyName, isCollectible: true);
-    return context.LoadFromStream(stream);
-  }
+public sealed class DerivedNote : INotification { }
+
+public sealed class FirstHandler : INotificationHandler<DerivedNote>
+{
+    public ValueTask Handle(DerivedNote notification, CancellationToken cancellationToken) => throw Gate.Thrown;
+}
+""";
 
   // DerivedNote, BaseNote, and IAudited. Order is derived, then base, then audit.
   private const string ResumeSource = """

@@ -19,8 +19,6 @@ internal enum DeclaredHandlerNameProblem
 {
   Unreadable,
   NotATypeName,
-  Missing,
-  NotAHandler,
 }
 
 internal readonly struct HandlerNameFailure

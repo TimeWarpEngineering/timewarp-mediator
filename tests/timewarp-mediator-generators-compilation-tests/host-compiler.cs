@@ -5,9 +5,6 @@
 #region Design
 // A host runs the generator and the analyzer. TimeWarpMediatorGenerator=true makes the analyzer
 // leave TWM001–TWM003 to the generator. Diagnostics here are both.
-// The generator keys host membership on the compilation assembly name. The
-// TimeWarpMediatorAssemblyName property is still supplied so an empty value can be tested,
-// and it is not what decides membership.
 #endregion
 
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;
@@ -49,19 +46,6 @@ internal static class HostCompiler
         additionalGenerator: additionalGenerator);
   }
 
-  internal static HostCompilation Compile(
-      string assemblyName,
-      string source,
-      string hostAssemblyNameProperty,
-      params MetadataReference[] hostReferences)
-  {
-    return CompileWithReferences(
-        assemblyName,
-        source,
-        GetBaseReferences().Concat(hostReferences),
-        hostAssemblyNameProperty: hostAssemblyNameProperty);
-  }
-
   internal static HostCompilation CompileSigned(
       string assemblyName,
       string source,
@@ -82,7 +66,6 @@ internal static class HostCompiler
       string source,
       IEnumerable<MetadataReference> references,
       string generatedNamespace = DefaultNamespace,
-      string? hostAssemblyNameProperty = null,
       CSharpCompilationOptions? compilationOptions = null,
       IIncrementalGenerator? additionalGenerator = null)
   {
@@ -91,11 +74,9 @@ internal static class HostCompiler
         syntaxTrees: new[] { CSharpSyntaxTree.ParseText(source, ParseOptions) },
         references: references,
         options: compilationOptions ?? CompilationOptions);
-    string propertyName = hostAssemblyNameProperty ?? assemblyName;
 
     GeneratorDriver driver = CreateDriver(
         generatedNamespace: generatedNamespace,
-        assemblyName: propertyName,
         additionalGenerator: additionalGenerator);
 
     driver.RunGeneratorsAndUpdateCompilation(
@@ -106,7 +87,7 @@ internal static class HostCompiler
     ImmutableArray<Diagnostic> analyzerDiagnostics = output
         .WithAnalyzers(
             ImmutableArray.Create<DiagnosticAnalyzer>(new TimeWarp.Mediator.Analyzers.RequestHandlerAnalyzer()),
-            new AnalyzerOptions(ImmutableArray<AdditionalText>.Empty, CreateOptionsProvider(generatedNamespace, propertyName)))
+            new AnalyzerOptions(ImmutableArray<AdditionalText>.Empty, CreateOptionsProvider(generatedNamespace)))
         .GetAnalyzerDiagnosticsAsync()
         .GetAwaiter()
         .GetResult();
@@ -119,7 +100,6 @@ internal static class HostCompiler
   internal static GeneratorDriver CreateDriver(
       bool trackSteps = false,
       string generatedNamespace = DefaultNamespace,
-      string assemblyName = "IncrementalHost",
       IIncrementalGenerator? additionalGenerator = null)
   {
     ISourceGenerator[] generators = additionalGenerator is null
@@ -129,18 +109,17 @@ internal static class HostCompiler
         generators: generators,
         additionalTexts: null,
         parseOptions: ParseOptions,
-        optionsProvider: CreateOptionsProvider(generatedNamespace, assemblyName),
+        optionsProvider: CreateOptionsProvider(generatedNamespace),
         driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: trackSteps));
   }
 
-  internal static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace, string assemblyName)
+  internal static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace)
   {
     return new BuildPropertyOptionsProvider(new Dictionary<string, string>
     {
       ["build_property.TimeWarpMediatorAssembly"] = "true",
       ["build_property.TimeWarpMediatorGenerator"] = "true",
       ["build_property.TimeWarpMediatorNamespace"] = generatedNamespace,
-      ["build_property.TimeWarpMediatorAssemblyName"] = assemblyName,
     });
   }
 
@@ -245,6 +224,82 @@ internal sealed class HostCompilation
     EmitResult result = Compilation.Emit(stream);
     result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
     return MetadataReference.CreateFromImage(stream.ToArray());
+  }
+
+  internal Diagnostic[] Problems() =>
+      Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).ToArray();
+
+  internal Diagnostic[] Errors() =>
+      Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+
+  internal string MediatorSource()
+  {
+    return string.Join(
+        "\n",
+        Compilation.SyntaxTrees
+            .Where(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
+            .Select(tree => tree.GetText().ToString()));
+  }
+
+  internal static string Span(Diagnostic diagnostic)
+  {
+    diagnostic.Location.SourceTree.ShouldNotBeNull();
+    return diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
+  }
+
+  // Load runtime images beside the host so it resolves its referenced member libraries.
+  internal Assembly Load(params byte[][] companions)
+  {
+    using MemoryStream stream = new();
+    EmitResult result = Compilation.Emit(stream);
+    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
+    stream.Position = 0;
+    AssemblyLoadContext context = new(Compilation.AssemblyName, isCollectible: true);
+    List<Assembly> loaded = new();
+    foreach (byte[] companion in companions)
+    {
+      using MemoryStream image = new(companion);
+      loaded.Add(context.LoadFromStream(image));
+    }
+
+    context.Resolving += (_, name) =>
+        loaded.FirstOrDefault(companion => companion.GetName().Name == name.Name);
+    return context.LoadFromStream(stream);
+  }
+
+  internal static ServiceProvider Provider(Assembly assembly, Action<ServiceCollection>? configure = null)
+  {
+    ServiceCollection services = new();
+    AddGenerated(assembly, services);
+    configure?.Invoke(services);
+    return services.BuildServiceProvider();
+  }
+
+  internal static void AddGenerated(Assembly assembly, IServiceCollection services)
+  {
+    MethodInfo add = assembly
+        .GetType(HostCompiler.DefaultNamespace + ".TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
+        .GetMethods(BindingFlags.Public | BindingFlags.Static)
+        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
+    add.Invoke(null, [services]);
+  }
+
+  internal static ISender Sender(IServiceScope scope, Assembly assembly)
+  {
+    Type mediator = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
+    return (ISender)scope.ServiceProvider.GetRequiredService(mediator);
+  }
+
+  // Keep scopes alive for tests that use the mediator after this method returns.
+  private static readonly System.Collections.Concurrent.ConcurrentBag<object> Roots = new();
+
+  internal static IMediator CreateMediator(Assembly assembly)
+  {
+    ServiceProvider provider = Provider(assembly);
+    IServiceScope scope = provider.CreateScope();
+    Roots.Add(provider);
+    Roots.Add(scope);
+    return (IMediator)Sender(scope, assembly);
   }
 
   public ManifestDocument Manifest(string generatedNamespace = HostCompiler.DefaultNamespace)

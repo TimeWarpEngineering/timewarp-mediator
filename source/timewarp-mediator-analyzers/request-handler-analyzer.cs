@@ -68,7 +68,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
                   : null,
               LazyThreadSafetyMode.ExecutionAndPublication);
 
-      DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage() : null;
+      DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage(startContext.Compilation.Assembly) : null;
       // The generator reports TWM001–TWM003 in its own host; reporting them here too doubles them.
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
