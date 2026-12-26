@@ -1,0 +1,35 @@
+## Session
+
+2026-12-26 · Implementer · Task 077
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:28:28Z
+
+## Goal (implementer restatement)
+
+Decide between one message graph and a test that compares two
+The analyzer and the generator each build their own graph of messages, and nothing checks that they agree.
+- Compare what is left of the symbol walk with the cost of running the generator's graph in the analyzer. Then do one of these:
+  - Run the generator's graph in the analyzer, and delete the symbol walk.
+  - Keep both, and add a test that runs both over the same sources and compares the results.
+- Task 087 needs behavior constraint rules in the analyzer. That is an argument for the first option.
+- If the choice is still contested then, it suits a `tw-consensus-debate` in that task.
+- Task 086 in the backlog also changes behavior matching. The review put it first, but no repository of ours needs it, so this does not wait for it. Do not run the two at the same time.
+
+## Notes
+
+Task 058's T19 and RR-discovery-05 identified duplicate rules without establishing drift. After 065, 067 and 076, the three MessageGraphBuilder files total 715 lines, including symbol access and declared-handler checks. The remaining overlap covers inheritance, handler counts, scopes and diagnostics. The analyzer builds lazily and uses symbol identity for send and publish checks. It also sees types emitted by other generators when checking declared handlers.
+
+CandidateGraph.Create consumes incremental facts, closes behaviors and emits source. Sharing it as written would require projecting the analyzer compilation into facts, recovering symbols for dispatch checks and doing emission work the analyzer cannot use. Splitting binding from emission would still require adapting the two phases of declared-handler discovery. Keep both and compare their common outputs. Task 087 can revisit extracting constraint matching when it needs that part of the generator. No behavior matching changes here.
+
+The generator links its own copy of Membership and MembershipOptions. The project reference alias selects the analyzer's copy. The test calls its builder directly because the host analyzer defers TWM001–003 to the generator. The first smoke run caught a misplaced alias in embedded sources. It was removed before the passing run.
+
+## Results
+
+Kept both discovery paths and added tests that run them on the same Roslyn compilation. Ten existing host shapes compare assembly membership, request scopes and notification scopes against the emitted manifest. A separate fixture checks missing handlers, duplicate handlers and conflicting scopes, including diagnostic messages and locations.
+
+### How to validate
+
+- Smoke — Run the ShapeMatrixTests class in the generator compilation test project.
+- Expect — All 21 cases pass. The negative fixture produces one each of TWM001, TWM002 and TWM003 on both paths.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs the project. Local smoke with `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~ShapeMatrixTests` passed 21/21.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.

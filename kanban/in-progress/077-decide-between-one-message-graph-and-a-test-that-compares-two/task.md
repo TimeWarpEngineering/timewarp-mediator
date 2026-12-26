@@ -12,7 +12,7 @@ The analyzer and the generator each build their own graph of messages, and nothi
 
 ## Checklist
 
-- [ ] Compare what is left of the symbol walk with the cost of running the generator's graph in the analyzer. Then do one of these:
+- [x] Compare what is left of the symbol walk with the cost of running the generator's graph in the analyzer. Then do one of these:
   - Run the generator's graph in the analyzer, and delete the symbol walk.
   - Keep both, and add a test that runs both over the same sources and compares the results.
 
