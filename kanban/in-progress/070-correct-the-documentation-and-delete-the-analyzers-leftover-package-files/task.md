@@ -46,3 +46,9 @@ The branch conflicts with origin/master because tasks 065 and 073 merged. First 
 ```text
 Master moved again while this card waited to merge. The branch conflicts with origin/master only in agent.md and documentation/overview.md. First merge origin/master into the task branch and resolve those two files so that both changes stand: describe the code as it is on the merged tree. Commit and push. Every earlier review finding is fixed and approved, so do not reopen them unless the merge brings one back. Make no other edits.
 ```
+
+2026-12-26
+
+```text
+Master moved again (067 merged) while this card waited to merge. The branch conflicts with origin/master only in source/timewarp-mediator-analyzers/message-graph-builder.cs. First run git fetch, then merge the newest origin/master into the task branch and resolve so that both changes stand: keep the parts 067 deleted from the symbol walk deleted, and keep what this card changed. If another file conflicts by then, resolve it the same way. Build, run the analyzer tests, commit and push. Every earlier review finding is fixed and approved, so do not reopen them unless the merge brings one back. Make no other edits.
+```
