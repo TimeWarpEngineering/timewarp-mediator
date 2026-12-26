@@ -1,0 +1,28 @@
+## Goal (implementer restatement)
+
+Delete build settings and files with no effect
+- Delete the unread properties in `msbuild/repository.props`, `.agents/collaboration/readme.md`, and the unused `.gitignore` entries. Keep `RepositoryRoot` and the entries the audit requires.
+- Delete `Deterministic`, the CS1701 and CS1702 entries in `NoWarn`, and the Source Link package.
+- **Done when:** a pack from before and one from after carry the same repository commit and source mapping.
+- **Check first:** the second challenge ran on the same model as the first for RR-tooling-08. The second bullet rests on SDK files that `disposition.md` read, and was not challenged.
+
+## Session
+
+- Implementation on 2026-12-26 in the task 082 claim. Checked task 058 T26 and RR-tooling-08 against snapshot 202c76e8.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:05:34Z
+
+## Notes
+
+SDK 11.0.101 sets Deterministic in Microsoft.NET.Sdk.props, adds 1701 and 1702 in Roslyn/Microsoft.CSharp.Core.targets and imports the GitHub provider in Microsoft.NET.Sdk.SourceLink.props and .targets. RepositoryRoot still locates package assets. Only the deleted PackagesDirectory used ArtifactsDirectory.
+
+## Results
+
+Removed nine unused path and name properties, the collaboration placeholder and legacy ignore patterns. The build now relies on SDK defaults for deterministic output, two compiler warning exclusions and GitHub Source Link. Both packs retained the same repository metadata and source mapping.
+
+### How to validate
+
+- Smoke — Run `./bin/dev pack` before and after applying the product diff at the same HEAD. Save the first artifacts/packages directory and source projects' Release Source Link JSON before repacking.
+- Expect — Both package layouts pass and the smoke consumer returns package-pong. Compare the nuspec repository attributes and verify the same Source Link JSON in both symbols packages' portable PDBs.
+- `./bin/dev build` passed with zero warnings and errors. No test files or executable code changed.
+- `./bin/dev pack` passed before and after. Both nupkgs and the snupkg retained commit 35055a69e95bb53cd5f87f50cc3b286212fc8ea6. All three source projects' maps matched byte for byte and both packaged PDBs contained the same library map.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one informational notice about the separate task 070 walk. The audited tree also passed the pack and metadata comparison.
