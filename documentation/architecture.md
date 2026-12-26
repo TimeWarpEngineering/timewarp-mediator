@@ -298,6 +298,12 @@ prints one JSON object on stdout (`schema` `dev-benchmark/v1`: `ratio`, `noiseBa
 `verdict` of `win`, `noise`, or `regression`). The sample is nanoseconds per call. Lower is
 better. Nothing reads or writes a stored baseline.
 
+Choose a base that includes the switch to five million calls per batch (task 062).
+Each side builds its own harness, so results from earlier commits are incompatible.
+The host averages the first two consecutive batches where the slower one takes at
+most 20% longer than the faster one. If no such pair appears within eight batches,
+the sample fails and the entire run stops without a verdict.
+
 `dotnet run` on that project with no `--metric` argument is the manual BenchmarkDotNet
 comparison against MediatR and martinothamar. That ranking is not a named benchmark.
 

@@ -11,8 +11,10 @@
 // Warmup exercises dispatch while tiered compilation promotes hot methods. The pause
 // gives background compilation time to install new code before the second warmup.
 // The counted loop in Measure can still start unoptimized. Five million calls spread
-// that startup cost over the batch. Reject pairs more than 20% apart to catch a
-// large cold start or interruption, then report the mean of the two equal batches.
+// that startup cost over the batch. To ride out a cold start or interruption,
+// average the first consecutive pair whose slower batch takes at most 20% longer.
+// Reuse each new batch as the next comparison point. Fail after eight batches
+// if no pair agrees, so persistent noise cannot keep the runner waiting.
 // Keep stores results without boxing structs. NoInlining keeps the store visible.
 #endregion
 
@@ -21,6 +23,7 @@ namespace MediatorBenchmarks;
 internal static class MetricBenchmark
 {
   private const int Iterations = 5_000_000;
+  private const int MaxBatches = 8;
   private const double MaxBatchRatio = 1.20;
 
   private static readonly TimeSpan PromoteWarmup = TimeSpan.FromMilliseconds(750);
@@ -44,17 +47,22 @@ internal static class MetricBenchmark
     Thread.Sleep(TierInstallPause);
     Warmup(invoke, SteadyWarmup);
 
-    double first = Measure(invoke);
-    double second = Measure(invoke);
-    if (Math.Max(first, second) > MaxBatchRatio * Math.Min(first, second))
+    double current = Measure(invoke);
+    double previous = current;
+    for (int batch = 2; batch <= MaxBatches; batch++)
     {
-      Console.Error.WriteLine($"Unstable comparison row '{name}': {first:F3} and {second:F3} ns per call exceed the allowed ratio of {MaxBatchRatio:F2}.");
-      return 1;
+      previous = current;
+      current = Measure(invoke);
+      if (Math.Max(previous, current) <= MaxBatchRatio * Math.Min(previous, current))
+      {
+        double nanoseconds = (previous + current) / 2;
+        Console.WriteLine("ns=" + nanoseconds.ToString("G17", CultureInfo.InvariantCulture));
+        return 0;
+      }
     }
 
-    double nanoseconds = (first + second) / 2;
-    Console.WriteLine("ns=" + nanoseconds.ToString("G17", CultureInfo.InvariantCulture));
-    return 0;
+    Console.Error.WriteLine($"Unstable comparison row '{name}' after {MaxBatches} batches: last pair {previous:F3} and {current:F3} ns per call exceed the allowed ratio of {MaxBatchRatio:F2}.");
+    return 1;
   }
 
   private static double Measure(Action invoke)
