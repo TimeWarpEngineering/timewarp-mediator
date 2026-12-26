@@ -8,10 +8,94 @@
 // shape that compiles but silently drops a handler still fails. There is one emission.
 #endregion
 
+extern alias analyzer;
+
+using Analyzer = analyzer::TimeWarp.Mediator.Analyzers;
+
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
 public sealed class ShapeMatrixTests
 {
+  [Theory]
+  [MemberData(nameof(Shapes))]
+  public void AnalyzerAndGeneratorAgreeOnBindings(string shape)
+  {
+    CompareGraphs(ShapeSources[shape].Source).ShouldBeEmpty();
+  }
+
+  [Fact]
+  public void AnalyzerAndGeneratorAgreeOnMissingDuplicateAndMismatchedHandlers()
+  {
+    const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using TimeWarp.Mediator;
+
+        namespace Shapes;
+        public sealed class Missing : IRequest<int> { }
+        public sealed class Duplicate : IRequest<int> { }
+        public sealed class Second : IRequestHandler<Duplicate, int>
+        {
+          public ValueTask<int> Handle(Duplicate request, CancellationToken cancellationToken) => default;
+        }
+        public sealed class First : IRequestHandler<Duplicate, int>
+        {
+          public ValueTask<int> Handle(Duplicate request, CancellationToken cancellationToken) => default;
+        }
+
+        public sealed class Client { }
+        public sealed class Server { }
+        [MediatorScope(typeof(Client))]
+        public sealed class Changed : INotification { }
+        [MediatorScope(typeof(Server))]
+        public sealed class Listener : INotificationHandler<Changed>
+        {
+          public ValueTask Handle(Changed notification, CancellationToken cancellationToken) => default;
+        }
+        """;
+
+    CompareGraphs(source).ShouldBe(new[] { "TWM001", "TWM002", "TWM003" });
+  }
+
+  // In a generator host the analyzer defers TWM001–003 to the generator. Run its
+  // symbol walk directly on the same input so neither side sees the other's output.
+  private static string[] CompareGraphs(string source)
+  {
+    CSharpCompilation input = CSharpCompilation.Create(
+        "GraphComparison",
+        new[] { CSharpSyntaxTree.ParseText(source, HostCompiler.ParseOptions) },
+        HostCompiler.GetBaseReferences(),
+        HostCompiler.CompilationOptions);
+    input.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+
+    Analyzer.MembershipOptions options = Analyzer.MembershipOptions.Read(
+        HostCompiler.CreateOptionsProvider(HostCompiler.DefaultNamespace).GlobalOptions);
+    Analyzer.Membership.TryCreate(input, options, options.IsGeneratorHost, default, out Analyzer.Membership membership)
+        .ShouldBeTrue();
+    Analyzer.MessageGraph graph = Analyzer.MessageGraphBuilder.Build(input, membership, default);
+
+    HostCompiler.CreateDriver().RunGeneratorsAndUpdateCompilation(
+        input, out Microsoft.CodeAnalysis.Compilation output, out ImmutableArray<Diagnostic> diagnostics);
+    ManifestDocument manifest = new HostCompilation(output, diagnostics).Manifest();
+
+    manifest.Membership.Order(StringComparer.Ordinal)
+        .ShouldBe(graph.Membership.MemberAssemblies.Select(a => a.Name).Order(StringComparer.Ordinal));
+    manifest.Requests.Select(r => (r.Request, r.Scope))
+        .ShouldBe(graph.Requests.Select(r => (r.RequestType.ToDisplayString(), r.ScopeType?.ToDisplayString()))
+            .OrderBy(binding => binding.Item1, StringComparer.Ordinal));
+    manifest.Notifications.Select(n => (n.Notification, n.Scope))
+        .ShouldBe(graph.NotificationScopes.Select(n => (n.NotificationType.ToDisplayString(), n.ScopeType?.ToDisplayString()))
+            .OrderBy(binding => binding.Item1, StringComparer.Ordinal)
+            .ThenBy(binding => binding.Item2, StringComparer.Ordinal));
+
+    static string Describe(Diagnostic diagnostic) =>
+        $"{diagnostic.Id} {diagnostic.Location.GetLineSpan()} {diagnostic.GetMessage()}";
+
+    diagnostics.Select(Describe).Order(StringComparer.Ordinal)
+        .ShouldBe(graph.Diagnostics.Select(Describe).Order(StringComparer.Ordinal));
+    return diagnostics.Select(d => d.Id).Order(StringComparer.Ordinal).ToArray();
+  }
+
   public static IEnumerable<object[]> Shapes()
   {
     foreach (string shape in ShapeSources.Keys)
