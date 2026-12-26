@@ -11,6 +11,7 @@ Emit Dispatch methods only where they are used and tidy the main emitter
 Checked task 058 recommendation T21, decisions and disposition against the current emitters and benchmark runner.
 
 CandidateGraph groups handlers by request key and skips ambiguous bindings. All Send forms already use the cached handler for requests without behaviors. The comparison benchmark was the only direct caller of the prototype, and its metric selector and dev CLI entry were removed together.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:26:08Z
 
 ## Results
 
