@@ -15,6 +15,7 @@ CandidateGraph groups handlers by request key and skips ambiguous bindings. All 
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0cd034b4-0231-4e11-acc5-bb4bd2bb246b, max-turns 120, artifacts verdict.json — 2026-12-26T01:28:10Z
 
 Fix pass for M1–M3 covers typed Send failures, redundant private dispatch guards and emitter design rules.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:30:18Z
 
 ## Results
 
