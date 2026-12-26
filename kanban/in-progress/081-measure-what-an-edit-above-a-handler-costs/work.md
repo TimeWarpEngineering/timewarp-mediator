@@ -29,6 +29,7 @@ A blank line above a handler reruns the generator model but leaves generated sou
 ### Review
 
 - Round 1 (effort 1, general, claude-opus-5-6): no bugs, one suggestion (M1, record the location-equality decision in the Design regions). Fix pass 2 addressed M1 in both Design regions. TypeModel explains the measured cost of keeping spans current, and the test explains why Model returns Unchanged while Sources stays Cached. See `review/round-1/`.
+- Round 2 (effort 1, general, claude-opus-5-6): M1 fixed, no new findings. Final counts: 0 open, 1 fixed (suggestion), 0 wontfix. Disposition: clean. See `review/round-2/`.
 
 ### How to validate
 
@@ -43,3 +44,4 @@ Fix pass 2 repeated the build and focused tests after the comment changes.
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
