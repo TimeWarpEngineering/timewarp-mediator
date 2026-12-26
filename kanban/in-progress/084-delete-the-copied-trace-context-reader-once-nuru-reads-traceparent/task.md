@@ -23,3 +23,11 @@ The Nuru change must also be in a released TimeWarp.Nuru package that this repos
 ## Notes
 
 Steven approved filing this on 2026-12-25. It is recommendation T28 of the repository review in task 058. Read `repo-review/recommendations.md` and `repo-review/decisions.md` there, and the findings RR-tooling-05 in `repo-review/disposition.md`, first. The review looked at the code of snapshot 202c76e8, so check that each place still looks the same.
+
+## Resume note
+
+2026-12-26
+
+```text
+The blocker is gone: TimeWarp.Nuru and TimeWarp.Nuru.DevCli 4.0.0-beta.31 are on nuget.org (released 2026-12-26) and contain task 644 (TRACEPARENT) and task 645 (shared build and test commands). Update to that version as part of this task.
+```
