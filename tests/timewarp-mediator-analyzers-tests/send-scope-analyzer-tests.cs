@@ -30,6 +30,81 @@ public class SendScopeAnalyzerTests
         }
         """;
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task Twm015_ReportsOnlyImplicitlyErasedNonMessages(bool generatorHost)
+  {
+    string source = Pipelines + """
+        public sealed class Plain { }
+        public struct Value { }
+        public static class Caller
+        {
+            public static void Go(IMediator mediator, object erased)
+            {
+                mediator.Publish(new Plain());
+                mediator.Send(new Value());
+                mediator.Publish(erased);
+                mediator.Send(erased);
+                mediator.Publish((object)new Plain());
+                mediator.Send((object)new Value());
+                Publish(new Plain());
+            }
+            private static void Publish(object value) { }
+        }
+        """;
+
+    ImmutableArray<Diagnostic> diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(source, generatorHost: generatorHost);
+    diagnostics.Length.ShouldBe(2);
+    diagnostics.ShouldAllBe(d => d.Id == "TWM015");
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("mediator.Publish(new Plain())");
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("mediator.Send(new Value())");
+  }
+
+  [Fact]
+  public async Task Twm016_OnlyGeneratorHostReportsPublishWithHandlersExclusivelyElsewhere()
+  {
+    string source = Pipelines + """
+        public class Note : INotification { }
+        public sealed class Derived : Note { }
+        public sealed class Unobserved : INotification { }
+        [MediatorScope(typeof(ServerPipeline))]
+        public sealed class Handler : INotificationHandler<Note>
+        {
+            public ValueTask Handle(Note notification, CancellationToken cancellationToken) => default;
+        }
+        public static class Caller
+        {
+            public static void Go(IPublisher<ClientPipeline> client, IPublisher<ServerPipeline> server, IMediator mediator)
+            {
+                client.Publish(new Derived());
+                mediator.Publish(new Note());
+                server.Publish(new Derived());
+                client.Publish(new Unobserved());
+                client.Publish((object)new Note());
+            }
+        }
+        """;
+
+    (await AnalyzerTestHelper.GetDiagnosticsAsync(source)).ShouldBeEmpty();
+    (await AnalyzerTestHelper.GetDiagnosticsAsync(source, isHost: true)).ShouldBeEmpty();
+    ImmutableArray<Diagnostic> diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(source, generatorHost: true);
+    diagnostics.Length.ShouldBe(2);
+    diagnostics.ShouldAllBe(d => d.Id == "TWM016");
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("client.Publish(new Derived())");
+    diagnostics.Select(AnalyzerTestHelper.LocatedText).ShouldContain("mediator.Publish(new Note())");
+
+    string both = source + """
+        [MediatorScope(typeof(ClientPipeline))]
+        public sealed class ClientHandler : INotificationHandler<Note>
+        {
+            public ValueTask Handle(Note notification, CancellationToken cancellationToken) => default;
+        }
+        """;
+    Diagnostic remaining = (await AnalyzerTestHelper.GetDiagnosticsAsync(both, generatorHost: true)).ShouldHaveSingleItem();
+    AnalyzerTestHelper.LocatedText(remaining).ShouldBe("mediator.Publish(new Note())");
+  }
+
   [Fact]
   public async Task Library_UnboundRequest_UsesDeclaredScope()
   {
@@ -311,7 +386,7 @@ public class SendScopeAnalyzerTests
     {
       descriptor.HelpLinkUri.ShouldEndWith("diagnostics.md#" + descriptor.Id.ToLowerInvariant());
       bool compilationEnd = descriptor.CustomTags.Contains(WellKnownDiagnosticTags.CompilationEnd);
-      compilationEnd.ShouldBe(descriptor.Id != "TWM004", descriptor.Id);
+      compilationEnd.ShouldBe(descriptor.Id is not ("TWM004" or "TWM015" or "TWM016"), descriptor.Id);
     }
   }
 }

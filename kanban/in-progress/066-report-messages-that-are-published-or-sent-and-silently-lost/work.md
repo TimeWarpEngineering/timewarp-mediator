@@ -1,0 +1,23 @@
+## Goal (implementer restatement)
+
+Report messages that are published or sent and silently lost
+Some arguments to `Publish` and `Send` reach no handler, and nobody is told.
+- Report an argument to `Publish(object)` or `Send(object)` whose static type is a class or struct with no message interface. An argument typed `object`, or cast to it, stays allowed.
+- Steven agreed (2026-12-25): also report a `Publish` in a generator host when the notification has handlers only in other pipelines.
+- **Done when:** the rule for a wrong-pipeline `Publish` is written in the analyzer's Design region, and tests cover both reports.
+
+## Session
+
+2026-12-26. Checked task 058 decisions and findings against the analyzer after task 065.
+
+## Results
+
+The analyzer reports TWM015 when a class or struct without a message interface implicitly reaches the object overload of Send or Publish. In generator hosts, TWM016 reports Publish calls whose matching handlers all belong to other pipelines. Explicit object dispatch and notifications with no subscribers remain valid. The analyzer Design region and diagnostic guide document both rules.
+
+### How to validate
+
+- Smoke — Compile calls with a plain class and struct, then repeat with object variables and explicit object casts. Publish a derived notification through scoped and unscoped publishers with a base handler in one pipeline, then add a handler in the second pipeline.
+- Expect — Only the implicit non-message calls produce TWM015. Only generator hosts produce TWM016, and only where handlers exist exclusively in other pipelines.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs it. Supplemental `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --TestCaseFilter:FullyQualifiedName~SendScopeAnalyzerTests` passed all 20 tests.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
