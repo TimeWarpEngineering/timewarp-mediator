@@ -11,13 +11,13 @@ The documents hold finished migration steps, wrong statements and version number
 
 ## Checklist
 
-- [ ] Delete the three finished migration sections. This also removes the wrong advice to Nuru at `migration.md:279-281`.
-- [ ] Use `--prerelease` in every install command and write no version number.
-- [ ] List diagnostic ids only in `documentation/diagnostics.md` and `SupportedDiagnostics`. Add the missing TWM013 row.
-- [ ] Correct the statements in RR-contracts-11, and define "pipeline", "member assembly", and "host" in the glossary.
-- [ ] Move the four shipped rows out of `AnalyzerReleases.Unshipped.md`.
-- [ ] Delete the analyzer project's pack settings, readme, and unused workspace reference. Then run `dev pack`.
-- [ ] **Done when:** a test checks that every descriptor id has a row in the `diagnostics.md` table. task 065, task 066, and task 085 may add ids, and each then needs a row.
+- [x] Delete the three finished migration sections. This also removes the wrong advice to Nuru at `migration.md:279-281`.
+- [x] Use `--prerelease` in every install command and write no version number.
+- [x] List diagnostic ids only in `documentation/diagnostics.md` and `SupportedDiagnostics`. Add the missing TWM013 row.
+- [x] Correct the statements in RR-contracts-11, and define "pipeline", "member assembly", and "host" in the glossary.
+- [x] Move the four shipped rows out of `AnalyzerReleases.Unshipped.md`.
+- [x] Delete the analyzer project's pack settings, readme, and unused workspace reference. Then run `dev pack`.
+- [x] **Done when:** a test checks that every descriptor id has a row in the `diagnostics.md` table. task 065, task 066, and task 085 may add ids, and each then needs a row.
 - [ ] **Optional, from RR-analyzer-09:** `dev release` fails when the Unshipped file still has rule rows.
 
 ## Constraints

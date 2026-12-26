@@ -1,0 +1,49 @@
+## Goal (implementer restatement)
+
+Correct the documentation and delete the analyzer's leftover package files
+- Delete the three finished migration sections. This also removes the wrong advice to Nuru at `migration.md:279-281`.
+- Use `--prerelease` in every install command and write no version number.
+- List diagnostic ids only in `documentation/diagnostics.md` and `SupportedDiagnostics`. Add the missing TWM013 row.
+- Correct the statements in RR-contracts-11, and define "pipeline", "member assembly", and "host" in the glossary.
+- Move the four shipped rows out of `AnalyzerReleases.Unshipped.md`.
+- Delete the analyzer project's pack settings, readme, and unused workspace reference. Then run `dev pack`.
+- **Done when:** a test checks that every descriptor id has a row in the `diagnostics.md` table. task 065, task 066, and task 085 may add ids, and each then needs a row.
+- **Optional, from RR-analyzer-09:** `dev release` fails when the Unshipped file still has rule rows.
+- Includes the merged RR-discovery-13 and RR-analyzer-11.
+- It waits for task 062 and task 069 because they edit the same files.
+
+## Session
+
+2026-12-26 — Implement task 070 in the claimed worktree.
+
+The current install instructions use `--prerelease`. Historical release notes and release posts retain their original commands. The optional release guard is deferred because the shared DevCli package owns the release command.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:30:59Z
+
+2026-12-26 — Resolved the four verification conflicts with origin/master. Preserved dispatch coverage and both catalog rows. Only TWM014 remains unshipped.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:33:10Z
+- Conflict: verify found origin/master (ab4b80344) conflicting in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:31:03Z
+
+## Results
+
+Removed the completed State, Architecture and Nuru migrations, corrected the dispatch and analyzer documentation, and consolidated the diagnostic catalog. Added the missing generated request pattern row and an xUnit check against all shared descriptors, including generator-only rules. Moved four shipped rule changes into the release ledger and removed standalone analyzer packaging settings, its readme and the unused Workspaces dependency.
+
+### How to validate
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `tests/timewarp-mediator-analyzers-tests/diagnostic-documentation-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard, so CI runs it. The original source-to-table comparison covered 10 distinct IDs.
+- Smoke with `./bin/dev pack` passed. Expect exactly the contracts and generator packages, the analyzer inside the contracts package, and `package-pong` from the consumer.
+- In CI, expect the documentation test to pass with the current table and fail with the missing ID if a descriptor row is removed.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
+
+### Verification fix
+
+- `./bin/dev build` passed with zero warnings and errors after integrating origin/master.
+- Smoke with the built xUnit assemblies below. These files lack a `#if !JARIBU_MULTI` guard. Expect all 11 descriptor IDs in the table and dispatch checks to respect scope and diagnostic precedence.
+- `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll` passed 55 tests across these files.
+  - `analyzer-negative-tests.cs` passed.
+  - `diagnostic-documentation-tests.cs` passed.
+  - `generated-handler-analyzer-tests.cs` passed.
+  - `request-handler-analyzer-tests.cs` passed.
+  - `send-scope-analyzer-tests.cs` passed.
+- `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~GeneratedHandlerTests.TypedSend_` passed all six cases in `generated-handler-tests.typed-send.cs`.
+- `ganda repo audit --fix` passed all 46 checks with no warnings on the resolved tree.
