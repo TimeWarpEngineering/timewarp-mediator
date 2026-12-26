@@ -13,20 +13,23 @@ Correct the benchmark numbers and delete the native benchmark build
 2026-12-26. Checked task 058’s T3 findings against the claimed benchmark host.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T00:49:15Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 54aae147-fb9c-424b-bacf-f82efc761d59, max-turns 120, artifacts verdict.json — 2026-12-26T00:54:47Z
+- Fix pass 2 addressed M1 by allowing eight batches, enough for four disjoint pairs while checking all seven adjacent pairs. M2 corrected the CLI base guidance and M3 removed the unused System.Text import.
 
 ## Results
 
-The metric host now averages two batches of five million calls in one process. It rejects a sample if the slower batch takes over 20% longer than the faster one. I chose that limit to catch large startup effects while allowing smaller timing fluctuations. Object send now returns its ValueTask directly. Removed the separate native benchmark build and corrected the comparison and sample documentation. Establish a fresh baseline before comparing results because the harness changed.
+The metric host times five million calls per batch and averages the first consecutive pair within 20% of each other. A transient interruption can now pass without losing the run. If no pair agrees within eight batches, the host stops the run without a verdict. Object send now returns its ValueTask directly. Removed the separate native benchmark build and corrected the comparison and sample documentation. Establish a fresh baseline before comparing results because the harness changed.
 
 ### How to validate
 
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero warnings and errors on both the initial and revised builds.
 - No standalone Jaribu tests changed. The benchmark sources have no `#if !JARIBU_MULTI` guard. The following smoke checks used the Release comparison executable.
 - Smoke with `--metric interface-send` and `--metric object-send`. Expect one positive `ns=` line each and exit 0. Both passed (22.34 and 31.32 ns per call in these samples).
 - Smoke with `--metric unknown`. Expect exit 1 and an unknown-row diagnostic. Passed.
-- Smoke with `--metric state-pipeline`, pausing the process with SIGSTOP 1.65 seconds after launch and resuming with SIGCONT two seconds later. Expect exit 1 with both timings on stderr and no metric if the pause interrupts one batch. Passed (511.467 and 119.276 ns per call).
+- Smoke with `--metric state-pipeline`. Send SIGSTOP 1.65 seconds after launch and SIGCONT two seconds later. Expect recovery after a single interruption. Passed with exit 0 and 100.259 ns per call.
+- Repeat on the same row with four 0.6-second stops starting at 1.55 seconds, allowing one second of execution between stops. Adjust for local batch duration to interrupt alternating batches. Expect exit 1 after eight batches and no metric. Passed with the final pair at 217.450 and 95.437 ns per call.
+- Smoke with `./bin/dev benchmark run interface-publish --base HEAD` at 57c2444e. Expect a verdict after three warmup and 30 measured rounds per side. Passed with `noise`, medians 10.2106 and 10.2954 ns per call and ratio 1.0083.
 - Smoke with `--list flat`. Expect BenchmarkDotNet to list object send, both martinothamar rows and MediatR. Passed.
-- `ganda repo audit --fix` passed with 45 checks passed, zero failures and one warning about the separate live task 060.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings on the revised product tree. The initial pass had 45 passes and one warning about task 060.
 
 ## Review
 
