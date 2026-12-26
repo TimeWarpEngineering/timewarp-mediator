@@ -125,6 +125,6 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 
 ## Parked
 
-2026-12-26 at verify: The task branch still conflicts with origin/master (4b7bc8e13) in agent.md, documentation/overview.md, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
+2026-12-26 at verify: The task branch still conflicts with origin/master (c0a8de2d2) in source/timewarp-mediator-analyzers/message-graph-builder.cs, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
 
 No failing command output.
