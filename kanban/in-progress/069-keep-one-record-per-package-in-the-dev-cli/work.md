@@ -9,6 +9,7 @@ Keep one record per package in the dev CLI.
 ## Session
 
 - Task 063 is done. Checked task 058 recommendations, decisions and disposition for T12. Both challenges used the same model, so I checked RR-tooling-06 against the current files. All four lists remain and the versionless filename case still needs the missing-package branch.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:17:41Z
 
 ## Results
 
