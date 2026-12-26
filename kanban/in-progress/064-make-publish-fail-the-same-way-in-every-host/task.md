@@ -6,8 +6,8 @@ A `Publish` with one handler can throw before it returns a task. Callers that wa
 
 ## Checklist
 
-- [ ] Catch the throw on the single-handler path and return a faulted task (`mediator-emitter.publish.cs:40-48`, `:210-238`). Update the Design region at `:7-9`.
-- [ ] **Done when:** one test runs a throwing handler in all three host shapes and gets a faulted task each time.
+- [x] Catch the throw on the single-handler path and return a faulted task (`mediator-emitter.publish.cs:40-48`, `:210-238`). Update the Design region at `:7-9`.
+- [x] **Done when:** one test runs a throwing handler in all three host shapes and gets a faulted task each time.
 
 ## Constraints
 

@@ -1,0 +1,27 @@
+## Goal (implementer restatement)
+
+- Make Publish fail the same way in every host.
+- Catch the throw on the single-handler path and return a faulted task (`mediator-emitter.publish.cs:40-48`, `:210-238`).
+- Update the Design region at `:7-9`.
+- One test runs a throwing handler in all three host shapes and gets a faulted task each time.
+- This fixes the case in `timewarp-state` `store.cs:164-176`, which logs only the task's exception.
+- Check first because the second challenge ran on the same model as the first for RR-emission-10.
+
+## Session
+
+2026-12-26. Checked task 058 recommendations T5, decisions and disposition RR-emission-10 against the current emitter. Both overloads still directly forward the lone notification. Its single-handler method can throw during resolution or Handle, while multiple handlers use async and multiple notification types have a catch.
+
+## Results
+
+Both generated Publish overloads now catch synchronous failures when dispatching a single notification type and return a faulted ValueTask. Callers such as TimeWarp.State can observe the original exception through the task. Successful calls still forward the handler's ValueTask directly.
+
+### How to validate
+
+- Smoke — Run `SynchronousThrow_FaultsBothPublishOverloads_InEveryHostShape` in the generator compilation suite for one handler, two handlers on one type, and handlers on two notification types.
+- Expect — Both typed and object Publish return a faulted ValueTask in each host. Awaiting it yields the same InvalidOperationException instance the handler threw.
+
+### Gates
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. CI runs it.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
