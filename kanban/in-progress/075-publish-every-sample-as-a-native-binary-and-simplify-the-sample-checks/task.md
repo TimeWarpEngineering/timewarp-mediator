@@ -12,11 +12,11 @@ Only some samples are checked as native binaries, and the check keeps a list of 
 
 ## Checklist
 
-- [ ] Do these in order:
+- [x] Do these in order:
   1. Set `PublishAot` in each executable sample project, publish all three in `verify-samples`, and add one notification to a sample. Do not set the property on the command line, because it breaks the `netstandard2.0` sample generator.
   2. Make the two silent samples print what they got, then delete the expected-output list.
   3. Delete the settings listed in RR-hosts-06. Keep the unconditional `Optimize` in the comparison project.
-- [ ] **Done when:** `dev build` and `dev verify-samples` pass.
+- [x] **Done when:** `dev build` and `dev verify-samples` pass.
 
 ## Constraints
 
