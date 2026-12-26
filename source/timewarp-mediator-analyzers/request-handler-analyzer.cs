@@ -68,18 +68,21 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
                   : null,
               LazyThreadSafetyMode.ExecutionAndPublication);
 
+      DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage() : null;
       // The generator reports TWM001–TWM003 in its own host; reporting them here too doubles them.
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {
-            if (options.IsGeneratorHost
+            if (coverage is not null
                 && RequestPatternAnalysis.HostDeclaresPattern(compilation, endContext.CancellationToken))
             {
-              foreach (Diagnostic diagnostic in RequestPatternAnalysis.Check(compilation, endContext.CancellationToken))
+              foreach (Diagnostic diagnostic in RequestPatternAnalysis.Check(compilation, coverage, endContext.CancellationToken))
               {
                 endContext.ReportDiagnostic(diagnostic);
               }
             }
+
+            coverage?.Check(endContext, options.GeneratedNamespace);
 
             if (options.IsGeneratorHost
                 && !HostDeclaresGeneratedHandler(compilation, options, endContext.CancellationToken))
@@ -115,11 +118,9 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
       }
 
       SenderTypes senders = new(sender0, sender1);
-      DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage() : null;
       if (coverage is not null)
       {
         startContext.RegisterSymbolAction(coverage.RecordGeneratedType, SymbolKind.NamedType);
-        startContext.RegisterCompilationEndAction(end => coverage.Check(end, options.GeneratedNamespace));
       }
 
       startContext.RegisterOperationAction(

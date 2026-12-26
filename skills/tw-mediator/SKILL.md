@@ -235,7 +235,9 @@ A library reports TWM012 only for an unreadable name. TWM005, TWM006, and TWM009
   stays faulted until awaited. `Enumerable.Select` into `Task.WhenAll` does not capture the
   synchronous throw.
 - **Membership is opt-in for libraries.** Without `[assembly: MediatorAssembly]`, a library's
-  handlers are left out. `Send` then throws `NoHandlerException`. TWM001 fires when the
+  handlers are left out. A concrete typed `Send` of that library's request in a generator
+  host reports TWM014 when no dispatcher handles it. A call through `Send(object)` can
+  still throw `NoHandlerException`. TWM001 fires when the
   request type is in a member assembly and no handler binds it.
 - **`Send(object)`** of a request from another pipeline compiles and throws
   `NoHandlerException` at runtime.

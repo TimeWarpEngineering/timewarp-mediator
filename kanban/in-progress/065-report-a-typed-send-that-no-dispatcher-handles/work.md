@@ -15,6 +15,8 @@ Report a typed Send that no dispatcher handles
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:13:23Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43b57b1f-59c0-43fe-85ea-327f25374cd3, max-turns 120, artifacts verdict.json — 2026-12-26T01:17:12Z
 
+- Fix pass 2 addressed M1 and M2 by sharing the current pattern analysis with dispatch coverage. A failed expansion defers checks for generated member requests only. M4 updates the upgrade guidance and carries forward the upstream Publish paragraph without merging. M5 uses the named suites and samples because this walk reserves the full test command for CI.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M4, M5
@@ -25,7 +27,7 @@ Task 058 marked the second challenge of RR-contracts-01 as degraded because both
 
 ## Results
 
-TWM014 reports concrete typed sends that the generated dispatchers miss when a request comes from an unmarked assembly or another generator. Libraries now check the request's declared scope when no binding is visible. A runtime dispatch failure names the pipeline and points to scope, assembly membership and generated request declarations.
+TWM014 reports concrete typed sends that the generated dispatchers miss when a request comes from an unmarked assembly or another generator. Current pattern declarations prevent duplicate TWM014 errors and clear stale reports before dispatcher regeneration. Libraries now check the request's declared scope when no binding is visible. A runtime dispatch failure names the pipeline and points to scope, assembly membership and generated request declarations.
 
 ### How to validate
 
@@ -39,6 +41,23 @@ TWM014 reports concrete typed sends that the generated dispatchers miss when a r
 - `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.typed-send.cs` passed all three typed-send cases in that class after the line-cap split.
 - `tests/timewarp-mediator-generators-tests/scoped-pipeline-tests.cs` passed all 9 ScopedPipelineTests cases.
 - `ganda repo audit --fix` passed after splitting the compilation tests. 45 passed, zero failed, one advisory for the live task 068.
+
+#### Fix pass 2
+
+- Smoke by editing a host with a generated request while retaining its old dispatcher. Expect adding the pattern to clear TWM014 immediately. Expect only TWM013 for an invalid placeholder and only TWM002 for competing handlers.
+- `./bin/dev build` passed with zero warnings and errors.
+- These xUnit files have no `#if !JARIBU_MULTI` guard. CI runs the projects. Sequential local checks used `dotnet vstest <Release/net11.0 assembly> --TestCaseFilter:FullyQualifiedName~<class>` with the five compilation classes joined by OR. All 62 compilation cases passed.
+- `generated-handler-tests.typed-send.cs` passed in GeneratedHandlerTests, including all three regressions.
+- `generated-handler-tests.cs` passed in GeneratedHandlerTests.
+- `host-compiler.cs` compiled and supplied the generator host options for the stale dispatcher case.
+- `generated-request-pattern-tests.cs` passed in GeneratedRequestPatternTests.
+- `host-dispatch-tests.cs` passed in HostDispatchTests.
+- `generated-mediator-tests.cs` passed in GeneratedMediatorTests.
+- `generator-diagnostics-tests.cs` passed in GeneratorDiagnosticsTests.
+- `send-scope-analyzer-tests.cs` passed all 17 SendScopeAnalyzerTests cases.
+- `scoped-pipeline-tests.cs` passed all 9 ScopedPipelineTests cases.
+- `./bin/dev verify-samples` passed, including NativeAOT, generated requests and named pipelines.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
 
 ### Review
 

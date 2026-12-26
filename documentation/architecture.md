@@ -121,8 +121,9 @@ path.
 ## Requests another generator emits
 
 Roslyn generators do not see each other's output. A request another generator emits into the
-host has no syntax the Mediator generator can find, so it would get no `Send` arm and `Send`
-would throw `NoHandlerException`. A source type declares those requests with
+host gets no `Send` arm unless the host declares it. A concrete typed `Send` in the host
+then reports TWM014 for an undeclared request. A call through `Send(object)` can still throw
+`NoHandlerException` at runtime. A source type declares those requests with
 `GeneratedRequestPatternAttribute` (`AllowMultiple`, and a consuming repo may derive its own):
 
 ```csharp

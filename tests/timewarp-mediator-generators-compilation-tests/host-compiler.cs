@@ -133,7 +133,7 @@ internal static class HostCompiler
         driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: trackSteps));
   }
 
-  private static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace, string assemblyName)
+  internal static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace, string assemblyName)
   {
     return new BuildPropertyOptionsProvider(new Dictionary<string, string>
     {

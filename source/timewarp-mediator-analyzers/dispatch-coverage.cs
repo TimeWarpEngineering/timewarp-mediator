@@ -5,7 +5,9 @@
 #region Design
 // The final graph sees peer generator output that the mediator generator could not see.
 // Conversely an editor can still show yesterday's dispatcher for today's handwritten request.
-// Ordinary member requests belong to the generator's own checks (including TWM001 and TWM002).
+// A current pattern gives its request a Send arm on regeneration or its own diagnostic.
+// A failed expansion cannot be tied to one generated request. Defer member sends until it
+// is fixed. Unmarked assemblies remain outside the dispatcher regardless of host patterns.
 // Wait for symbol actions to distinguish generated requests before reporting missing overloads.
 #endregion
 
@@ -17,6 +19,10 @@ internal sealed class DispatchCoverage
 {
   private readonly ConcurrentDictionary<INamedTypeSymbol, byte> Generated = new(SymbolEqualityComparer.Default);
   private readonly ConcurrentQueue<(INamedTypeSymbol Request, Location Location, bool Member)> Sends = new();
+
+  // Populated by pattern analysis in the same compilation-end action as Check.
+  internal HashSet<INamedTypeSymbol> PatternRequests { get; } = new(SymbolEqualityComparer.Default);
+  internal bool HasPatternFailures { get; set; }
 
   internal void RecordGeneratedType(SymbolAnalysisContext context)
   {
@@ -63,7 +69,12 @@ internal sealed class DispatchCoverage
 
     foreach ((INamedTypeSymbol request, Location location, bool member) in Sends)
     {
-      if (!handled.Contains(request) && (!member || Generated.ContainsKey(request.OriginalDefinition)))
+      if (member && (HasPatternFailures || PatternRequests.Contains(request) || !Generated.ContainsKey(request.OriginalDefinition)))
+      {
+        continue;
+      }
+
+      if (!handled.Contains(request))
       {
         context.ReportDiagnostic(Diagnostic.Create(
             DiagnosticDescriptors.MissingDispatch,
