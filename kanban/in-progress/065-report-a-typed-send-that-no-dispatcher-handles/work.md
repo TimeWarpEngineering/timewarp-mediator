@@ -1,0 +1,36 @@
+## Goal (implementer restatement)
+
+Report a typed Send that no dispatcher handles
+- In a generator host, report a typed send when the generated dispatcher has no `Send` overload for that request. Stay silent when no dispatcher was generated, or when the request already has a TWM error.
+- In a library, use `ResolveScope` when the request is not in the graph.
+- Put the pipeline and the three likely causes in the `NoHandlerException` message, and correct its Design region.
+- End the TWM004 description at "Use the matching sender." (`diagnostic-descriptors.cs:64`).
+- **Done when:** compilation tests cover an unmarked request assembly, a scoped request sent from a library, and an undeclared request from another generator. A test covers the message from a scoped sender.
+- **Watch for:** an editor may hold an older copy of the generated dispatcher. Check that no false error appears there.
+- **Check first:** the second challenge ran on the same model as the first for RR-contracts-01.
+
+## Session
+
+2026-12-26 Implement task 065 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:13:23Z
+
+## Notes
+
+Task 058 marked the second challenge of RR-contracts-01 as degraded because both rounds used the same model. I checked the current generator and analyzer and reproduced the two gaps in compilation tests. The analyzer uses Roslyn's generated-code classification to distinguish peer output from new handwritten bindings while an editor holds older dispatcher output. Ordinary member declarations remain under the generator's existing diagnostics.
+
+## Results
+
+TWM014 reports concrete typed sends that the generated dispatchers miss when a request comes from an unmarked assembly or another generator. Libraries now check the request's declared scope when no binding is visible. A runtime dispatch failure names the pipeline and points to scope, assembly membership and generated request declarations.
+
+### How to validate
+
+- Smoke by compiling a host that sends an unmarked or undeclared generated request. Expect TWM014 at the invocation, with no extra error for a missing ordinary handler or a stale dispatcher.
+- Smoke by sending a scoped request through the wrong library sender. Expect TWM004. Box the request to exercise the runtime fallback and expect the sender pipeline and all three causes.
+- `./bin/dev build` passed with zero warnings and errors after correcting diagnostic punctuation and variable naming.
+- The changed xUnit files lack `#if !JARIBU_MULTI`. CI runs them as projects. Local smoke checks used `dotnet vstest <built assembly> --TestCaseFilter:FullyQualifiedName~<class>` sequentially.
+- `tests/timewarp-mediator-analyzers-tests/analyzer-test-helper.cs` compiled and exercised through SendScopeAnalyzerTests.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` passed all 17 SendScopeAnalyzerTests cases.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.cs` passed all 12 GeneratedHandlerTests cases.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.typed-send.cs` passed all three typed-send cases in that class after the line-cap split.
+- `tests/timewarp-mediator-generators-tests/scoped-pipeline-tests.cs` passed all 9 ScopedPipelineTests cases.
+- `ganda repo audit --fix` passed after splitting the compilation tests. 45 passed, zero failed, one advisory for the live task 068.

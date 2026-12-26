@@ -10,11 +10,11 @@ A typed `Send` without a handler fails only when it runs, and the `NoHandlerExce
 
 ## Checklist
 
-- [ ] In a generator host, report a typed send when the generated dispatcher has no `Send` overload for that request. Stay silent when no dispatcher was generated, or when the request already has a TWM error.
-- [ ] In a library, use `ResolveScope` when the request is not in the graph.
-- [ ] Put the pipeline and the three likely causes in the `NoHandlerException` message, and correct its Design region.
-- [ ] End the TWM004 description at "Use the matching sender." (`diagnostic-descriptors.cs:64`).
-- [ ] **Done when:** compilation tests cover an unmarked request assembly, a scoped request sent from a library, and an undeclared request from another generator. A test covers the message from a scoped sender.
+- [x] In a generator host, report a typed send when the generated dispatcher has no `Send` overload for that request. Stay silent when no dispatcher was generated, or when the request already has a TWM error.
+- [x] In a library, use `ResolveScope` when the request is not in the graph.
+- [x] Put the pipeline and the three likely causes in the `NoHandlerException` message, and correct its Design region.
+- [x] End the TWM004 description at "Use the matching sender." (`diagnostic-descriptors.cs:64`).
+- [x] **Done when:** compilation tests cover an unmarked request assembly, a scoped request sent from a library, and an undeclared request from another generator. A test covers the message from a scoped sender.
 
 ## Constraints
 
