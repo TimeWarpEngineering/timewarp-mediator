@@ -18,7 +18,7 @@ behaviors are woven. This project is a fork of
 | Package | Use it for |
 |---------|------------|
 | [TimeWarp.Mediator](https://www.nuget.org/packages/TimeWarp.Mediator) | Message, handler, and pipeline interfaces, `ISender` / `IPublisher` / `IMediator`, membership attributes, and the TWM analyzer. Needed by every host and message library. |
-| [TimeWarp.Mediator.Generators](https://www.nuget.org/packages/TimeWarp.Mediator.Generators) | Source generator for the compile-time mediator (`AddGeneratedMediator()`), `MediatorManifest`, and `[GeneratedMediator]`. |
+| [TimeWarp.Mediator.Generators](https://www.nuget.org/packages/TimeWarp.Mediator.Generators) | Source generator for the compile-time mediator (`AddGeneratedMediator()`) and `MediatorManifest.Json`. |
 
 ## Target framework
 
@@ -78,7 +78,7 @@ pipelines (`AddGeneratedMediator<TScope>()`):
 - `ISender` / `ISender<TScope>`, `IPublisher` / `IPublisher<TScope>`, `IMediator`
 - `MessageHandlerDelegate<TRequest, TResponse>`, `IPipelineBehavior<TRequest, TResponse>`
 - Membership: `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`
-- `GeneratedMediatorAttribute`, `Unit`, `NoHandlerException`
+- `Unit`, `NoHandlerException`
 
 Reference only `TimeWarp.Mediator` from an assembly that declares messages and does not emit
 a mediator. Opt in with `[assembly: MediatorAssembly]`.

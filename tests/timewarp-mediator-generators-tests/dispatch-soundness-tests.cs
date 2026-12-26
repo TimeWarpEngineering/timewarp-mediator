@@ -1,5 +1,5 @@
 #region Purpose
-// Runtime checks for covariant send, a scope-stable behavior chain, faulted tasks, and a read-only manifest.
+// Runtime checks for covariant send, a scope-stable behavior chain, faulted tasks, and the JSON manifest.
 #endregion
 
 namespace TimeWarp.Mediator.Generators.Tests;
@@ -85,13 +85,10 @@ public class DispatchSoundnessTests
   }
 
   [Fact]
-  public void Manifest_RequestsAndBehaviorsCannotBeCastToArrays()
+  public void Manifest_ListsTheBehaviorWovenForScopeProbe()
   {
-    (MediatorManifest.Requests as MediatorManifest.RequestEntry[]).ShouldBeNull();
-    MediatorManifest.Requests.ShouldNotBeEmpty();
-    MediatorManifest.RequestEntry requestEntry = MediatorManifest.Requests[0];
-    (requestEntry.Behaviors as string[]).ShouldBeNull();
-    requestEntry.Behaviors.ShouldBeAssignableTo<IReadOnlyList<string>>();
+    ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
+    manifestDocument.Request(typeof(ScopeProbe).FullName!).Behaviors.ShouldContain(typeof(YieldTwiceBehavior).FullName!);
   }
 
   private static async Task Probe(IServiceScope serviceScope)

@@ -179,10 +179,10 @@ Details: [m2-named-pipelines.md](https://github.com/TimeWarpEngineering/timewarp
 
 ### Manifest
 
-`MediatorManifest` is `internal` in the generated namespace. `Version` is 2. There is no
-profile field. `Request(displayName)` returns kind, response type, scope, and the ordered
-behavior list. The host assembly carries
-`[assembly: GeneratedMediator(typeof(Mediator))]`.
+The internal `MediatorManifest.Json` document (version 2) lists each request's kind, response,
+scope and ordered behaviors. It has no profile field. Nuru reads the MSBuild properties `TimeWarpMediatorGenerator` and `TimeWarpMediatorNamespace` to detect the generated mediator and locate its namespace.
+
+<!-- why: task 074, 2026-12-26 -->
 
 ## 3. Diagnostics
 

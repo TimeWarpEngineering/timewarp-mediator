@@ -8,7 +8,7 @@ Host, Aot, or Link profile.
 
 | Package | Project | Target | What a reference does |
 |---|---|---|---|
-| `TimeWarp.Mediator` | `source/timewarp-mediator` | `net11.0` | Contracts, `Unit`, membership attributes, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and the TWM analyzer DLL at `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` |
+| `TimeWarp.Mediator` | `source/timewarp-mediator` | `net11.0` | Contracts, `Unit`, membership attributes, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and the TWM analyzer DLL at `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` |
 | `TimeWarp.Mediator.Generators` | `source/timewarp-mediator-generators` | `net11.0` | Source generator. Emits the dispatcher, `MediatorManifest`, and `AddGeneratedMediator`. |
 
 The analyzer project `source/timewarp-mediator-analyzers` stays in the tree because the analyzer
@@ -35,7 +35,7 @@ Everything a caller awaits is a `ValueTask` or a `ValueTask<T>`.
 | Dispatch | `ISender`, `IPublisher`, `IMediator : ISender, IPublisher`, and `ISender<TScope>` / `IPublisher<TScope>` |
 | Membership | `[assembly: MediatorAssembly]`, `[MediatorScope(typeof(TScope))]`, `[assembly: MediatorBehavior(typeof(B<,>), order)]` with optional `Scope` |
 | Other generators | `GeneratedHandlerAttribute` on a request names a handler another generator emits. `GeneratedRequestPatternAttribute` on a source type declares requests and handlers another generator emits |
-| Tooling | `[assembly: GeneratedMediator(typeof(Mediator))]` emitted on the host. `Unit` (`Unit.Value`, `Unit.ValueTask`). `NoHandlerException` |
+| Tooling | `Unit` (`Unit.Value`, `Unit.ValueTask`). `NoHandlerException` |
 
 Markers do not change dispatch. A command, a query, an action, and an idempotent command all
 go through `IRequestHandler`. Idempotency is a declared contract: there is no idempotency key
@@ -216,27 +216,12 @@ send on that instance throws `ObjectDisposedException`.
 
 The same generated namespace contains `internal static class MediatorManifest`.
 
-- `Version` is `2`. The document has no profile field. A reader that still expects a profile
-  sees version 2 instead of a silent version 1.
-- `Json` is the embedded document (a source generator cannot write a loose
-  `mediator.manifest.json`). It lists `requests`, `notifications`, and `membership`.
-- `Requests` is an `IReadOnlyList<RequestEntry>`. `Request(string requestType)` looks up one
-  entry by ordinal display name and throws `ArgumentException` when the name is missing.
-- `RequestEntry` carries `Request`, `Response`, `Kind`, `Scope` (null for the unscoped
-  pipeline), and `Behaviors` (closed behavior display names, pipeline order). `Requests` and
-  each entry's `Behaviors` are read-only. A cast does not expose a mutable array.
-- Kind constants: `KindQuery`, `KindIdempotentCommand`, `KindCommand`, `KindAction`,
-  `KindRequest`. Precedence is query, then idempotent command, then command, then action,
-  otherwise request. `IIdempotentCommand` also implements `ICommand` and is reported as
-  `IdempotentCommand`.
+`MediatorManifest.Json` embeds the version 2 document. It has no profile field.
+The `membership` array lists assemblies and `notifications` lists notification handlers.
+Each entry in `requests` gives the request, response, handler, kind, optional scope and
+ordered behaviors. Kind precedence is query, idempotent command, command, action, then request.
 
-Notification handlers are in the JSON `notifications` array. They are not `RequestEntry`
-values.
-
-The host assembly is marked
-`[assembly: GeneratedMediator(typeof(global::….Mediator))]`. `GeneratedMediatorAttribute.MediatorType`
-is the generated mediator type. Tooling reads that attribute. It does not read an MSBuild
-profile.
+Nuru reads the MSBuild properties `TimeWarpMediatorGenerator` and `TimeWarpMediatorNamespace` to detect the generated mediator and locate its namespace. A generator cannot inspect another generator's output in the same compilation.
 
 ## Membership
 

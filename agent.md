@@ -43,7 +43,7 @@ dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generator
 
 | Project | Package | Target | Contents |
 |---|---|---|---|
-| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM analyzer |
+| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM analyzer |
 | `timewarp-mediator-generators` | `TimeWarp.Mediator.Generators` | `net11.0` | Source generator: compile-time message graph, `internal sealed Mediator`, named pipelines, `MediatorManifest` version 2, `AddGeneratedMediator()`. |
 | `timewarp-mediator-analyzers` | none (asset of `TimeWarp.Mediator`) | `net11.0` | [TWM analyzer](documentation/diagnostics.md) |
 
@@ -57,9 +57,8 @@ One generated dispatcher. A host references `TimeWarp.Mediator` and
 `Send(object)` and `Publish(object)` are the boxing paths. There is no reflection dispatcher,
 no `CreateStream`, and no `TimeWarpMediatorProfile`.
 
-`MediatorManifest` (version 2, no profile field) exposes per-request kind, response, scope,
-and the ordered behavior list. The host assembly is marked
-`[assembly: GeneratedMediator(typeof(Mediator))]`.
+The internal `MediatorManifest.Json` document (version 2) lists each request's kind, response,
+scope and ordered behaviors. It has no profile field. Nuru reads the MSBuild properties `TimeWarpMediatorGenerator` and `TimeWarpMediatorNamespace` to detect the generated mediator and locate its namespace.
 
 See `documentation/architecture.md` and `documentation/diagnostics.md`.
 
