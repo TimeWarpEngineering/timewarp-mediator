@@ -17,6 +17,8 @@ Correct the documentation and delete the analyzer's leftover package files
 
 ## Session
 
+2026-12-26 — Address round 3 findings M5 and M6 on graph construction and the beta.14 build dependencies.
+
 2026-12-26 — Resume with task 066 now merged alongside 065 and 073.
 
 2026-12-26 — Implement task 070 in the claimed worktree.
@@ -87,6 +89,13 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `request-handler-analyzer-tests.cs` passed 7 cases.
 - `send-scope-analyzer-tests.cs` passed 21 cases.
 - `ganda repo audit --fix` passed with 45 checks passing and one warning about the separate live task 072 worktree.
+
+#### Round 3 fixes
+
+- M5. Smoke by tracing the compilation-end action in `RequestHandlerAnalyzer`. Expect request pattern checks before the generated-handler guard and graph access after it. Confirmed.
+- M6. Compare the beta.14 Build section with `Directory.Packages.props`. Expect all seven tool pins to match. All matched. Nuru beta.31 permits Build.Tasks beta.4, so the notes describe the actual pins without claiming they are all minimums.
+- `./bin/dev build` passed with zero warnings and errors. Only prose and a comment changed. Neither finding names a test file, so no targeted tests applied.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
 
 ### Review disposition
 

@@ -21,8 +21,8 @@
 // Membership and the graph are built lazily, on the first typed Send or host Publish or at compilation end,
 // never in CompilationStart: a compilation with no dispatches and no end analysis (IDE without full
 // solution analysis) never pays for them. A generator host builds the graph at compilation end only
-// when a generated handler or request pattern is declared. Both honor the analysis
-// cancellation token.
+// when the host declares a generated handler. Request pattern checks do not use the graph.
+// Both membership and graph construction honor the analysis cancellation token.
 // In a generator host the generator owns graph errors. The analyzer checks Send and Publish calls and
 // validates generated declarations. A missing declared handler is
 // visible only after every generator has run, so this analyzer reports it in a generator host too.
