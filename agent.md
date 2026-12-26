@@ -83,7 +83,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 - `TimeWarp.Mediator`: `net11.0` only (since 15.0.0-beta.9)
 - `TimeWarp.Mediator.Generators` and the analyzer project: `net11.0` (since 15.0.0-beta.9). The .NET 11 SDK compiler runs on .NET 11 and loads them. Visual Studio and .NET Framework MSBuild are not supported. RS1041 (compiler extension not on `netstandard2.0`) is off in those two projects only (Steven 2026-11-14)
 - Tests, benchmarks, samples, and the package smoke consumer: `net11.0`
-- Dev CLI (`tools/dev-cli/dev.cs`): `net11.0`, pinned with `#:property TargetFramework=net11.0`. `TimeWarp.Nuru` 4.0.0-beta.28 ships `lib/net11.0` only. `global.json` pins the GA SDK `11.0.100` (`rollForward: latestFeature`). CI installs `11.0.x` on the GA channel only.
+- Dev CLI (`tools/dev-cli/dev.cs`): `net11.0`, pinned with `#:property TargetFramework=net11.0`. `TimeWarp.Nuru` ships `lib/net11.0` only. `global.json` pins the GA SDK `11.0.100` (`rollForward: latestFeature`). CI installs `11.0.x` on the GA channel only.
 
 ### Key Dependencies
 
@@ -92,7 +92,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 
 ### Build Properties
 
-- `Directory.Build.props` (root): nullable, strict features, banned-API analyzer, Source Link,
+- `Directory.Build.props` (root): nullable, strict features, banned-API analyzer,
   and `TreatWarningsAsErrors`. `tests/` and `samples/` set `TreatWarningsAsErrors` back to
   `false`. The AOT sample sets it back to `true` so trim and AOT warnings fail publish.
   Product assemblies are unsigned. The reflection runtime's `.snk` left with that package
@@ -101,6 +101,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
   strong-name key. A consumer that is itself strong-named still binds: the generator reads
   the host name and public key from the compilation.
 - `source/Directory.Build.props`: the single `<Version>` and the shared package metadata.
+  The SDK supplies the GitHub Source Link provider. This file sets `PublishRepositoryUrl` and `EmbedUntrackedSources`.
   `dev check-version` and `dev release` read that version for `TimeWarp.Mediator` and
   `TimeWarp.Mediator.Generators`.
 - No repo-wide `LangVersion` pin: `net11.0` projects, including the generator and analyzer,
