@@ -10,6 +10,7 @@
 ## Session
 
 2026-12-26. Checked task 058 recommendations T5, decisions and disposition RR-emission-10 against the current emitter. Both overloads still directly forward the lone notification. Its single-handler method can throw during resolution or Handle, while multiple handlers use async and multiple notification types have a catch.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:01:53Z
 
 ## Results
 
