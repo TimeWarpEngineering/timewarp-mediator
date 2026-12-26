@@ -13,10 +13,19 @@
 
 Tasks 074 and 078 are done and 085 is in the backlog. T23 and RR-emission-06 still apply at cc7a1d45. EmitChainStep repeats the identity check for each reference service.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T03:04:03Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 24ff91a5-e91b-4a6b-85c8-8d6769e2c3ea, max-turns 80, artifacts verdict.json, disposition.md — 2026-12-26T03:05:58Z
 
 ## Results
 
 Each dispatcher with behavior chains now emits one private ChainStep<T> struct. Reference steps keep a typed field and switch the volatile delegate to the cached method only after resolving the same instance twice. Value steps call the static resolver on every invocation. The compilation test checks that the behavior and handler share one identity check.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster `general`, reviewer claude-opus-5-6, reviewed commit 5c0606c1.
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open 0.
+- Disposition: `accepted-exceptions`. M1: the Design region of `mediator-emitter.chain.cs` does not say why `ChainStep<T>.Cached` needs no `volatile` or why it stores `T` directly. Comment only; the reasons are in Notes below.
+- The reviewer ran no gate, test or benchmark. `chain-lifetime-tests.cs` was compiled but not run before review, so CI is its first run.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -32,3 +41,7 @@ Each dispatcher with behavior chains now emits one private ChainStep<T> struct. 
 ### Notes
 
 The first implementation used a volatile object field and cast on cached calls. State-pipeline regressed from 96.414 to 101.952 ns (+5.74% outside ±3.5%). The retained implementation stores T directly. Only reference services use that field. The volatile Next delegate publishes the cached path.
+
+## Review
+
+- Round 1: Done
