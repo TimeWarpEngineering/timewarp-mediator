@@ -1,9 +1,7 @@
 {
   "files": {
     "Directory.Build.props": {
-      "CS1591": 1,
-      "CS1701": 1,
-      "CS1702": 1
+      "CS1591": 1
     },
     "samples/Directory.Build.props": {
       "RS0030": 1

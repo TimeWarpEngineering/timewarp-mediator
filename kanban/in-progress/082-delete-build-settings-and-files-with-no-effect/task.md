@@ -6,9 +6,9 @@ Several build settings and files do nothing.
 
 ## Checklist
 
-- [ ] Delete the unread properties in `msbuild/repository.props`, `.agents/collaboration/readme.md`, and the unused `.gitignore` entries. Keep `RepositoryRoot` and the entries the audit requires.
-- [ ] Delete `Deterministic`, the CS1701 and CS1702 entries in `NoWarn`, and the Source Link package.
-- [ ] **Done when:** a pack from before and one from after carry the same repository commit and source mapping.
+- [x] Delete the unread properties in `msbuild/repository.props`, `.agents/collaboration/readme.md`, and the unused `.gitignore` entries. Keep `RepositoryRoot` and the entries the audit requires.
+- [x] Delete `Deterministic`, the CS1701 and CS1702 entries in `NoWarn`, and the Source Link package.
+- [x] **Done when:** a pack from before and one from after carry the same repository commit and source mapping.
 
 ## Constraints
 
