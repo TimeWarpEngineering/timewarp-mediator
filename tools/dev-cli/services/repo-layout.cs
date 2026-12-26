@@ -13,7 +13,6 @@
 // Every nupkg carries the Apache-2.0 notice for the MediatR-derived code and the Unlicense text.
 // LibTargetFrameworks is the exact lib/ folder set each package may ship; a stray or missing
 // folder changes what consumers resolve.
-// SampleExpectedOutput is stdout a sample must print besides exiting 0; other samples need only exit 0.
 // ReadVersion reads the single <Version> from source/Directory.Build.props.
 #endregion
 
@@ -55,12 +54,6 @@ internal static class RepoLayout
 
   internal const string PackageSmokeProject =
     "tests/timewarp-mediator-package-smoke/timewarp-mediator-package-smoke.csproj";
-
-  internal static readonly Dictionary<string, string> SampleExpectedOutput = new(StringComparer.Ordinal)
-  {
-    ["timewarp-mediator-examples-aot"] = "aot-pong",
-    ["timewarp-mediator-examples-named-pipelines"] = "server:hello"
-  };
 
   internal static string? ReadVersion(string repoRoot)
   {

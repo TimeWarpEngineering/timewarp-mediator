@@ -120,9 +120,9 @@ Handler discovery:
   display name. That order is the notification order and the order in a TWM002 message.
 
 The AOT sample (`samples/timewarp-mediator-examples-aot`) publishes with `PublishAot`,
-`IsAotCompatible`, and trim and AOT analyzers as errors. It calls `AddGeneratedMediator()`,
-resolves `IMediator` from a scope, and runs a pipeline behavior. Behaviors are woven on that
-path.
+which enables the trim and AOT analyzers. Warnings fail the build. The sample calls
+`AddGeneratedMediator()`, resolves `IMediator` from a scope, checks the woven behavior on
+both sends, and verifies that a notification reaches its handler once.
 
 ## Requests another generator emits
 

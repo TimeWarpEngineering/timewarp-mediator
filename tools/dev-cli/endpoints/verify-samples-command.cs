@@ -2,16 +2,9 @@
 // Verify sample projects compile and run
 #endregion
 #region Design
-// Samples are also in timewarp-mediator.slnx, so `dev build` already compiles
-// them; `dev workflow` passes --no-build and only runs them. Standalone, the
-// command builds each samples/**/*.csproj first (every TargetFrameworks entry).
-// Every Exe sample then runs once per framework with `dotnet run -f <tfm>
-// --no-build` and must exit 0; RepoLayout.SampleExpectedOutput adds a stdout
-// check for the generated-stack samples (aot, named-pipelines). The AOT sample
-// is the exception: `dotnet run` does not exercise PublishAot, so this command
-// publishes it per framework into its own output directory and runs that native
-// binary. A sample that hangs fails after SampleTimeout. NativeAOT publish gets
-// AotPublishTimeout.
+// Workflow already builds the solution. Standalone verification builds all projects,
+// including sample generators. Both paths publish and run every executable per framework.
+// Each sample checks its own results and returns a nonzero exit code on failure.
 #endregion
 
 namespace DevCli.Commands;
@@ -19,14 +12,13 @@ namespace DevCli.Commands;
 [NuruRoute("verify-samples", Description = "Verify code samples compile and run")]
 public sealed class VerifySamplesCommand : ICommand<Unit>
 {
-  [Option("no-build", Description = "Run the samples without building them first")]
+  [Option("no-build", Description = "Skip the initial build and still publish each executable")]
   public bool NoBuild { get; set; }
 
   public sealed class Handler : IRequestHandler<VerifySamplesCommand, Unit>
   {
     private static readonly TimeSpan SampleTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan AotPublishTimeout = TimeSpan.FromMinutes(10);
-    private const string AotSampleName = "timewarp-mediator-examples-aot";
 
     private readonly ITerminal Terminal;
 
@@ -73,7 +65,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
       foreach (string project in runnable)
       {
-        string sampleName = Path.GetFileNameWithoutExtension(project);
         string[] frameworks = ReadTargetFrameworks(project);
         if (frameworks.Length == 0)
         {
@@ -84,10 +75,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
         foreach (string framework in frameworks)
         {
-          bool ran = sampleName == AotSampleName
-            ? await PublishAndRunAotAsync(repoRoot, project, framework, ct)
-            : await RunAsync(repoRoot, project, framework, ct);
-          if (!ran)
+          if (!await PublishAndRunAotAsync(repoRoot, project, framework, ct))
           {
             return Unit.Value;
           }
@@ -130,7 +118,8 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       CancellationToken cancellationToken)
     {
       string relativePath = Path.GetRelativePath(repoRoot, project);
-      string outputDir = Path.Combine(repoRoot, "artifacts", "publish", AotSampleName, framework);
+      string sampleName = Path.GetFileNameWithoutExtension(project);
+      string outputDir = Path.Combine(repoRoot, "artifacts", "publish", sampleName, framework);
       Terminal.WriteLine($"Publishing {relativePath} ({framework}, NativeAOT)...");
 
       using CancellationTokenSource publishTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -162,7 +151,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         return false;
       }
 
-      string binary = Path.Combine(outputDir, AotSampleName);
+      string binary = Path.Combine(outputDir, sampleName);
       if (OperatingSystem.IsWindows())
       {
         binary += ".exe";
@@ -194,54 +183,10 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         return false;
       }
 
-      return AcceptSampleOutput(runCommandOutput, AotSampleName, relativePath);
-    }
-
-    private async Task<bool> RunAsync(string repoRoot, string project, string framework, CancellationToken cancellationToken)
-    {
-      string relativePath = Path.GetRelativePath(repoRoot, project);
-      string sampleName = Path.GetFileNameWithoutExtension(project);
-      Terminal.WriteLine($"Running {relativePath} ({framework})...");
-
-      using CancellationTokenSource timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-      timeoutCancellationTokenSource.CancelAfter(SampleTimeout);
-
-      CommandOutput runCommandOutput;
-      try
+      if (runCommandOutput.ExitCode != 0)
       {
-        runCommandOutput = await DotNet.Run()
-          .WithProject(project)
-          .WithConfiguration("Release")
-          .WithFramework(framework)
-          .WithNoBuild()
-          .WithNoValidation()
-          .CaptureAsync(timeoutCancellationTokenSource.Token);
-      }
-      catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-      {
-        Terminal.WriteErrorLine($"Sample timed out after {SampleTimeout.TotalSeconds:0}s: {relativePath}".Red());
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      return AcceptSampleOutput(runCommandOutput, sampleName, relativePath);
-    }
-
-    private bool AcceptSampleOutput(CommandOutput sampleCommandOutput, string sampleName, string relativePath)
-    {
-      if (sampleCommandOutput.ExitCode != 0)
-      {
-        Terminal.WriteErrorLine(sampleCommandOutput.Combined);
-        Terminal.WriteErrorLine($"Sample exited {sampleCommandOutput.ExitCode}: {relativePath}".Red());
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      if (RepoLayout.SampleExpectedOutput.TryGetValue(sampleName, out string? expected)
-        && !sampleCommandOutput.Stdout.Contains(expected, StringComparison.Ordinal))
-      {
-        Terminal.WriteErrorLine(sampleCommandOutput.Combined);
-        Terminal.WriteErrorLine($"Sample output is missing '{expected}': {relativePath}".Red());
+        Terminal.WriteErrorLine(runCommandOutput.Combined);
+        Terminal.WriteErrorLine($"Sample exited {runCommandOutput.ExitCode}: {relativePath}".Red());
         Environment.ExitCode = 1;
         return false;
       }
