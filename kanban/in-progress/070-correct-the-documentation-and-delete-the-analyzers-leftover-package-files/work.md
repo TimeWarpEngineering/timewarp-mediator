@@ -71,6 +71,13 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `unit-value-task-tests.cs` passed 3 cases with `dotnet vstest tests/timewarp-mediator-generators-tests/bin/Release/net11.0/timewarp-mediator-generators-tests.dll --TestCaseFilter:FullyQualifiedName~UnitValueTaskTests`.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
+### Review disposition
+
+- Outcome: clean, after 2 rounds at effort 2 with the `general` reviewer.
+- Final counts: 0 open, 4 fixed (1 suggestion, 3 nits), 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
