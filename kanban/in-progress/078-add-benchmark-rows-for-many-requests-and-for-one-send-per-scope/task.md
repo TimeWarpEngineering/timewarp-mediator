@@ -11,8 +11,8 @@ The benchmarks do not cover a large set of requests, or one send in each new sco
 
 ## Checklist
 
-- [ ] Add two rows: a send of the last of about 100 requests, and one send in a new scope through a chain.
-- [ ] Change the emission only if the numbers justify it, and in a separate task.
+- [x] Add two rows: a send of the last of about 100 requests, and one send in a new scope through a chain.
+- [x] Change the emission only if the numbers justify it, and in a separate task.
 
 ## Constraints
 
