@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-26
 **Outcome:** accepted-exceptions
-**Rounds:** 4
+**Rounds:** 5
 **Final open count:** 0
 
 ## Summary
 
-M1 to M6 are fixed. Round 4 reviewed the fix for M5 and M6 in 2572bfa3 and recorded one new nit, M7, as wontfix.
+M1 to M6 are fixed. Round 4 reviewed the fix for M5 and M6 in 2572bfa3 and recorded one new nit, M7, as wontfix. Round 5 reviewed the merges 71fef71a and ef31359c and raised no new finding.
 
 ## Exception log
 
