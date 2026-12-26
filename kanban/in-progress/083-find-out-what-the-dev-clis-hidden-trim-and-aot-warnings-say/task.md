@@ -17,3 +17,11 @@ The dev CLI hides two warnings with a comment that says they do not apply. They 
 ## Notes
 
 Steven approved filing this on 2026-12-25. It is recommendation T27 of the repository review in task 058. Read `repo-review/recommendations.md` and `repo-review/decisions.md` there, and the findings RR-tooling-11 in `repo-review/disposition.md`, first. The review looked at the code of snapshot 202c76e8, so check that each place still looks the same.
+
+## Resume note
+
+2026-12-26
+
+```text
+The blocker is resolved. The fleet-template item is now its own card, TimeWarpEngineering/timewarp-ganda#936, and the checklist item in task.md is ticked with that reference. Remove the Blocked section from work.md and point its Fleet template section at that card. The mediator change itself is complete, so make no other edits.
+```
