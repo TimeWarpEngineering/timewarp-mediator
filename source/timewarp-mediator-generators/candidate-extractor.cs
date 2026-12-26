@@ -206,7 +206,7 @@ internal static partial class CandidateExtractor
       return null;
     }
 
-    INamedTypeSymbol? scope = MessageGraphBuilder.ResolveScope(type);
+    INamedTypeSymbol? scope = PipelineScope.ResolveScope(type);
     return new TypeFact(
         model,
         matches,
@@ -279,7 +279,7 @@ internal static partial class CandidateExtractor
 
   private static TypeModel? ScopeModel(INamedTypeSymbol message, Compilation compilation)
   {
-    INamedTypeSymbol? scope = MessageGraphBuilder.ResolveScope(message);
+    INamedTypeSymbol? scope = PipelineScope.ResolveScope(message);
     return scope is null ? null : TypeModels.Create(scope, compilation);
   }
 
