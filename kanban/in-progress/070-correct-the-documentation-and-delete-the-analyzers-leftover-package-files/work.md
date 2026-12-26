@@ -128,10 +128,10 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 
 ### Review disposition
 
-- Outcome: accepted-exceptions. Round 4 confirmed that 2572bfa3 fixes M5 and M6, and recorded one new nit, M7, as wontfix.
+- Outcome: accepted-exceptions. Round 4 confirmed that 2572bfa3 fixes M5 and M6, and recorded one new nit, M7, as wontfix. Round 5 reviewed the two merges of origin/master (71fef71a and ef31359c) and raised nothing new.
 - M7, `request-handler-analyzer.cs:24`: the Design comment says "when the host declares a generated handler", but the check also covers referenced member assemblies. The reviewer accepted it because the code is right and a comment word does not justify another fix pass. Suggested wording for the next edit of that file: "when the host or a member assembly declares a generated handler".
-- Counts after 4 rounds with the `general` reviewer (round 4 at effort 1): 0 open, 6 fixed (1 suggestion, 5 nits), 1 wontfix (nit).
-- Records: `review/review-framework.md`, `review/disposition.md` and `review/round-1/` to `review/round-4/`.
+- Counts after 5 rounds with the `general` reviewer (effort 1): 0 open, 6 fixed (1 suggestion, 5 nits), 1 wontfix (nit).
+- Records: `review/review-framework.md`, `review/disposition.md` and `review/round-1/` to `review/round-5/`.
 
 ## Review
 
@@ -139,7 +139,7 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - Round 2: Done
 - Round 3: Blocked — open M5, M6
 - Round 4: Done
-
+- Round 5: Done
 ## Parked
 
 2026-12-26 at verify: The task branch still conflicts with origin/master (c0a8de2d2) in source/timewarp-mediator-analyzers/message-graph-builder.cs, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
