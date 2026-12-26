@@ -19,7 +19,7 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 |---|---|
 | `./bin/dev build [--clean] [--quiet]` | Build `timewarp-mediator.slnx` |
 | `./bin/dev test [--no-build] [--quiet]` | Run the test suite |
-| `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs, the TWM001–TWM004 analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong` |
+| `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs, the TWM analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong` |
 | `./bin/dev verify-samples [--no-build]` | Build every `samples/**/*.csproj`, then run each Exe sample and require exit code 0 (aot and named-pipelines also check their output) |
 | `./bin/dev benchmark list` | Named TimeWarp rows of the comparison host (unit `ns`). `--json` prints `{name, description, unit}`. Empty would mean this repo is outside a perf sweep |
 | `./bin/dev benchmark run <name> --base <git-ref>` | Build that row at the base commit and at the working tree, then print one `dev-benchmark/v1` JSON verdict (ratio, noise band, `win` / `noise` / `regression`) on stdout. Not part of `workflow`. The weekly `benchmark` job is a plumbing smoke of `interface-send` against `HEAD` (the commit compared with itself). It prints a noise-band reading and does not fail when the verdict is `regression`. It is not a pull-request check |
@@ -43,9 +43,9 @@ dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generator
 
 | Project | Package | Target | Contents |
 |---|---|---|---|
-| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM001–TWM004 and TWM012 analyzer |
-| `timewarp-mediator-generators` | `TimeWarp.Mediator.Generators` | `net11.0` | Source generator: compile-time message graph, `internal sealed Mediator`, named pipelines, `MediatorManifest` version 2, `AddGeneratedMediator()`. Reports TWM007, TWM008, TWM010, TWM011, TWM001–TWM003 in a host, and TWM012 when a declared handler name is not a constant or not a type name |
-| `timewarp-mediator-analyzers` | none (asset of `TimeWarp.Mediator`) | `net11.0` | TWM001–TWM004 and TWM012. Not a NuGet package |
+| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM analyzer |
+| `timewarp-mediator-generators` | `TimeWarp.Mediator.Generators` | `net11.0` | Source generator: compile-time message graph, `internal sealed Mediator`, named pipelines, `MediatorManifest` version 2, `AddGeneratedMediator()`. |
+| `timewarp-mediator-analyzers` | none (asset of `TimeWarp.Mediator`) | `net11.0` | [TWM analyzer](documentation/diagnostics.md) |
 
 ### Dispatcher
 
@@ -67,7 +67,7 @@ See `documentation/architecture.md` and `documentation/diagnostics.md`.
 
 - `timewarp-mediator-generators-tests`: generator golden files and dispatch tests
 - `timewarp-mediator-generators-compilation-tests`: compilation, host dispatch, and incrementality (`Cached` on an unrelated edit)
-- `timewarp-mediator-analyzers-tests`: TWM001–TWM004
+- `timewarp-mediator-analyzers-tests`: analyzer diagnostics
 - `timewarp-mediator-benchmarks-comparison`: the comparison host. `./bin/dev benchmark run <name>` measures one TimeWarp row (`--metric`). `dotnet run` with no `--metric` is the manual BenchmarkDotNet ranking against MediatR and martinothamar. The scoped martinothamar peer is a separate project so that compilation has one ServiceLifetime.
 - `timewarp-mediator-package-smoke`: outside-consumer smoke over the packed nupkgs; not in the slnx, run by `dev pack`
 
@@ -96,9 +96,8 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
   and `TreatWarningsAsErrors`. `tests/` and `samples/` set `TreatWarningsAsErrors` back to
   `false`. The AOT sample sets it back to `true` so trim and AOT warnings fail publish.
   Product assemblies are unsigned. The reflection runtime's `.snk` left with that package
-  (review F16). Analyzer and generator `InternalsVisibleTo` entries stay so the generator and
-  the incrementality tests can see internal symbols. Those entries are not a product
-  strong-name key. A consumer that is itself strong-named still binds: the generator reads
+  (review F16). The generator grants `InternalsVisibleTo` to its compilation tests.
+  A consumer that is itself strong-named still binds: the generator reads
   the host name and public key from the compilation.
 - `source/Directory.Build.props`: the single `<Version>` and the shared package metadata.
   `dev check-version` and `dev release` read that version for `TimeWarp.Mediator` and
@@ -110,7 +109,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
   `TimeWarpMediatorNamespace` (default `TimeWarp.Mediator.Generated`; the generator reads this),
   `TimeWarpMediatorAssembly` (default `true`; the analyzer reads this for membership; `false`
   does not stop emission), `TimeWarpMediatorGenerator` (`true` on a generator reference; the
-  analyzer then skips TWM001–TWM003). A library avoids emission by not referencing
+  analyzer then skips graph checks owned by the generator). A library avoids emission by not referencing
   `TimeWarp.Mediator.Generators`. `TimeWarpMediatorProfile` and `TimeWarpMediatorAssemblyName`
   are removed. Host identity comes from the compilation.
 

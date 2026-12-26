@@ -6,7 +6,7 @@
 // Equatable so the generator's options step caches: an edit that leaves the build properties alone
 // does not invalidate anything downstream of it. IsGeneratorHost comes from the generator package's
 // props (TimeWarpMediatorGenerator=true): the analyzer then knows the generator reports
-// TWM001–TWM003 in this compilation and does not report them again.
+// graph errors in this compilation and does not report them again.
 #endregion
 
 namespace TimeWarp.Mediator.Analyzers;

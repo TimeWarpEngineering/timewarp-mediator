@@ -22,8 +22,7 @@
 // (internal in a referenced member without InternalsVisibleTo) is not bound and is TWM007,
 // never CS0122 in generated code; its message is then not TWM001. Generated senders and
 // publishers name that marker. [MediatorBehavior] entries that are not pipeline behaviors or
-// close over no request are TWM010/TWM011. Those land in GeneratorDiagnostics so the analyzer
-// stays TWM001–TWM004.
+// close over no request produce warnings in GeneratorDiagnostics. Only the generator reports them.
 // Diagnostic locations are limited to this compilation's syntax trees: analyzers and generators
 // may not report into another project's source.
 // GeneratedHandlerAttribute on a concrete request names a handler. A symbol that exists is bound

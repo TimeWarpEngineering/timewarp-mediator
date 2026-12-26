@@ -8,7 +8,7 @@
 // The package smoke project sits outside the slnx because it restores the
 // packed nupkgs from artifacts/packages, so it can only build after pack.
 // Two nupkgs: TimeWarp.Mediator (lib/net11.0, plus the
-// TWM001–TWM004 analyzer) and TimeWarp.Mediator.Generators.
+// TWM analyzer) and TimeWarp.Mediator.Generators.
 // The analyzer project is not packed on its own.
 // Every nupkg carries the Apache-2.0 notice for the MediatR-derived code and the Unlicense text.
 // LibTargetFrameworks is the exact lib/ folder set each package may ship; a stray or missing

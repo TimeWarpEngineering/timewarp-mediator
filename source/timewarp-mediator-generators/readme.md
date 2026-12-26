@@ -5,13 +5,11 @@ Source generator for TimeWarp Mediator 15.0. It emits one internal mediator. `Se
 ## Install
 
 ```bash
-dotnet add package TimeWarp.Mediator --version 15.0.0-beta.12
-dotnet add package TimeWarp.Mediator.Generators --version 15.0.0-beta.12
+dotnet add package TimeWarp.Mediator --prerelease
+dotnet add package TimeWarp.Mediator.Generators --prerelease
 ```
 
-Without `--version`, `dotnet add package TimeWarp.Mediator` resolves 14.0.0, the reflection runtime. Drop the flag when 15.0 is the stable package.
-
-Generators does not bring `TimeWarp.Mediator` with it. Keep both on the same version. TWM001–TWM004 and TWM012 ship inside `TimeWarp.Mediator`. This package reports TWM007, TWM008, TWM010, and TWM011, and in a generator host it also reports TWM001–TWM003. A `GeneratedHandlerAttribute` whose handler name is not a constant, or is not a type name, is TWM012 from this package. An attribute in another assembly is read from a constructor parameter named `handlerTypeName`. The missing-type half of TWM012, and a named type that is not an `IRequestHandler`, are reported by the analyzer after every generator has run. A `GeneratedRequestPatternAttribute` that cannot be read or expanded is TWM013 from this package; its declared requests get `Send` arms like any discovered request, and the analyzer reports TWM013 when they drift from what the other generator emits.
+Reference both packages at the same version. The generator checks that a declared handler name is a constant and a valid type name. For attributes from another assembly it reads the constructor parameter `handlerTypeName`. After generation the [TWM analyzer](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/diagnostics.md) checks that the declared handlers and requests exist and match their contracts.
 
 ## Example
 
@@ -43,7 +41,7 @@ The host that references this package is a graph member. A library opts in with 
 
 - Handlers and `ISender` / `IPublisher` return `ValueTask`. Behaviors take `MessageHandlerDelegate<TRequest, TResponse>` and call `next(request, cancellationToken)`.
 - `TimeWarp.Mediator` and this generator target net11.0 only (since 15.0.0-beta.9). `net10.0` consumers stay on 15.0.0-beta.8 or earlier. Build with the .NET 11 SDK (11.0.100 or later) and `dotnet build`. Visual Studio and .NET Framework MSBuild are not supported. The SDK compiler must be at least the Roslyn version the packages reference; an older SDK reports CS8032/CS9057 and the generator emits nothing.
-- A missing or duplicate handler is a build error (TWM001, TWM002).
+- A missing or duplicate handler is a build error.
 - `TimeWarpMediatorProfile` is removed. Tooling reads `[assembly: GeneratedMediator(typeof(Mediator))]` and `MediatorManifest` version 2.
 
 Steps: [Migration to 15.0](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/migration.md).

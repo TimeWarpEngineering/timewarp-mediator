@@ -1,5 +1,5 @@
 #region Purpose
-// Analyzer-only TWM001–TWM004. Libraries reference this package without running the generator.
+// Check message graphs, typed sends and declarations supplied by other generators.
 #endregion
 
 #region Design
@@ -17,10 +17,10 @@
 // Membership and the graph are built lazily, on the first ISender.Send call or at compilation end,
 // never in CompilationStart: a compilation with no sends and no end analysis (IDE without full
 // solution analysis) never pays for them. A generator host builds the graph at compilation end only
-// when some type carries a GeneratedHandlerAttribute-derived attribute. Both honor the analysis
+// when a generated handler or request pattern is declared. Both honor the analysis
 // cancellation token.
-// In a generator host (TimeWarpMediatorGenerator=true) the generator reports TWM001–TWM003, so
-// this analyzer keeps only TWM004 there. TWM012 is the exception: a missing declared handler is
+// In a generator host the generator owns graph errors. The analyzer checks typed sends and
+// validates generated declarations. A missing declared handler is
 // visible only after every generator has run, so this analyzer reports it in a generator host too.
 // An unreadable HandlerTypeName is left to the generator in that host.
 // TWM013 for a GeneratedRequestPatternAttribute expansion is reported here in a generator host
@@ -67,7 +67,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
                   : null,
               LazyThreadSafetyMode.ExecutionAndPublication);
 
-      // The generator reports TWM001–TWM003 in its own host; reporting them here too doubles them.
+      // The generator already reports graph errors in its own host.
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {

@@ -1,10 +1,9 @@
 #region Purpose
-// TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, TWM012, and TWM013 descriptors shared by the analyzer and the generator.
-// TWM007, TWM008, TWM010, and TWM011 are generator-only: they describe what the host's generated mediator emits.
+// Shared diagnostic definitions. See documentation/diagnostics.md for reporters and fixes.
 #endregion
 
 #region Design
-// TWM001–TWM003 are reported from a compilation-end action in RequestHandlerAnalyzer, so they
+// Graph errors reported at compilation end by RequestHandlerAnalyzer
 // carry WellKnownDiagnosticTags.CompilationEnd. Every descriptor links to its section in
 // documentation/diagnostics.md.
 // TWM013 has two reporters. The generator reports a GeneratedRequestPatternAttribute it cannot
