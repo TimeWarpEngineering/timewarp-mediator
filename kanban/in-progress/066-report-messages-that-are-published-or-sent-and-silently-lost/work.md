@@ -10,15 +10,22 @@ Some arguments to `Publish` and `Send` reach no handler, and nobody is told.
 
 2026-12-26. Checked task 058 decisions and findings against the analyzer after task 065.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:34:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session bd2dd938-f558-45f3-ab89-083aa55930bb, max-turns 120, artifacts verdict.json — 2026-12-26T01:37:02Z
+- Fix pass for M1–M3. Document both build errors and test interface arguments and unscoped handlers in a generator host.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:39:17Z
 
 ## Results
 
-The analyzer reports TWM015 when a class or struct without a message interface implicitly reaches the object overload of Send or Publish. In generator hosts, TWM016 reports Publish calls whose matching handlers all belong to other pipelines. Explicit object dispatch and notifications with no subscribers remain valid. The analyzer Design region and diagnostic guide document both rules.
+The analyzer reports TWM015 when a class or struct without a message interface implicitly reaches the object overload of Send or Publish. In generator hosts, TWM016 reports Publish calls whose matching handlers all belong to other pipelines. Explicit object dispatch and notifications with no subscribers remain valid. The analyzer Design region and diagnostic guide document both rules. The beta.14 release notes explain how to resolve the new build errors.
 
 ### How to validate
 
-- Smoke — Compile calls with a plain class and struct, then repeat with object variables and explicit object casts. Publish a derived notification through scoped and unscoped publishers with a base handler in one pipeline, then add a handler in the second pipeline.
-- Expect — Only the implicit non-message calls produce TWM015. Only generator hosts produce TWM016, and only where handlers exist exclusively in other pipelines.
+- Smoke — Compile calls with a plain class and struct, then repeat with object variables and explicit object casts. Publish a derived notification through scoped and unscoped publishers with a base handler in one pipeline, then add a handler in the second pipeline. Publish an INotification and a concrete Note through a client publisher with only an unscoped Note handler, then add a client handler for another implementation.
+- Expect — Only the implicit non-message calls produce TWM015. Only generator hosts produce TWM016, and only where handlers exist exclusively in other pipelines. Both client calls initially name the unscoped handler pipeline. After adding the client handler, only the concrete Note call fails.
 - `./bin/dev build` passed with zero warnings and errors.
-- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs it. Supplemental `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --TestCaseFilter:FullyQualifiedName~SendScopeAnalyzerTests` passed all 20 tests.
-- `ganda repo audit --fix` passed all 46 checks with no warnings.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs it. Supplemental `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --TestCaseFilter:FullyQualifiedName~SendScopeAnalyzerTests` passed all 21 tests after the fix pass.
+- `ganda repo audit --fix` passed with 45 checks passing, zero failures and one informational warning about the separate live task 070.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
