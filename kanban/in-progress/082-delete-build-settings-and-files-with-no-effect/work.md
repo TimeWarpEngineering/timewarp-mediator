@@ -10,6 +10,12 @@ Delete build settings and files with no effect
 
 - Implementation on 2026-12-26 in the task 082 claim. Checked task 058 T26 and RR-tooling-08 against snapshot 202c76e8.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:05:34Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 451ee767-8715-4b9c-a9b1-efb3c68a8208, max-turns 120, artifacts verdict.json — 2026-12-26T02:07:44Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T02:09:39Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -19,10 +25,12 @@ SDK 11.0.101 sets Deterministic in Microsoft.NET.Sdk.props, adds 1701 and 1702 i
 
 Removed nine unused path and name properties, the collaboration placeholder and legacy ignore patterns. The build now relies on SDK defaults for deterministic output, two compiler warning exclusions and GitHub Source Link. Both packs retained the same repository metadata and source mapping.
 
+Round 1 fixes restored the MediatR change notice on line 1 of `.gitignore` (M1) and corrected the Nuru and Source Link guidance in `agent.md` (M2). The implementation audit (`ganda repo audit --fix`) updated `TimeWarp.Build.Tasks` from 2.0.1-beta.4 to 2.0.1-beta.5, `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` from 4.0.0-beta.28 to 4.0.0-beta.31, and `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` from 3.0.0-beta.17 to 3.0.0-beta.18 (M3). The initial build preceded those updates. The final pack and the fix pass build used the dev CLI rebuilt with the new pins.
+
 ### How to validate
 
 - Smoke — Run `./bin/dev pack` before and after applying the product diff at the same HEAD. Save the first artifacts/packages directory and source projects' Release Source Link JSON before repacking.
 - Expect — Both package layouts pass and the smoke consumer returns package-pong. Compare the nuspec repository attributes and verify the same Source Link JSON in both symbols packages' portable PDBs.
-- `./bin/dev build` passed with zero warnings and errors. No test files or executable code changed.
+- `./bin/dev build` passed with zero warnings and errors in both the initial implementation and the fix pass. No test files changed or were named in the findings.
 - `./bin/dev pack` passed before and after. Both nupkgs and the snupkg retained commit 35055a69e95bb53cd5f87f50cc3b286212fc8ea6. All three source projects' maps matched byte for byte and both packaged PDBs contained the same library map.
-- `ganda repo audit --fix` passed 45 checks with zero failures and one informational notice about the separate task 070 walk. The audited tree also passed the pack and metadata comparison.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one informational notice about the separate task 070 walk. The audited tree also passed the pack and metadata comparison. The fix pass audit passed all 46 checks with zero warnings.
