@@ -28,6 +28,11 @@ The package smoke now proves that the packed analyzer rejects an unscoped send o
 - `tests/timewarp-mediator-generators-tests/dispatch-soundness-tests.cs` compiled. No standalone guard. CI checks the ScopeProbe behavior in JSON.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and one kanban-landed warning for the separate live task 077.
 
+### Review disposition
+
+Clean after two rounds at effort 1 with the `general` reviewer. Two suggestions (M1, M2) and one nit (M3) were raised and fixed. None are open or `wontfix`. See `review/review-framework.md` and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
