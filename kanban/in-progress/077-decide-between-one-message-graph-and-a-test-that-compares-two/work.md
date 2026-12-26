@@ -27,14 +27,17 @@ CandidateGraph.Create consumes incremental facts, closes behaviors and emits sou
 
 The generator links its own copy of Membership and MembershipOptions. The project reference alias selects the analyzer's copy. The test calls its builder directly because the host analyzer defers TWM001–003 to the generator. The first smoke run caught a misplaced alias in embedded sources. It was removed before the passing run.
 
+Round 1 fixes addressed M1 and M2. The marked library needs a listener for the scoped notification to appear in both graphs. The first run caught its absence (24/25). Added the scoped listener and recorded the decision to keep both graphs in the test file's Design region.
+
 ## Results
 
-Kept both discovery paths and added tests that run them on the same Roslyn compilation. Ten existing host shapes compare assembly membership, request scopes and notification scopes against the emitted manifest. A separate fixture checks missing handlers, duplicate handlers and conflicting scopes, including diagnostic messages and locations.
+Kept both discovery paths and added tests that run them on the same Roslyn compilation. Eleven host shapes compare assembly membership, request scopes and notification scopes against the emitted manifest. The reference fixture checks that only the marked library joins the host and contributes its request and scoped notification. A derived handler inherits its concrete base binding once, while a different response produces TWM002. A separate fixture checks missing handlers, duplicate handlers and conflicting scopes, including diagnostic messages and locations.
 
 ### How to validate
 
 - Smoke — Run the ShapeMatrixTests class in the generator compilation test project.
-- Expect — All 21 cases pass. The negative fixture produces one each of TWM001, TWM002 and TWM003 on both paths.
+- Expect — All 25 cases pass. The negative fixture produces one each of TWM001, TWM002 and TWM003 on both paths.
 - `./bin/dev build` passed with zero warnings and errors.
-- `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs the project. Local smoke with `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~ShapeMatrixTests` passed 21/21.
-- `ganda repo audit --fix` passed all 46 checks with no warnings.
+- `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs the project. Local smoke with `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~ShapeMatrixTests` passed 25/25.
+- `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.sources.cs` contains the shared fixtures exercised by the same 25 cases. It has no standalone JARIBU_MULTI guard. Splitting it out resolved the initial 500-line audit failure.
+- `ganda repo audit --fix` passed with 45 checks green, zero failures and one kanban-landed warning for the separate live task 074.
