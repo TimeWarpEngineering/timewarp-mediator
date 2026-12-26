@@ -8,7 +8,7 @@ The dev CLI hides two warnings with a comment that says they do not apply. They 
 
 - [x] Remove IL2026 and IL3050 from `NoWarn` in `tools/dev-cli/Directory.Build.props`, run `self-install`, and record what is reported.
 - [x] Fix what is real. For anything still hidden, give the reason in the comment. The current comment says the codes do not apply, and they do.
-- [ ] Eight of the nine org repositories checked hide these two codes, so the result belongs in the fleet template too.
+- [x] Eight of the nine org repositories checked hide these two codes, so the result belongs in the fleet template too. That change is TimeWarpEngineering/timewarp-ganda#936.
 
 ## Session
 
