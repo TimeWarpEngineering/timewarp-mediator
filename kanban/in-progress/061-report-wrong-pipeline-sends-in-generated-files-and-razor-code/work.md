@@ -8,6 +8,7 @@ Report wrong-pipeline sends in generated files and Razor code
 ## Session
 
 Task 061. Confirmed review 058 T2 and RR-analyzer-01 still apply at request-handler-analyzer.cs line 51.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T00:49:36Z
 
 ## Results
 
