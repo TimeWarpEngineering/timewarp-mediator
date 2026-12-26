@@ -2,6 +2,8 @@
 
 - Implementation: 01a2afe5-cb57-7151-bc53-96b20f99f478 (2026-12-26), Codex, uncapped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:13:12Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:14:56Z
+- Conflict: verify found origin/master (d2e8dcc9c) conflicting in tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:13:16Z
 
 ## Goal (implementer restatement)
 
