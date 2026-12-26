@@ -10,6 +10,7 @@ Publish the packages that CI tested.
 Reviewed T13, its filing decision and RR-tooling-04 against the current workflow and CLI. The guard counts successful runs and the release handler rebuilds with the key in scope.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:43:00Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 72efc2c3-27a2-461f-a13c-449d13f04afb, max-turns 120, artifacts verdict.json — 2026-12-26T01:45:24Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:50:12Z
 
 ## Results
 
