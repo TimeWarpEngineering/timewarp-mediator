@@ -24,7 +24,7 @@ Report a typed Send that no dispatcher handles
 ## Review
 
 - Round 1: Blocked — open M1, M2, M4, M5
-
+- Round 2: Done
 ## Notes
 
 Task 058 marked the second challenge of RR-contracts-01 as degraded because both rounds used the same model. I checked the current generator and analyzer and reproduced the two gaps in compilation tests. The analyzer uses Roslyn's generated-code classification to distinguish peer output from new handwritten bindings while an editor holds older dispatcher output. Ordinary member declarations remain under the generator's existing diagnostics.
@@ -76,3 +76,7 @@ TWM014 reports concrete typed sends that the generated dispatchers miss when a r
 ### Review
 
 - Round 1 (effort 2, roster `general`, claude-opus-5-6) reviewed 2eb12efd. Open: M1 and M2 (bug), M4 and M5 (suggestion). Wontfix: M3 (nit, constructed trigger). No disposition yet; a fix pass is needed. Findings are in `review/round-1/`.
+- Round 2 (effort 3, roster `general`, claude-opus-5-6) reviewed the changes from 2eb12efd to e1d10c52. No new findings.
+- Final counts: 0 open. Fixed: M1 and M2 (bug), M4 and M5 (suggestion). Wontfix: M3 (nit).
+- Disposition: `accepted-exceptions`. M3 is a closed generic request with no handler. No org repo has one, so it is recorded once and does not block.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`.
