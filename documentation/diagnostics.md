@@ -1,7 +1,7 @@
 # TimeWarp.Mediator diagnostics
 
-`TimeWarp.Mediator` ships the analyzer (TWM001–TWM004, TWM012, TWM013, and TWM014) as an analyzer asset. A library that
-references that package and does not run the generator gets TWM001–TWM004, and TWM012 when a
+`TimeWarp.Mediator` ships the analyzer (TWM001–TWM004, TWM012–TWM016) as an analyzer asset. A library that
+references that package and does not run the generator gets TWM001–TWM004, TWM015, and TWM012 when a
 `GeneratedHandlerAttribute` name is not a constant. `TimeWarp.Mediator.Generators`
 reports TWM007, TWM008, TWM010, and TWM011, and in a generator host it also reports TWM001–TWM003
 and an unreadable TWM012. The analyzer skips TWM001–TWM003 when `TimeWarpMediatorGenerator=true`,
@@ -29,6 +29,8 @@ that 15.0 no longer ships. Those three ids are retired.
 | [TWM011](#twm011) | Warning | generator | Registered behavior applies to no request |
 | [TWM012](#twm012) | Error | analyzer (missing type or not an `IRequestHandler`, host); generator (unreadable name or not a type name); analyzer (unreadable name, library) | Declared handler does not exist |
 | [TWM014](#twm014) | Error | analyzer (host) | No generated dispatcher handles this request |
+| [TWM015](#twm015) | Error | analyzer | Argument has no mediator message interface |
+| [TWM016](#twm016) | Error | analyzer (generator host) | Notification handlers are in other pipelines |
 
 ## TWM001
 
@@ -61,8 +63,8 @@ cases are reported:
 - an argument typed as an interface or abstract class (`IRequest<int>`) when every bound request
   it could be belongs to another pipeline.
 
-A library sees only part of the graph, so it skips those two. `Send(object)` is never reported.
-It throws `NoHandlerException` at runtime.
+A library sees only part of the graph, so it skips those two. TWM004 does not check `Send(object)`.
+See [TWM015](#twm015) for arguments without a message interface.
 
 ## TWM007
 
@@ -179,3 +181,18 @@ different handler type is TWM002.
 A typed `Send` passes a concrete request that has no generated overload in any pipeline.
 Mark the request assembly with `[assembly: MediatorAssembly]`. If another generator emits
 the request, declare it with `GeneratedRequestPattern` so the dispatcher can include it.
+
+## TWM015
+
+A class or struct passed to `Send(object)` or `Publish(object)` implements none of
+`IRequest`, `IRequest<TResponse>`, or `INotification`. Use a request for `Send` and
+a notification for `Publish`. An argument declared as `object` or explicitly cast
+to `object` leaves dispatch to runtime.
+
+## TWM016
+
+In a generator host, all handlers for the published notification belong to other
+pipelines. Use an `IPublisher<TScope>` for one of the listed pipelines or the
+unscoped publisher for an unscoped handler. A matching handler in the current
+pipeline is enough, including a handler for a base type. Publishing a notification
+with no subscribers remains valid.

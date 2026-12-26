@@ -6,6 +6,8 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 TWM013 | TimeWarp.Mediator | Error | RequestPatternRequestMissing (GeneratedRequestPatternAttribute declaration and emitted request or handler disagree)
 TWM014 | TimeWarp.Mediator | Error | MissingDispatch
+TWM015 | TimeWarp.Mediator | Error | NonMessageArgument
+TWM016 | TimeWarp.Mediator | Error | WrongScopePublish
 
 ### Removed Rules
 

@@ -1,5 +1,5 @@
 #region Purpose
-// TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, TWM012, TWM013, and TWM014 descriptors shared by the analyzer and the generator.
+// Diagnostic descriptors shared by the analyzer and the generator.
 // TWM007, TWM008, TWM010, and TWM011 are generator-only: they describe what the host's generated mediator emits.
 #endregion
 
@@ -63,6 +63,24 @@ internal static class DiagnosticDescriptors
       isEnabledByDefault: true,
       description: "ISender<TScope>.Send only dispatches requests assigned to that TScope marker, and in a generator host the unscoped ISender/IMediator only dispatches unscoped requests. Use the matching sender.",
       helpLinkUri: HelpLink("TWM004"));
+
+  internal static readonly DiagnosticDescriptor NonMessageArgument = new(
+      id: "TWM015",
+      title: "Argument has no mediator message interface",
+      messageFormat: "Type '{0}' implements no mediator message interface and cannot be dispatched by '{1}'",
+      category: Category,
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true,
+      helpLinkUri: HelpLink("TWM015"));
+
+  internal static readonly DiagnosticDescriptor WrongScopePublish = new(
+      id: "TWM016",
+      title: "Notification handlers are in other pipelines",
+      messageFormat: "Notification '{0}' has handlers only in '{1}' and cannot reach them through pipeline '{2}'",
+      category: Category,
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true,
+      helpLinkUri: HelpLink("TWM016"));
 
   internal static readonly DiagnosticDescriptor MissingDispatch = new(
       id: "TWM014",
