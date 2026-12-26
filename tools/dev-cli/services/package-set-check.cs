@@ -22,21 +22,31 @@ internal static class PackageSetCheck
     }
 
     string directory = Path.Combine(repoRoot, "artifacts", "packages");
-    string expectedVersion = version;
-    string[] expected = RepoLayout.Packages.Select(package => FileName(package, expectedVersion)).ToArray();
-    string[] actual = Directory.Exists(directory)
-      ? Directory.GetFiles(directory, "*.nupkg", SearchOption.AllDirectories)
-        .Select(path => Path.GetRelativePath(directory, path)).ToArray()
-      : [];
-    if (!expected.ToHashSet(StringComparer.Ordinal).SetEquals(actual))
-    {
-      terminal.WriteErrorLine($"Found [{string.Join(", ", actual)}], expected [{string.Join(", ", expected)}].");
-      return false;
-    }
-
+    Dictionary<string, string> expected = new(StringComparer.Ordinal);
     foreach (RepoLayout.Package package in RepoLayout.Packages)
     {
       string fileName = FileName(package, version);
+      expected.Add(fileName, package.PackageId);
+      if (package.IncludeSymbols)
+      {
+        expected.Add(Path.ChangeExtension(fileName, ".snupkg"), package.PackageId);
+      }
+    }
+
+    string[] actual = Directory.Exists(directory)
+      ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+        .Where(path => path.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase) ||
+                       path.EndsWith(".snupkg", StringComparison.OrdinalIgnoreCase))
+        .Select(path => Path.GetRelativePath(directory, path)).ToArray()
+      : [];
+    if (!expected.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(actual))
+    {
+      terminal.WriteErrorLine($"Found [{string.Join(", ", actual)}], expected [{string.Join(", ", expected.Keys)}].");
+      return false;
+    }
+
+    foreach ((string fileName, string packageId) in expected)
+    {
       using ZipArchive zipArchive = ZipFile.OpenRead(Path.Combine(directory, fileName));
       ZipArchiveEntry[] manifests = zipArchive.Entries
         .Where(zipArchiveEntry => zipArchiveEntry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
@@ -51,7 +61,7 @@ internal static class PackageSetCheck
       XElement rootXElement = XElement.Load(stream);
       XNamespace xNamespace = rootXElement.Name.Namespace;
       XElement? metadataXElement = rootXElement.Element(xNamespace + "metadata");
-      if (metadataXElement?.Element(xNamespace + "id")?.Value != package.PackageId ||
+      if (metadataXElement?.Element(xNamespace + "id")?.Value != packageId ||
           metadataXElement?.Element(xNamespace + "version")?.Value != version)
       {
         terminal.WriteErrorLine($"Package identity in the nuspec does not match {fileName}.");

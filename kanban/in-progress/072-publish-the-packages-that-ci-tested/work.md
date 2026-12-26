@@ -13,17 +13,26 @@ Reviewed T13, its filing decision and RR-tooling-04 against the current workflow
 
 ## Results
 
-The release job downloads the exact Packages artifact from the successful push run for the tagged commit. Pack and release share a check of filenames and embedded NuGet identities against the package record and source version. Release runs check-version before OIDC login and gives the key only to the push step. The release guide describes artifact promotion and recovery when the artifact expires.
+The release job downloads the exact Packages artifact from the successful push run for the tagged commit. The artifact includes both NuGet packages and the Mediator symbol package. Pack and release share a check of filenames and embedded NuGet identities against the package record and source version. Release runs check-version before OIDC login and gives the key only to the push step. The release guide describes artifact promotion and recovery when the artifact expires.
 
 ### How to validate
 
-- Smoke — Run `./bin/dev pack --no-build` after the build, then `./bin/dev workflow --mode release` with the two resulting packages. Repeat with an extra or missing package, a renamed sibling, and an incorrect embedded version.
+- Smoke — Run `./bin/dev pack --no-build` after the build, then `./bin/dev workflow --mode release` with both packages and the Mediator symbol package. Repeat with an extra or missing package, a renamed sibling, and an incorrect embedded version.
 - Expect — Valid packages pass unchanged when the version is new. Each invalid set exits 1 before check-version. Only the Actions push step publishes.
 - `./bin/dev build` passed with zero warnings and errors.
 - No standalone tests reference WorkflowCommand, PackCommand or PackageSetCheck. `./bin/dev pack --no-build` passed layout checks and the net11.0 package smoke printed package-pong.
 - `./bin/dev workflow --mode release` passed for 15.0.0-beta.14 with both SHA-256 hashes unchanged. All four negative cases failed as expected.
 - Parsed workflow YAML and exercised the PowerShell download with a mocked gh response. Run 12345678901 selected Packages-42 for run number 42. No live release or push to NuGet was performed.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Round 1 fixes
+
+- M1. CI uploads the sibling symbol package. Pack and release require exactly the files declared by RepoLayout and check all three manifests.
+- M2. Updated the agent command table to describe release validation and the Actions download and push. Clarified recovery for expired artifacts in the release guide (M3).
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded. `./bin/dev build` passed with zero warnings and errors. No standalone tests cover RepoLayout or PackageSetCheck.
+- `./bin/dev pack --no-build` passed with package-pong. The parsed workflow upload patterns selected all three files.
+- `./bin/dev workflow --mode release` passed for 15.0.0-beta.14. Removing the Mediator symbols, adding Generators symbols and substituting the Generators manifest each exited 1 before check-version. Restored the original files. No live publish.
+- `ganda repo audit --fix` passed with 45 checks passing, zero failures and one informational warning about the active task 070 walk.
 
 ### Review
 

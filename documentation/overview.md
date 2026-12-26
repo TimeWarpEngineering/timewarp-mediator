@@ -16,7 +16,8 @@ The packages share one version and are packed together by `dev pack`:
 
 `source/timewarp-mediator-analyzers` builds the TWM001–TWM004 analyzer. It is not a NuGet package.
 
-`dev pack` writes the two nupkgs to `artifacts/packages` and fails if any other nupkg is there.
+`dev pack` writes two `.nupkg` files and one Mediator `.snupkg` to `artifacts/packages`.
+It fails if any package is missing or if it finds an extra `.nupkg` or `.snupkg`.
 `TimeWarp.Mediator` must contain `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` and exactly
 the `lib/net11.0/` folder; any other `lib/` folder fails. `TimeWarp.Mediator.Generators` must contain its generator DLL and
 `buildTransitive/TimeWarp.Mediator.Generators.props`. Each nupkg must contain `notice` and
@@ -76,16 +77,19 @@ Only `publish` holds `id-token: write`. Before downloading packages it checks th
 4. `workflow.yml` has a successful `push` run for that commit.
 
 The job downloads `Packages-<run number>` from that successful push run by run ID.
+The artifact contains both `.nupkg` files and the Mediator `.snupkg`.
 `dev workflow --mode release` checks the exact package set, compares each filename and
 embedded NuGet ID and version with the package record and tagged version, then runs
-`check-version`. The job publishes those files unchanged. If the artifact is missing or
-expired, rerun push CI for that commit and retry the release.
+`check-version`. The job publishes those files unchanged. If the artifact is missing,
+rerun push CI for that commit and retry the release. If the artifact has expired,
+bump the version and release from the new successful push run.
 
 ### Trusted publishing (OIDC)
 
 `NuGet/login` exchanges the GitHub OIDC token for a short-lived key (owner
 `TimeWarp.Enterprises`). Only the push step receives `NUGET_API_KEY`. It runs
 `dotnet nuget push` on `artifacts/packages/*.nupkg` with `--skip-duplicate`.
+NuGet pushes the sibling symbol package automatically.
 The nuget.org policy binds this repository and the workflow file name `workflow.yml`.
 
 ## Cutting a release
