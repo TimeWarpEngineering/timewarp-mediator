@@ -7,7 +7,7 @@
 // generated files and enable reporting there for every diagnostic this analyzer supports.
 // TWM004 works on IInvocationOperation, so 'sender?.Send(x)' and implicit conversions are seen the
 // same as 'sender.Send(x)'. The target must be ISender.Send (directly or through the receiver's
-// implementation), not any method named Send. Send(object) is the documented escape hatch and is
+// implementation), not any method named Send. Send(object) is
 // never reported.
 // A concrete request type is checked everywhere: its pipeline comes from its own attributes.
 // Two checks need the whole program and run only in a generator host (Membership.IsHost):
@@ -39,6 +39,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
           DiagnosticDescriptors.DuplicateHandler,
           DiagnosticDescriptors.ScopeMismatch,
           DiagnosticDescriptors.WrongScopeSend,
+          DiagnosticDescriptors.MissingDispatch,
           DiagnosticDescriptors.DeclaredHandlerDoesNotExist,
           DiagnosticDescriptors.DeclaredHandlerNameUnreadable,
           DiagnosticDescriptors.DeclaredHandlerNotATypeName,
@@ -68,17 +69,20 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
               LazyThreadSafetyMode.ExecutionAndPublication);
 
       // The generator already reports graph errors in its own host.
+      DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage(startContext.Compilation.Assembly) : null;
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {
-            if (options.IsGeneratorHost
+            if (coverage is not null
                 && RequestPatternAnalysis.HostDeclaresPattern(compilation, endContext.CancellationToken))
             {
-              foreach (Diagnostic diagnostic in RequestPatternAnalysis.Check(compilation, endContext.CancellationToken))
+              foreach (Diagnostic diagnostic in RequestPatternAnalysis.Check(compilation, coverage, endContext.CancellationToken))
               {
                 endContext.ReportDiagnostic(diagnostic);
               }
             }
+
+            coverage?.Check(endContext, options.GeneratedNamespace);
 
             if (options.IsGeneratorHost
                 && !HostDeclaresGeneratedHandler(compilation, options, endContext.CancellationToken))
@@ -114,8 +118,13 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
       }
 
       SenderTypes senders = new(sender0, sender1);
+      if (coverage is not null)
+      {
+        startContext.RegisterSymbolAction(coverage.RecordGeneratedType, SymbolKind.NamedType);
+      }
+
       startContext.RegisterOperationAction(
-              operationContext => AnalyzeSendInvocation(operationContext, graph, senders),
+              operationContext => AnalyzeSendInvocation(operationContext, graph, senders, coverage),
               OperationKind.Invocation);
     });
   }
@@ -123,7 +132,8 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
   private static void AnalyzeSendInvocation(
       OperationAnalysisContext context,
       Lazy<MessageGraph?> lazyGraph,
-      SenderTypes senders)
+      SenderTypes senders,
+      DispatchCoverage? coverage)
   {
     if (context.Operation is not IInvocationOperation invocation
         || invocation.TargetMethod.Name != "Send"
@@ -153,6 +163,11 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
         : graph.Membership.IsHost ? GetAbstractMismatch(graph, requestType, senderScope) : null;
     if (requestScopeName is null)
     {
+      if (coverage is not null && IsConcrete(requestType))
+      {
+        coverage.RecordSend(graph, requestType, invocation.Syntax.GetLocation());
+      }
+
       return;
     }
 
@@ -179,6 +194,14 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
             ? null
             : ScopeName(request.ScopeType);
       }
+    }
+
+    if (!graph.Membership.IsHost)
+    {
+      INamedTypeSymbol? scope = MessageGraphBuilder.ResolveScope(requestType);
+      return scope is not null && !SymbolEqualityComparer.Default.Equals(scope, senderScope)
+          ? ScopeName(scope)
+          : null;
     }
 
     return null;

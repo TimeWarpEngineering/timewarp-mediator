@@ -33,8 +33,13 @@ public class ScopedPipelineTests
   {
     Fixture fixture = Fixture.Create();
 
-    await Should.ThrowAsync<NoHandlerException>(
+    NoHandlerException noHandlerException = await Should.ThrowAsync<NoHandlerException>(
         async () => await fixture.ClientSender.Send((object) new ServerPing { Message = "nope" }));
+    noHandlerException.RequestType.ShouldBe(typeof(ServerPing));
+    noHandlerException.Message.ShouldContain(typeof(ClientPipeline).ToString());
+    noHandlerException.Message.ShouldContain("different pipeline");
+    noHandlerException.Message.ShouldContain("MediatorAssembly");
+    noHandlerException.Message.ShouldContain("GeneratedRequestPattern");
   }
 
   [Fact]

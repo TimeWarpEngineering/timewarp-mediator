@@ -36,7 +36,7 @@ internal static class RequestPatternAnalysis
     return false;
   }
 
-  internal static List<Diagnostic> Check(Compilation compilation, CancellationToken cancellationToken)
+  internal static List<Diagnostic> Check(Compilation compilation, DispatchCoverage coverage, CancellationToken cancellationToken)
   {
     List<Diagnostic> diagnostics = new();
     INamedTypeSymbol? pattern = compilation.GetTypeByMetadataName(RequestPatternReader.MetadataName);
@@ -58,6 +58,7 @@ internal static class RequestPatternAnalysis
       }
     }
 
+    coverage.HasPatternFailures = failures.Count > 0;
     foreach (RequestPatternExpansion expansion in expansions)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -89,6 +90,7 @@ internal static class RequestPatternAnalysis
         continue;
       }
 
+      coverage.PatternRequests.Add(request);
       if (!request.AllInterfaces.Contains(expansion.RequestInterface, SymbolEqualityComparer.Default))
       {
         diagnostics.Add(Diagnostic.Create(

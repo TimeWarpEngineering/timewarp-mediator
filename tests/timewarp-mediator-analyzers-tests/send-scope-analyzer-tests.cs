@@ -31,6 +31,50 @@ public class SendScopeAnalyzerTests
         """;
 
   [Fact]
+  public async Task Library_UnboundRequest_UsesDeclaredScope()
+  {
+    const string library = """
+        using TimeWarp.Mediator;
+        public sealed class Server { }
+        [MediatorScope(typeof(Server))]
+        public sealed class Ping : IRequest<int> { }
+        """;
+    const string source = """
+        using TimeWarp.Mediator;
+        [assembly: MediatorAssembly]
+        public sealed class Client { }
+        public static class Caller
+        {
+            public static void Go(ISender<Client> client, ISender<Server> server)
+            {
+                client.Send(new Ping());
+                server.Send(new Ping());
+            }
+        }
+        """;
+
+    ImmutableArray<Diagnostic> diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(source, library: library);
+    Diagnostic mismatch = diagnostics.ShouldHaveSingleItem();
+    mismatch.Id.ShouldBe("TWM004");
+    AnalyzerTestHelper.LocatedText(mismatch).ShouldBe("client.Send(new Ping())");
+  }
+
+  [Theory]
+  [InlineData("")]
+  [InlineData("namespace TimeWarp.Mediator.Generated { internal sealed class Mediator { } }")]
+  public async Task GeneratorHost_AbsentOrStaleDispatcher_DoesNotRejectNewBinding(string dispatcher)
+  {
+    string source = Pipelines + """
+        public static class Caller
+        {
+            public static void Go(ISender<ClientPipeline> client) => client.Send(new ClientPing());
+        }
+        """ + dispatcher;
+
+    (await AnalyzerTestHelper.GetDiagnosticsAsync(source, generatorHost: true)).ShouldBeEmpty();
+  }
+
+  [Fact]
   public async Task Twm003_NotificationHandlerInAnotherPipeline_IsError()
   {
     const string source =
