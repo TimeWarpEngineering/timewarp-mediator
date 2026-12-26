@@ -87,6 +87,8 @@ internal static class MetricBenchmark
     "scoped-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedScopedSend().GetAwaiter().GetResult()),
     "interface-publish" => () => dispatchBenchmarks.TimeWarpGeneratedInterfacePublish().GetAwaiter().GetResult(),
     "scoped-publish" => () => dispatchBenchmarks.TimeWarpGeneratedScopedPublish().GetAwaiter().GetResult(),
+    "many-requests" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedManyRequests().GetAwaiter().GetResult()),
+    "one-send-per-scope" => () => dispatchBenchmarks.TimeWarpGeneratedOneSendPerScope().GetAwaiter().GetResult(),
     "state-pipeline" => () => dispatchBenchmarks.TimeWarpGeneratedStatePipeline().GetAwaiter().GetResult(),
     "architecture-send" => () => Keep(dispatchBenchmarks.TimeWarpGeneratedArchitectureSend().GetAwaiter().GetResult()),
     _ => null
