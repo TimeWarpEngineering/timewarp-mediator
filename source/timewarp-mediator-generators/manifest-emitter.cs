@@ -114,7 +114,6 @@ internal static class ManifestEmitter
     return builder.ToString();
   }
 
-
   // Query, then IdempotentCommand, then Command, then Action. IIdempotentCommand is also ICommand.
   private static string Kind(TypeModel request)
   {
@@ -164,7 +163,6 @@ internal static class ManifestEmitter
 
     return "Request";
   }
-
 
   private static string Escape(string value)
   {
