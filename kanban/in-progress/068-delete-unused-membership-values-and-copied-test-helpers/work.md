@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:13:12Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:14:56Z
 - Conflict: verify found origin/master (d2e8dcc9c) conflicting in tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:13:16Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 21651aee-1236-4614-bad9-ab5efdd83a17, max-turns 200, artifacts verdict.json — 2026-12-26T01:16:51Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +20,10 @@ Delete unused membership values and copied test helpers.
 - Delete the unused `Load`, the test for the removed property, and its parameters in `HostCompiler`.
 - `agent.md:114` is then correct as written.
 - Check first: the second challenge ran on the same model as the first for RR-analyzer-07.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -56,3 +61,12 @@ Merged origin/master at d2e8dcc9c into the task branch. Kept the synchronous thr
 - `./bin/dev build` passed with zero warnings and errors.
 - `publish-resume-tests.cs` has no standalone Jaribu guard. Ran `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/*compilation-tests.dll --TestCaseFilter:FullyQualifiedName~PublishResumeTests` against the built xUnit assembly. All six passed.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Review disposition
+
+- Round 1, reviewer roster `general` (effort 3), reviewed f2073aa37.
+- Counts: 0 bug, 0 suggestion, 1 nit. 0 open, 0 fixed, 1 wontfix.
+- Outcome: accepted-exceptions.
+- M1 (nit, wontfix, decided by the reviewer): a few tests still write a helper's body inline, such as the `MediatorSource` join in `chain-lifetime-tests.cs` and `host-dispatch-tests.cs`. RR-discovery-12 lists only the copied helper methods, and those are all gone.
+- The full compilation suite was not run locally. CI is its first full run on this change.
+- Files: `review/review-framework.md` and `review/round-1/`.
