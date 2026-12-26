@@ -17,13 +17,13 @@ behaviors are woven. This project is a fork of
 
 | Package | Use it for |
 |---------|------------|
-| [TimeWarp.Mediator](https://www.nuget.org/packages/TimeWarp.Mediator) | Message, handler, and pipeline interfaces, `ISender` / `IPublisher` / `IMediator`, membership attributes, and the TWM001–TWM004 analyzer. Needed by every host and message library. |
+| [TimeWarp.Mediator](https://www.nuget.org/packages/TimeWarp.Mediator) | Message, handler, and pipeline interfaces, `ISender` / `IPublisher` / `IMediator`, membership attributes, and the TWM analyzer. Needed by every host and message library. |
 | [TimeWarp.Mediator.Generators](https://www.nuget.org/packages/TimeWarp.Mediator.Generators) | Source generator for the compile-time mediator (`AddGeneratedMediator()`), `MediatorManifest`, and `[GeneratedMediator]`. |
 
 ## Target framework
 
-`TimeWarp.Mediator` targets **net11.0** only (since 15.0.0-beta.9). `net10.0` consumers stay on 15.0.0-beta.8 or earlier
-or earlier. The generator and analyzer also target net11.0, so build with the .NET 11 SDK (11.0.100 or later)
+`TimeWarp.Mediator` targets **net11.0** only (since 15.0.0-beta.9). `net10.0` consumers stay on 15.0.0-beta.8 or earlier.
+The generator and analyzer also target net11.0, so build with the .NET 11 SDK (11.0.100 or later)
 and `dotnet build`. Visual Studio and .NET Framework MSBuild are not supported. The SDK compiler must be at
 least the Roslyn version the packages reference; an older SDK reports CS8032/CS9057 and the generator emits nothing.
 
@@ -32,13 +32,9 @@ least the Roslyn version the packages reference; an older SDK reports CS8032/CS9
 Keep both packages on the same version. Generators does not bring `TimeWarp.Mediator` with it.
 
 ```bash
-dotnet add package TimeWarp.Mediator --version 15.0.0-beta.12
-dotnet add package TimeWarp.Mediator.Generators --version 15.0.0-beta.12
+dotnet add package TimeWarp.Mediator --prerelease
+dotnet add package TimeWarp.Mediator.Generators --prerelease
 ```
-
-Without `--version`, `dotnet add package TimeWarp.Mediator` resolves 14.0.0, the reflection
-runtime. Drop the flag when 15.0 is the stable package, and keep it equal to `<Version>` until
-then.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -120,14 +116,13 @@ public sealed class RetryIdempotentBehavior<TRequest, TResponse> : IPipelineBeha
 
 ## Migrating
 
-Package ids, `ValueTask` signatures, `Unit.ValueTask`, and the three consumer sections
-(TimeWarp.State, TimeWarp.Architecture, TimeWarp.Nuru) are in
-[migration.md](documentation/migration.md).
+See [migration.md](documentation/migration.md) for package IDs, `ValueTask` signatures,
+`Unit.ValueTask`, and removed types.
 
 ## Documentation
 
 - [architecture.md](documentation/architecture.md): contracts, dispatcher, registration, manifest, membership
-- [diagnostics.md](documentation/diagnostics.md): TWM001–TWM004, TWM007, TWM008, TWM010, TWM011, and TWM012
+- [Diagnostics and fixes](documentation/diagnostics.md)
 - [m2-named-pipelines.md](documentation/m2-named-pipelines.md): `ISender<TScope>`
 - `./bin/dev benchmark list` and `./bin/dev benchmark run <name> --base <git-ref>`: same-run base-versus-head verdict for a named TimeWarp row. See [architecture.md](documentation/architecture.md#benchmarks).
 - [overview.md](documentation/overview.md): versioning, CI and releasing

@@ -8,14 +8,14 @@ Host, Aot, or Link profile.
 
 | Package | Project | Target | What a reference does |
 |---|---|---|---|
-| `TimeWarp.Mediator` | `source/timewarp-mediator` | `net11.0` | Contracts, `Unit`, membership attributes, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and the TWM001–TWM004, TWM012, and TWM013 analyzer DLL at `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` |
-| `TimeWarp.Mediator.Generators` | `source/timewarp-mediator-generators` | `net11.0` | Source generator. Emits the dispatcher, `MediatorManifest`, and `AddGeneratedMediator`. Reports TWM007, TWM008, TWM010, and TWM011, TWM001–TWM003 in a generator host, and TWM012 when a declared handler name is not a constant |
+| `TimeWarp.Mediator` | `source/timewarp-mediator` | `net11.0` | Contracts, `Unit`, membership attributes, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and the TWM analyzer DLL at `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` |
+| `TimeWarp.Mediator.Generators` | `source/timewarp-mediator-generators` | `net11.0` | Source generator. Emits the dispatcher, `MediatorManifest`, and `AddGeneratedMediator`. |
 
 The analyzer project `source/timewarp-mediator-analyzers` stays in the tree because the analyzer
 is a compiler extension and must not become a compile reference of the contracts library. Both
 target `net11.0`. It is not a NuGet package.
 `TimeWarp.Mediator.Generators` does not bundle that analyzer DLL. A library that only declares
-messages references `TimeWarp.Mediator` and gets TWM001–TWM004 and TWM012. A host references both packages
+messages references `TimeWarp.Mediator` and gets the analyzer. A host references both packages
 at the same version.
 
 Generators and the analyzer load inside Roslyn. They target `net11.0` (since 15.0.0-beta.9), so the
@@ -46,7 +46,7 @@ and no dedup store. The message kind is data on `MediatorManifest` for tooling.
 `INotificationHandler<T>.Handle` return `ValueTask`. A behavior's `Handle` returns
 `ValueTask<TResponse>` and calls `next(request, cancellationToken)`.
 
-`Unit.Value` is the only `Unit` value. `Unit.ValueTask` is a cached completed
+`Unit.Value` is the only `Unit` value. `Unit.ValueTask` returns a new completed
 `ValueTask<Unit>`. `Unit` does not implement `IComparable`.
 
 ## Generated dispatcher
@@ -57,9 +57,9 @@ The generator emits one `internal sealed` `Mediator` per host in the generated n
 same namespace. Every generated type is `internal`.
 
 `Send<TResponse>(IRequest<TResponse>)` and `Send<TRequest>(TRequest)` where
-`TRequest : IRequest` are type switches. Each arm calls a cached handler directly or uses
-a private `Dispatch_*` method for a request with behaviors. Neither path boxes the response.
-`Send(object)` and `Publish(object)` are the boxing paths.
+`TRequest : IRequest` are type switches. Without behaviors, each arm calls the cached
+handler directly. With behaviors, it calls a private `Dispatch_*` method. Neither path
+boxes the response. `Send(object)` and `Publish(object)` are the boxing paths.
 
 A response arm reinterprets `ValueTask<TConcrete>` as `ValueTask<TResponse>` only when those
 types are the same. A covariant send, or a request that implements two `IRequest<>` closures,
@@ -190,7 +190,7 @@ The analyzer checks every expansion after all generators have run (TWM013). The 
 
 It does not register `IRequestHandler<>`, `IPipelineBehavior<,>`, or `INotificationHandler<>`.
 `AddGeneratedMediator<TScope>()` does the same for `Sender_{Scope}` / `Publisher_{Scope}` and
-`ISender<TScope>` / `IPublisher<TScope>`. The cache for that scope, when it has a request with
+`ISender<TScope>` / `IPublisher<TScope>`. The cache for that pipeline, when it has a request with
 no behaviors, is `Sender_{Scope}.HandlerCache`. `Publisher_{Scope}` has no cache. An unknown
 `TScope` throws `ArgumentException`.
 
@@ -259,7 +259,7 @@ pipeline. A type-level marker wins. Types with no marker join the unscoped defau
 
 `[assembly: MediatorBehavior(typeof(Behavior<,>), order)]` weaves a behavior. A lower `Order`
 is outermost. Declaration order breaks ties: among equal `Order` values, the first attribute
-is outermost. Omitted `Scope` means the unscoped pipeline only. A scoped pipeline does not
+is outermost. Omitted `Scope` means the unscoped pipeline only. A named pipeline does not
 run unscoped behaviors.
 Open generics close per request when the constraints match. A type that is not an
 `IPipelineBehavior<,>` is TWM010 and is dropped. A behavior that closes over no request in its
@@ -271,7 +271,7 @@ Build properties:
 |---|---|---|
 | `TimeWarpMediatorNamespace` | generator | Generated namespace. Default `TimeWarp.Mediator.Generated`. Set a distinct value on each host that shares a compilation |
 | `TimeWarpMediatorAssembly` | analyzer | Analyzer membership. Default `true` on a generator reference. Does not control emission |
-| `TimeWarpMediatorGenerator` | analyzer | `true` on a generator reference. The analyzer then skips TWM001–TWM003 so the generator reports them once. TWM004 stays with the analyzer. TWM012 for a missing declared handler stays with the analyzer, because only that compilation sees every generator |
+| `TimeWarpMediatorGenerator` | analyzer | A generator reference sets this to `true`. The analyzer leaves graph validation to the generator and checks sends and generated declarations after generation. |
 
 `TimeWarpMediatorProfile` is removed. The host assembly name and public key come from the
 compilation, so a strong-named `InternalsVisibleTo` grant still matches the host.
@@ -279,22 +279,6 @@ compilation, so a strong-named `InternalsVisibleTo` grant still matches the host
 ## Diagnostics
 
 Ids and ownership: [diagnostics.md](diagnostics.md).
-
-| Id | Reported by | Meaning |
-|---|---|---|
-| TWM001 | generator in a host, analyzer in a library | Request has no handler |
-| TWM002 | generator in a host, analyzer in a library | Duplicate handler |
-| TWM003 | generator in a host, analyzer in a library | Handler and message name different pipelines |
-| TWM004 | analyzer | `Send` targets a request from another pipeline |
-| TWM007 | generator | Member-assembly type is inaccessible |
-| TWM008 | generator | `TimeWarp.Mediator` or `Microsoft.Extensions.DependencyInjection.Abstractions` is missing. Nothing is generated |
-| TWM010 | generator | `[MediatorBehavior]` type is not a pipeline behavior |
-| TWM011 | generator | Behavior matches no request in its pipeline |
-| TWM012 | analyzer in a host when the named type is missing or is not an `IRequestHandler`; generator when the name is not a constant or not a type name; analyzer in a library for that unreadable name | `GeneratedHandlerAttribute` does not name a handler that exists after generation |
-| TWM013 | generator when a `GeneratedRequestPatternAttribute` cannot be read or expanded; analyzer in a host when a declared request or handler is missing or does not match | A declaration of requests another generator emits has drifted from what that generator emits |
-
-TWM005 and TWM006 described the removed Aot and Link profiles. TWM009 described stream,
-processor, and exception-handler kinds. Those three ids are retired.
 
 ## Benchmarks
 

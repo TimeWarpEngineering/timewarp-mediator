@@ -7,12 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="../../documentation/diagnostics.md" Link="diagnostics.md" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\source\timewarp-mediator-analyzers\timewarp-mediator-analyzers.csproj" />
     <ProjectReference Include="..\..\source\timewarp-mediator\timewarp-mediator.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <!-- TimeWarp.SourceGenerators is removed so it does not run inside this test host. -->
     <PackageReference Remove="TimeWarp.SourceGenerators" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

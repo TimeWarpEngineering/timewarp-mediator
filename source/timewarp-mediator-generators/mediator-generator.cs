@@ -13,10 +13,10 @@
 // which re-runs the transform on every edit (Unchanged, not Cached). Syntax providers with a narrow
 // predicate are the host candidate source. The diagnostics output re-joins the Compilation only to
 // put each span back on its syntax tree.
-// This generator is the only reporter of TWM001-TWM003 in its host: the analyzer sees
+// The generator owns handler binding and pipeline mismatch errors in its host. The analyzer sees
 // TimeWarpMediatorGenerator=true and skips them, so each is reported once. It also reports
-// TWM012 when a GeneratedHandlerAttribute name is not a constant. It does not report a missing
-// declared handler: another generator may emit that type, and the analyzer checks after they all run.
+// TWM012 when a GeneratedHandlerAttribute name is not constant or not a type name. A missing
+// handler may come from another generator, so the analyzer checks after they all run.
 // GeneratedRequestPatternAttribute has its own syntax provider over attributed type declarations.
 // Its expansions become Send arms here; a pattern that cannot be read or expanded is TWM013 here,
 // and a missing or mismatched request or handler is the analyzer's TWM013.

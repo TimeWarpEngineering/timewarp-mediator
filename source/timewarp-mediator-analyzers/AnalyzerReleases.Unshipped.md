@@ -4,15 +4,6 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
-TWM013 | TimeWarp.Mediator | Error | RequestPatternRequestMissing (GeneratedRequestPatternAttribute declaration and emitted request or handler disagree)
 TWM014 | TimeWarp.Mediator | Error | MissingDispatch
 TWM015 | TimeWarp.Mediator | Error | NonMessageArgument
 TWM016 | TimeWarp.Mediator | Error | WrongScopePublish
-
-### Removed Rules
-
-Rule ID | Category | Severity | Notes
---------|----------|----------|-------
-TWM005 | TimeWarp.Mediator | Warning | AotBehaviorNotWoven removed with the Aot/Link profiles
-TWM006 | TimeWarp.Mediator | Error | AotHandlerNotConstructible removed with the Aot/Link profiles
-TWM009 | TimeWarp.Mediator | Warning | UnsupportedHandlerKind removed with the stream feature

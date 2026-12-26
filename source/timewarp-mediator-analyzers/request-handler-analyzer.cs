@@ -1,5 +1,5 @@
 #region Purpose
-// Request diagnostics and Send/Publish checks. Libraries reference this package without running the generator.
+// Check message graphs, Send and Publish calls and declarations supplied by other generators.
 #endregion
 
 #region Design
@@ -21,10 +21,10 @@
 // Membership and the graph are built lazily, on the first typed Send or host Publish or at compilation end,
 // never in CompilationStart: a compilation with no dispatches and no end analysis (IDE without full
 // solution analysis) never pays for them. A generator host builds the graph at compilation end only
-// when some type carries a GeneratedHandlerAttribute-derived attribute. Both honor the analysis
-// cancellation token.
-// In a generator host (TimeWarpMediatorGenerator=true) the generator reports TWM001–TWM003, so
-// this analyzer checks dispatches there. TWM012 is the exception: a missing declared handler is
+// when the host declares a generated handler. Request pattern checks do not use the graph.
+// Both membership and graph construction honor the analysis cancellation token.
+// In a generator host the generator owns graph errors. The analyzer checks Send and Publish calls and
+// validates generated declarations. A missing declared handler is
 // visible only after every generator has run, so this analyzer reports it in a generator host too.
 // An unreadable HandlerTypeName is left to the generator in that host.
 // TWM013 for a GeneratedRequestPatternAttribute expansion is reported here in a generator host
@@ -75,7 +75,8 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
               LazyThreadSafetyMode.ExecutionAndPublication);
 
       DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage(startContext.Compilation.Assembly) : null;
-      // The generator reports TWM001–TWM003 in its own host; reporting them here too doubles them.
+
+      // The generator already reports graph errors in its own host.
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {
