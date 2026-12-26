@@ -46,3 +46,11 @@ Removed five unread membership members and the obsolete TimeWarpMediatorAssembly
 - `review-findings-tests.cs` is part of the xUnit compilation suite with no standalone Jaribu guard. CI runs it.
 - `type-switch-tests.cs` is part of the xUnit compilation suite with no standalone Jaribu guard. CI runs it.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Verify fix
+
+Merged origin/master at d2e8dcc9c into the task branch. Kept the synchronous throw test and its ThrowSource fixture, and switched the new test to the shared HostCompilation helpers.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `publish-resume-tests.cs` has no standalone Jaribu guard. Ran `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/*compilation-tests.dll --TestCaseFilter:FullyQualifiedName~PublishResumeTests` against the built xUnit assembly. All six passed.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.

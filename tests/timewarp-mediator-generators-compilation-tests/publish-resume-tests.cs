@@ -4,7 +4,7 @@
 
 #region Design
 // Existing order tests complete every handler synchronously, so they never enter PublishTypedRest
-// or the fast-path catch. These hosts have three notification types. The slot count is read from
+// or the fast-path catch. The resume host has three notification types. The slot count is read from
 // HandlerCache because a scoped registration returns one instance either way.
 #endregion
 
@@ -14,6 +14,45 @@ namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 
 public sealed class PublishResumeTests
 {
+  [Fact]
+  public async Task SynchronousThrow_FaultsBothPublishOverloads_InEveryHostShape()
+  {
+    await CheckHost("SingleHandler", "");
+    await CheckHost("MultipleHandlers", """
+        public sealed class SecondHandler : INotificationHandler<DerivedNote>
+        {
+            public ValueTask Handle(DerivedNote notification, CancellationToken cancellationToken) => default;
+        }
+        """);
+    await CheckHost("MultipleNotifications", """
+        public sealed class Other : INotification { }
+        public sealed class OtherHandler : INotificationHandler<Other>
+        {
+            public ValueTask Handle(Other notification, CancellationToken cancellationToken) => default;
+        }
+        """);
+
+    static async Task CheckHost(string name, string extra)
+    {
+      HostCompilation compiled = HostCompiler.Compile(name, ThrowSource + Environment.NewLine + extra);
+      compiled.Problems().ShouldBeEmpty();
+      Assembly assembly = compiled.Load();
+      IMediator mediator = HostCompilation.CreateMediator(assembly);
+      object note = Note(assembly);
+      Exception expected = Fault(assembly, "Thrown");
+
+      await CheckFault(PublishTyped(mediator, note), expected);
+      await CheckFault(PublishObject(mediator, note), expected);
+    }
+
+    static async Task CheckFault(ValueTask pending, Exception expected)
+    {
+      pending.IsFaulted.ShouldBeTrue();
+      Exception surfaced = await Should.ThrowAsync<InvalidOperationException>(async () => await pending);
+      surfaced.ShouldBeSameAs(expected);
+    }
+  }
+
   [Fact]
   public async Task IncompleteDerivedHandler_RunsLaterHandlersOnceInOrder()
   {
@@ -242,6 +281,27 @@ public sealed class PublishResumeTests
 
     return count;
   }
+
+  private const string ThrowSource = """
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TimeWarp.Mediator;
+
+namespace Notes;
+
+public static class Gate
+{
+    public static readonly InvalidOperationException Thrown = new InvalidOperationException("sync");
+}
+
+public sealed class DerivedNote : INotification { }
+
+public sealed class FirstHandler : INotificationHandler<DerivedNote>
+{
+    public ValueTask Handle(DerivedNote notification, CancellationToken cancellationToken) => throw Gate.Thrown;
+}
+""";
 
   // DerivedNote, BaseNote, and IAudited. Order is derived, then base, then audit.
   private const string ResumeSource = """

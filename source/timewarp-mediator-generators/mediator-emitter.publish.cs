@@ -4,9 +4,9 @@
 
 #region Design
 // Publish delivers to every bound notification the value is assignable to, most-derived first.
-// One bound notification returns that handler ValueTask. Several bound notifications observe a
-// completed handler inline and continue; a fault, a cancellation, an incomplete task, or a throw
-// before a task is returned stays on the ValueTask the caller awaits.
+// A synchronous throw during handler resolution or invocation faults the returned ValueTask.
+// One bound notification forwards the handler ValueTask. Several bound notifications observe
+// completed handlers inline and resume after an incomplete handler only if it succeeds.
 // Notification handlers join HandlerCache only when that dispatcher already has one for requests.
 // A cached slot calls GetRequiredService once, so a transient registration is one instance per
 // scope, and a type that handles a request and a notification has one slot.
@@ -39,13 +39,7 @@ internal static partial class MediatorEmitter
     }
     else if (notifications.Count == 1)
     {
-      EmissionNotification only = notifications[0];
-      builder.Append("        if (notification is ").Append(Fq(only.NotificationType)).AppendLine(" n0)");
-      builder.AppendLine("        {");
-      builder.Append("            return Publish_").Append(names.For(only.NotificationType)).AppendLine("(n0, cancellationToken);");
-      builder.AppendLine("        }");
-      builder.AppendLine();
-      builder.AppendLine("        return default;");
+      EmitSingleNotificationPublish(builder, names, notifications[0]);
     }
     else
     {
@@ -71,13 +65,7 @@ internal static partial class MediatorEmitter
 
     if (notifications.Count == 1)
     {
-      EmissionNotification only = notifications[0];
-      builder.Append("        if (notification is ").Append(Fq(only.NotificationType)).AppendLine(" n0)");
-      builder.AppendLine("        {");
-      builder.Append("            return Publish_").Append(names.For(only.NotificationType)).AppendLine("(n0, cancellationToken);");
-      builder.AppendLine("        }");
-      builder.AppendLine();
-      builder.AppendLine("        return default;");
+      EmitSingleNotificationPublish(builder, names, notifications[0]);
       builder.AppendLine("    }");
     }
     else
@@ -97,6 +85,23 @@ internal static partial class MediatorEmitter
     {
       EmitPublishOwn(builder, names, notification, handlerProperties);
     }
+  }
+
+  private static void EmitSingleNotificationPublish(StringBuilder builder, MemberNames names, EmissionNotification only)
+  {
+    builder.Append("        if (notification is ").Append(Fq(only.NotificationType)).AppendLine(" n0)");
+    builder.AppendLine("        {");
+    builder.AppendLine("            try");
+    builder.AppendLine("            {");
+    builder.Append("                return Publish_").Append(names.For(only.NotificationType)).AppendLine("(n0, cancellationToken);");
+    builder.AppendLine("            }");
+    builder.AppendLine("            catch (global::System.Exception exception)");
+    builder.AppendLine("            {");
+    builder.AppendLine("                return global::System.Threading.Tasks.ValueTask.FromException(exception);");
+    builder.AppendLine("            }");
+    builder.AppendLine("        }");
+    builder.AppendLine();
+    builder.AppendLine("        return default;");
   }
 
   // Separate ifs, most-derived first. An unbound derived value matches every bound supertype.
