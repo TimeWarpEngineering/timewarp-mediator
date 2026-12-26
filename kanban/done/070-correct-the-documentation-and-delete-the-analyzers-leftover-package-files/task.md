@@ -40,3 +40,15 @@ Steven approved filing this on 2026-12-25. It is recommendation T10 of the repos
 ```text
 The branch conflicts with origin/master because tasks 065 and 073 merged. First merge origin/master into the task branch and resolve documentation/diagnostics.md, AnalyzerReleases.Unshipped.md, diagnostic-descriptors.cs and request-handler-analyzer.cs so that both changes stand: the diagnostics that task 065 added and this task's corrections. Run the tests that cover the merged files, commit and push. The earlier review findings are fixed, so do not reopen them unless the merge brings one back. Tasks 066 and 072 are running beside this one, so finish without wider edits.
 ```
+
+2026-12-26
+
+```text
+Master moved again while this card waited to merge. The branch conflicts with origin/master only in agent.md and documentation/overview.md. First merge origin/master into the task branch and resolve those two files so that both changes stand: describe the code as it is on the merged tree. Commit and push. Every earlier review finding is fixed and approved, so do not reopen them unless the merge brings one back. Make no other edits.
+```
+
+2026-12-26
+
+```text
+Master moved again (067 merged) while this card waited to merge. The branch conflicts with origin/master only in source/timewarp-mediator-analyzers/message-graph-builder.cs. First run git fetch, then merge the newest origin/master into the task branch and resolve so that both changes stand: keep the parts 067 deleted from the symbol walk deleted, and keep what this card changed. If another file conflicts by then, resolve it the same way. Build, run the analyzer tests, commit and push. Every earlier review finding is fixed and approved, so do not reopen them unless the merge brings one back. Make no other edits.
+```

@@ -1,14 +1,14 @@
 # TimeWarp.Mediator
 
-Message contracts and the TWM001–TWM004, TWM012, and TWM013 analyzer for TimeWarp Mediator 15.0: requests, commands, queries, notifications, and pipeline types.
+Message contracts and the TWM analyzer for TimeWarp Mediator 15.0: requests, commands, queries, notifications, and pipeline types.
 
 ## Install
 
 ```bash
-dotnet add package TimeWarp.Mediator --version 15.0.0-beta.12
+dotnet add package TimeWarp.Mediator --prerelease
 ```
 
-Without `--version`, that command resolves 14.0.0. Through 14.0.0 this package id was the reflection runtime (`AddMediator`). The 14.0.0 contracts were `TimeWarp.Mediator.Contracts`, and the analyzers were `TimeWarp.Mediator.Analyzers`. 15.0 reuses this id for the contracts and the analyzer. A host also references `TimeWarp.Mediator.Generators` at the same version. This package ships the TWM001–TWM004, TWM012, and TWM013 analyzer, `GeneratedHandlerAttribute` so a request can name a handler another generator emits, and `GeneratedRequestPatternAttribute` so a source type can declare requests and handlers another generator emits. There is no separate analyzers package.
+A host also references `TimeWarp.Mediator.Generators` at the same version. The [TWM analyzer](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/diagnostics.md) ships with the contracts.
 
 ## Example
 
@@ -32,7 +32,7 @@ public sealed class PingHandler : IRequestHandler<Ping, string>
 }
 ```
 
-`AddGeneratedMediator()` is emitted into the host project by `TimeWarp.Mediator.Generators`, in the generated namespace (`TimeWarp.Mediator.Generated` unless the host sets `TimeWarpMediatorNamespace`). Call it from the host. Reference only this package from a project that declares messages and does not dispatch them. That project still gets TWM001–TWM004, and it opts in with `[assembly: MediatorAssembly]`.
+`AddGeneratedMediator()` is emitted into the host project by `TimeWarp.Mediator.Generators`, in the generated namespace (`TimeWarp.Mediator.Generated` unless the host sets `TimeWarpMediatorNamespace`). Call it from the host. Reference only this package from a project that declares messages and does not dispatch them. That project runs the analyzer and opts into discovery with `[assembly: MediatorAssembly]`.
 
 ## Requests another generator emits
 

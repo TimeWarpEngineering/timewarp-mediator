@@ -3,9 +3,12 @@
 #endregion
 
 #region Design
-// Same decisions as MessageGraphBuilder: member assemblies by name, handlers by display name,
-// one binding per request, inherited handler interfaces dropped before that dedupe, behaviors
-// closed by constraint. Facts are ordered by assembly name, then discovery index, before byKey.
+// Like MessageGraphBuilder, order member assemblies by name and request handlers by display
+// name, then drop inherited handler interfaces before keeping one binding per request.
+// Only the generator closes behaviors by constraint.
+// Only IRequestHandler<T> uses void dispatch. An explicit IRequestHandler<T, Unit> returns
+// ValueTask<Unit> and must be registered through the two-argument interface.
+// Facts are ordered by assembly name, then discovery index, before byKey.
 // An inaccessible notification match does not suppress TWM001 for a request of the same type.
 // The host assembly name is ReferencedInput.HostAssemblyName, taken from the compilation.
 // The analyzer keeps the symbol walk. This path exists so the generator model step does not take

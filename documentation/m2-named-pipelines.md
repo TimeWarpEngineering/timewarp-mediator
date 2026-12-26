@@ -1,6 +1,6 @@
 # Named pipelines (`ISender<TScope>`)
 
-Per-scope senders and publishers. The contract page is [architecture.md](architecture.md).
+Per-pipeline senders and publishers. The contract page is [architecture.md](architecture.md).
 Host packages are in [migration.md](migration.md).
 
 Pipelines are marker types, not strings. Use empty types such as `ClientPipeline` and
@@ -12,15 +12,15 @@ Pipelines are marker types, not strings. Use empty types such as `ClientPipeline
 - `[MediatorScope(typeof(TScope))]` on a request, a handler, a containing type, or the assembly
   assigns the pipeline. A type-level marker wins. No marker means the unscoped default.
 - `[assembly: MediatorBehavior(typeof(MyBehavior<,>), Scope = typeof(ClientPipeline))]` assigns
-  a behavior to one pipeline. Omitted `Scope` is the unscoped default only. A scoped pipeline
+  a behavior to one pipeline. Omitted `Scope` is the unscoped default only. A named pipeline
   does not run unscoped behaviors.
 - The generator emits `Sender_{TScope}` and `Publisher_{TScope}` with type-switched dispatch
   disjoint from each other and from unscoped `Mediator`.
 - `AddGeneratedMediator()` registers the unscoped sender. `AddGeneratedMediator<TScope>()`
   registers one named pipeline. Both extensions are `internal` in the host's generated
   namespace. Call them from the host.
-- **TWM003** is a handler/request scope mismatch. **TWM004** is a typed `Send` of a request
-  from another pipeline. `Send(object)` of a wrong-scope request throws `NoHandlerException`.
+- The [analyzer](diagnostics.md) checks handler and request pipeline mismatches and typed sends
+  across pipelines. A send through `Send(object)` throws `NoHandlerException` if that pipeline has no handler.
 
 Sample: `samples/timewarp-mediator-examples-named-pipelines`.
 
@@ -71,7 +71,7 @@ Behaviors return `ValueTask<TResponse>` and call `next(request, cancellationToke
 
 TimeWarp.State injects `ISender<ClientPipeline>` on the Blazor client and can inject
 `ISender<ServerPipeline>` on the server. The two pipelines do not share one `IMediator`.
-The 15.0 signature changes for State are in [migration.md](migration.md#timewarpstate).
+See the [migration guide](migration.md) for handler signature changes.
 
 ## Coexistence
 

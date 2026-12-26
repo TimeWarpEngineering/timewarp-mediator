@@ -1,38 +1,14 @@
 #region Purpose
-// Handler-first discovery: walk member assemblies, bind request→handler, close behaviors, emit diagnostics.
+// Bind requests and collect pipeline scopes and diagnostics for the analyzer.
 #endregion
 
 #region Design
-// Closed concrete handlers only (no MaxTypesClosing combinatorics). Behaviors come exclusively from
-// [assembly: MediatorBehavior] so pipelines do not pick up unrelated IPipelineBehavior types from
-// referenced projects. Order matches MediatR GetServices().Reverse().Aggregate: first listed is outermost.
-// Member assemblies are ordered by name before SourceIndex so tie-breaking is deterministic.
-// Discovery walks member assemblies by name and sorts each handler list by display name, so
-// notification handler order and the TWM002 handler list do not depend on hash-set order.
-// A class binds every handler interface it implements; an interface already implemented by a
-// concrete, discovered base handler is inherited, not a second binding (no TWM002, no double publish).
-// TryCloseBehavior returns null when the constructed type is not IPipelineBehavior<TRequest, TResponse>.
-// Pipeline membership is [MediatorScope(typeof(TScope))] on handler, request, containing type, or
-// assembly. Unscoped (no attribute) is the default ISender/IPublisher pipeline. Behaviors with a
-// Scope named argument weave only that pipeline; unscoped behaviors never run on scoped requests.
-// Void dispatch comes from matching IRequestHandler<T>, never from TResponse == Unit: an explicit
-// IRequestHandler<T, Unit> returns ValueTask<Unit> and must be registered as the two-arity interface.
-// Responses are ITypeSymbol so arrays and other non-named types (T[]) bind like named ones.
-// A handler, message, response, behavior, or pipeline scope marker the host cannot access
-// (internal in a referenced member without InternalsVisibleTo) is not bound and is TWM007,
-// never CS0122 in generated code; its message is then not TWM001. Generated senders and
-// publishers name that marker. [MediatorBehavior] entries that are not pipeline behaviors or
-// close over no request are TWM010/TWM011. Those land in GeneratorDiagnostics so the analyzer
-// stays TWM001–TWM004.
-// Diagnostic locations are limited to this compilation's syntax trees: analyzers and generators
-// may not report into another project's source.
-// GeneratedHandlerAttribute on a concrete request names a handler. A symbol that exists is bound
-// like any other handler when it implements that request's IRequestHandler. A type that exists and
-// does not implement the interface is TWM012. A missing name is TWM012 in a host and still suppresses
-// TWM001, because
-// another generator may have been going to emit it and, in a library, the host is where it appears.
-// An unreadable name is TWM012 from this walk only when the caller asks: the generator reports
-// that case itself, and reporting it here too would double it.
+// Sort handlers by display name for deterministic duplicate diagnostics.
+// Skip inherited bindings already discovered on a concrete base handler.
+// Exclude inaccessible types from dispatch checks because generated code cannot name them.
+// A declared handler covers its request even when another generator has yet to emit it.
+// The analyzer reports missing names in hosts and skips unreadable names already reported
+// by the generator. Both cases use TWM012.
 #endregion
 
 namespace TimeWarp.Mediator.Analyzers;
@@ -42,11 +18,8 @@ public static partial class MessageGraphBuilder
   private const string RequestHandler1 = "TimeWarp.Mediator.IRequestHandler`1";
   private const string RequestHandler2 = "TimeWarp.Mediator.IRequestHandler`2";
   private const string NotificationHandler1 = "TimeWarp.Mediator.INotificationHandler`1";
-  private const string PipelineBehavior2 = "TimeWarp.Mediator.IPipelineBehavior`2";
   private const string Request1 = "TimeWarp.Mediator.IRequest`1";
   private const string Request0 = "TimeWarp.Mediator.IRequest";
-  private const string Notification0 = "TimeWarp.Mediator.INotification";
-  private const string UnitTypeName = "TimeWarp.Mediator.Unit";
 
   internal static bool HasGeneratedHandlerAttribute(
       Compilation compilation,
@@ -86,26 +59,18 @@ public static partial class MessageGraphBuilder
     INamedTypeSymbol? requestHandler1 = compilation.GetTypeByMetadataName(RequestHandler1);
     INamedTypeSymbol? requestHandler2 = compilation.GetTypeByMetadataName(RequestHandler2);
     INamedTypeSymbol? notificationHandler1 = compilation.GetTypeByMetadataName(NotificationHandler1);
-    INamedTypeSymbol? pipelineBehavior2 = compilation.GetTypeByMetadataName(PipelineBehavior2);
     INamedTypeSymbol? request0 = compilation.GetTypeByMetadataName(Request0);
     INamedTypeSymbol? request1 = compilation.GetTypeByMetadataName(Request1);
-    INamedTypeSymbol? notification0 = compilation.GetTypeByMetadataName(Notification0);
-    INamedTypeSymbol? unitType = compilation.GetTypeByMetadataName(UnitTypeName);
     INamedTypeSymbol? generatedHandlerAttribute = compilation.GetTypeByMetadataName(HandlerTypeNameReader.MetadataName);
 
     List<Diagnostic> diagnostics = new();
-    List<DeclaredHandler> declaredHandlers = new();
     List<Diagnostic> declaredDiagnostics = new();
     HashSet<INamedTypeSymbol> declaredCovered = new(SymbolEqualityComparer.Default);
     Dictionary<INamedTypeSymbol, List<string>> declaredNames = new(SymbolEqualityComparer.Default);
-    List<Diagnostic> generatorDiagnostics = new();
-    AccessGuard access = new(compilation, generatorDiagnostics);
+    AccessGuard access = new(compilation);
     HashSet<INamedTypeSymbol> droppedMessages = new(SymbolEqualityComparer.Default);
     Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>> handlersByRequest =
         new(SymbolEqualityComparer.Default);
-    Dictionary<INamedTypeSymbol, ITypeSymbol> responseByRequest =
-        new(SymbolEqualityComparer.Default);
-    HashSet<INamedTypeSymbol> voidRequests = new(SymbolEqualityComparer.Default);
     Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>> handlersByNotification =
         new(SymbolEqualityComparer.Default);
     HashSet<INamedTypeSymbol> requests = new(SymbolEqualityComparer.Default);
@@ -128,24 +93,22 @@ public static partial class MessageGraphBuilder
             request1,
             requestHandler1,
             requestHandler2,
-            unitType,
             generatedHandlerAttribute,
             membership,
             access,
             reportUnreadableDeclaredHandler,
             handlersByRequest,
-            responseByRequest,
-            voidRequests,
             requests,
             droppedMessages,
-            declaredHandlers,
             declaredDiagnostics,
             declaredCovered,
             declaredNames);
 
-        foreach (RequestHandlerMatch match in GetRequestHandlers(type, requestHandler1, requestHandler2, unitType, membership))
+        foreach (RequestHandlerMatch match in GetRequestHandlers(type, requestHandler1, requestHandler2, membership))
         {
-          if (!access.Allows(type) || !access.Allows(match.RequestType) || !access.Allows(match.ResponseType))
+          if (!access.Allows(type)
+              || !access.Allows(match.RequestType)
+              || (match.ResponseType is not null && !access.Allows(match.ResponseType)))
           {
             droppedMessages.Add(match.RequestType);
             continue;
@@ -162,12 +125,6 @@ public static partial class MessageGraphBuilder
           {
             list.Add(type);
           }
-          responseByRequest[match.RequestType] = match.ResponseType;
-          if (match.IsVoid)
-          {
-            voidRequests.Add(match.RequestType);
-          }
-
           requests.Add(match.RequestType);
         }
 
@@ -193,19 +150,6 @@ public static partial class MessageGraphBuilder
     {
       SortByDisplayName(list);
     }
-
-    foreach (List<INamedTypeSymbol> list in handlersByNotification.Values)
-    {
-      SortByDisplayName(list);
-    }
-
-    ImmutableArray<BehaviorRegistration> behaviors = DiscoverBehaviors(
-        compilation,
-        membership,
-        pipelineBehavior2,
-        access,
-        generatorDiagnostics);
-    HashSet<BehaviorRegistration> wovenBehaviors = new();
 
     foreach (INamedTypeSymbol requestType in requests)
     {
@@ -261,7 +205,7 @@ public static partial class MessageGraphBuilder
     }
 
     ImmutableArray<RequestBinding>.Builder requestBindings = ImmutableArray.CreateBuilder<RequestBinding>();
-    foreach (KeyValuePair<INamedTypeSymbol, List<INamedTypeSymbol>> pair in handlersByRequest.OrderBy(p => p.Key.ToDisplayString(), System.StringComparer.Ordinal))
+    foreach (KeyValuePair<INamedTypeSymbol, List<INamedTypeSymbol>> pair in handlersByRequest)
     {
       if (pair.Value.Count != 1)
       {
@@ -270,11 +214,9 @@ public static partial class MessageGraphBuilder
 
       INamedTypeSymbol requestType = pair.Key;
       INamedTypeSymbol handlerType = pair.Value[0];
-      ITypeSymbol responseType = responseByRequest[requestType];
-      bool isUnit = voidRequests.Contains(requestType);
 
-      INamedTypeSymbol? handlerScope = ResolveScope(handlerType);
-      INamedTypeSymbol? requestScope = ResolveScope(requestType);
+      INamedTypeSymbol? handlerScope = PipelineScope.ResolveScope(handlerType);
+      INamedTypeSymbol? requestScope = PipelineScope.ResolveScope(requestType);
       ReportScopeMismatch(compilation, handlerType, handlerScope, requestType, requestScope, diagnostics);
 
       INamedTypeSymbol? scopeType = handlerScope ?? requestScope;
@@ -283,47 +225,17 @@ public static partial class MessageGraphBuilder
         continue;
       }
 
-      ImmutableArray<INamedTypeSymbol> closedBehaviors = CloseBehaviors(
-          behaviors,
-          requestType,
-          responseType,
-          pipelineBehavior2,
-          scopeType,
-          wovenBehaviors);
-
-      requestBindings.Add(
-          new RequestBinding(
-              requestType,
-              responseType,
-              handlerType,
-              isUnit,
-              closedBehaviors,
-              scopeType));
+      requestBindings.Add(new RequestBinding(requestType, scopeType));
     }
 
-    foreach (BehaviorRegistration registration in behaviors)
-    {
-      if (wovenBehaviors.Contains(registration))
-      {
-        continue;
-      }
-
-      generatorDiagnostics.Add(
-          Diagnostic.Create(
-              DiagnosticDescriptors.BehaviorAppliesToNoRequest,
-              registration.Location,
-              registration.BehaviorType.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
-              registration.ScopeType?.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) ?? "unscoped"));
-    }
-
-    ImmutableArray<NotificationBinding>.Builder notificationBindings = ImmutableArray.CreateBuilder<NotificationBinding>();
-    List<NotificationGroup> groupedNotifications = new();
+    ImmutableArray<NotificationBinding>.Builder notificationScopes = ImmutableArray.CreateBuilder<NotificationBinding>();
     foreach (KeyValuePair<INamedTypeSymbol, List<INamedTypeSymbol>> pair in handlersByNotification)
     {
-      INamedTypeSymbol? notificationScope = ResolveScope(pair.Key);
+      HashSet<INamedTypeSymbol?> scopes = new(SymbolEqualityComparer.Default);
+      INamedTypeSymbol? notificationScope = PipelineScope.ResolveScope(pair.Key);
       foreach (INamedTypeSymbol handler in pair.Value)
       {
-        INamedTypeSymbol? handlerScope = ResolveScope(handler);
+        INamedTypeSymbol? handlerScope = PipelineScope.ResolveScope(handler);
         ReportScopeMismatch(compilation, handler, handlerScope, pair.Key, notificationScope, diagnostics);
         INamedTypeSymbol? scopeType = handlerScope ?? notificationScope;
         if (!PipelineScopeAllowed(access, scopeType))
@@ -331,46 +243,18 @@ public static partial class MessageGraphBuilder
           continue;
         }
 
-        NotificationGroup? bucket = null;
-        foreach (NotificationGroup candidate in groupedNotifications)
+        if (scopes.Add(scopeType))
         {
-          if (SymbolEqualityComparer.Default.Equals(candidate.Notification, pair.Key)
-              && SymbolEqualityComparer.Default.Equals(candidate.Scope, scopeType))
-          {
-            bucket = candidate;
-            break;
-          }
+          notificationScopes.Add(new NotificationBinding(pair.Key, scopeType));
         }
-
-        if (bucket is null)
-        {
-          bucket = new NotificationGroup(pair.Key, scopeType);
-          groupedNotifications.Add(bucket);
-        }
-
-        bucket.Handlers.Add(handler);
       }
-    }
-
-    foreach (NotificationGroup grouped in groupedNotifications
-        .OrderBy(g => g.Notification.ToDisplayString(), System.StringComparer.Ordinal)
-        .ThenBy(g => g.Scope?.ToDisplayString() ?? string.Empty, System.StringComparer.Ordinal))
-    {
-      notificationBindings.Add(
-          new NotificationBinding(
-              grouped.Notification,
-              grouped.Handlers.ToImmutableArray(),
-              grouped.Scope));
     }
 
     return new MessageGraph(
         requestBindings.ToImmutable(),
-        notificationBindings.ToImmutable(),
+        notificationScopes.ToImmutable(),
         diagnostics.ToImmutableArray(),
-        generatorDiagnostics.ToImmutableArray(),
         membership,
-        declaredHandlers.ToImmutableArray(),
         declaredDiagnostics.ToImmutableArray());
   }
-
 }

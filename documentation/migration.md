@@ -11,7 +11,7 @@ The contract reference is [architecture.md](architecture.md). Diagnostics are
 
 - The file that calls `AddGeneratedMediator()` imports the generated namespace. The default is `using TimeWarp.Mediator.Generated;`. A project that sets `TimeWarpMediatorNamespace` imports that namespace instead. Neither is an implicit using.
 - `TimeWarpMediatorAssembly=false` is analyzer membership only. It does not stop emission. A library that must not emit a mediator does not reference `TimeWarp.Mediator.Generators`.
-- A host that publishes, including DevTools, references `TimeWarp.Mediator` directly and does not set `PrivateAssets` on that reference. The TWM001–TWM004 analyzer does not flow from a dependency.
+- A host that publishes, including DevTools, references `TimeWarp.Mediator` directly and does not set `PrivateAssets` on that reference. The TWM analyzer does not flow from a dependency.
 - Under `using static TimeWarp.Mediator.Unit`, an expression writes `Unit.ValueTask`. A bare `ValueTask` in an expression is CS0229. `ValueTask` in a signature still binds to `System.Threading.Tasks.ValueTask`.
 
 ## Packages
@@ -19,7 +19,7 @@ The contract reference is [architecture.md](architecture.md). Diagnostics are
 | 14.0.0 reference | 15.0 reference |
 |---|---|
 | `TimeWarp.Mediator.Contracts` | `TimeWarp.Mediator` |
-| `TimeWarp.Mediator.Analyzers` | removed as a package. TWM001–TWM004 ship inside `TimeWarp.Mediator` |
+| `TimeWarp.Mediator.Analyzers` | removed as a package. The analyzer ships inside `TimeWarp.Mediator` |
 | `TimeWarp.Mediator.Generators` | `TimeWarp.Mediator.Generators` at the same version as `TimeWarp.Mediator` |
 | `TimeWarp.Mediator` (the reflection runtime) | removed. There is no `AddMediator` |
 
@@ -54,12 +54,12 @@ TWM008 reports and nothing is generated.
 </ItemGroup>
 ```
 
-Analyzers do not flow transitively. A project reports TWM001–TWM004 when that project references `TimeWarp.Mediator`. `PrivateAssets="all"` on `TimeWarp.Mediator` is not an analyzer-only switch. It also drops the runtime DLL from a packed nuspec and from `dotnet publish` of a host that received the package only through a dependency. Through 14.0.0 the contracts package flowed as a public dependency and the analyzers package carried `PrivateAssets="all"`. Keeping that flag on the combined 15.0 package hides `TimeWarp.Mediator.dll`.
+Analyzers do not flow transitively. A project runs the analyzer when that project references `TimeWarp.Mediator`. `PrivateAssets="all"` on `TimeWarp.Mediator` is not an analyzer-only switch. It also drops the runtime DLL from a packed nuspec and from `dotnet publish` of a host that received the package only through a dependency. Through 14.0.0 the contracts package flowed as a public dependency and the analyzers package carried `PrivateAssets="all"`. Keeping that flag on the combined 15.0 package hides `TimeWarp.Mediator.dll`.
 
 | Package | Referenced by | PrivateAssets |
 |---|---|---|
 | `TimeWarp.Mediator` | A host, an app, or a library whose consumers need a runtime type (`ISender`, `Unit`, a published DevTools host) | none. `PrivateAssets="all"` removes the DLL from the nuspec and from the consumer's publish output |
-| `TimeWarp.Mediator` | The project that should report TWM001–TWM004 | none, and the reference is direct. The analyzer does not flow from a library that references the package |
+| `TimeWarp.Mediator` | The project that should run the analyzer | none, and the reference is direct. The analyzer does not flow from a library that references the package |
 | `TimeWarp.Mediator.Generators` | The host that emits the mediator | `all` |
 | `TimeWarp.Mediator.Generators` | A library | do not reference the package. A reference emits a mediator in that compilation |
 
@@ -200,93 +200,6 @@ using TimeWarp.Mediator.Generated;
 
 string manifestJson = MediatorManifest.Json;
 ```
-
-## TimeWarp.State
-
-State is already generator-first. The break is mechanical.
-
-- The host file that calls `AddGeneratedMediator()` imports the generated namespace. It is not an implicit using:
-
-```csharp
-using TimeWarp.Mediator.Generated;
-```
-
-- `StateActionHandler<T>` keeps deriving from `ActionHandler<T>`. `ActionHandler<T>.Handle`
-  returns `ValueTask`. The `Task` shim is gone. The method is `public abstract ValueTask Handle(TAction request, CancellationToken cancellationToken)`.
-- These behaviors change
-  `Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)`
-  to
-  `ValueTask<TResponse> Handle(TRequest request, MessageHandlerDelegate<TRequest, TResponse> next, CancellationToken cancellationToken)`
-  and call `next(request, cancellationToken)`:
-  `StateInitializationPreProcessor<,>`, `StateTransactionBehavior<,>`, `TelemetryBehavior<,>`,
-  `RenderSubscriptionsPostProcessor<,>`, `ActiveActionBehavior<,>`,
-  `MultiTimerPostProcessor<,>`, `PersistentStatePostProcessor<,>`.
-- `LogTimeWarpStateMiddleware` and `PipelineBehaviorRegistry` cannot name `MediatorManifest`. The host in the generating assembly passes `MediatorManifest.Json`. The library reads kind, scope, and `Behaviors` in pipeline order from that string. 15.0 does not register `IPipelineBehavior<,>` in
-  the container, so an `IServiceCollection` scan for that interface is empty.
-- The action-set generator's `await Sender.Send(new X.Action(...))` stays. `ValueTask` awaits
-  the same way.
-- Hand-written `ISender` fakes drop both `CreateStream` methods. `Send` returns `ValueTask`.
-- Package references: Contracts plus Analyzers become one `TimeWarp.Mediator` reference, without `PrivateAssets`. Hosts keep `TimeWarp.Mediator.Generators` with `PrivateAssets="all"`. A published host such as DevTools references `TimeWarp.Mediator` directly. Libraries that must not emit a mediator do not
-  reference the generator. See the PrivateAssets table above.
-- `IAction`, `ISender<ClientPipeline>`, `IPublisher<ClientPipeline>`, `Send(object)` for
-  JavaScript dispatch, and `AddGeneratedMediator<ClientPipeline>()` stay.
-
-## TimeWarp.Architecture
-
-Architecture is already generator-first. Contracts stay `IRequest<OneOf<...>>`. There is no
-marker rename.
-
-- The request handlers (about 62 `IRequestHandler<Command, OneOf<...>>` types) return
-  `ValueTask<OneOf<...>>`. An `async` body can stay. The signature is the change.
-- `FluentValidationBehavior` and `GenericPipelineBehavior` take
-  `MessageHandlerDelegate<TRequest, TResponse>` and call `next(request, cancellationToken)`.
-  The validation behavior builds its OneOf failure arm with reflective `FromT1`. This signature
-  edit is the place to replace that call with a generated or constrained failure-arm helper.
-- `BaseFastEndpoint` awaits a `ValueTask`. `await` is unchanged.
-- `ScopedSender` implements the three `Send` methods and returns `ValueTask`. Both
-  `CreateStream` stubs go away.
-- Set `TimeWarpMediatorNamespace` when two hosts would emit `AddGeneratedMediator` into one
-  compilation (the CS0121 wrappers around web-application and web-spa).
-- Package references follow the table above. `[assembly: MediatorAssembly]`,
-  `[MediatorScope(typeof(ClientPipeline))]`, and `[assembly: MediatorBehavior(..., Scope = ...)]`
-  stay.
-
-## TimeWarp.Nuru
-
-- Nested endpoint `Handler` classes change `ICommandHandler<X, Unit>`,
-  `IQueryHandler<X, Unit>`, and `IIdempotentCommandHandler<X, Unit>` to
-  `IRequestHandler<X, Unit>`. The markers `ICommand<T>`, `IQuery<T>`, and
-  `IIdempotentCommand<T>` stay. The handler returns `ValueTask<T>`.
-- Replace `Unit.Task` with `Unit.ValueTask`. Nuru and the dev CLI use `using static TimeWarp.Mediator.Unit`. Signatures are unaffected. A bare `ValueTask` in an expression is ambiguous (CS0229). Write `Unit.ValueTask` for the value and `System.Threading.Tasks.ValueTask` for the type's statics:
-
-```csharp
-using static TimeWarp.Mediator.Unit;
-
-public sealed class PingHandler : IRequestHandler<Ping, Unit>
-{
-  public ValueTask<Unit> Handle(Ping request, CancellationToken cancellationToken) =>
-    Unit.ValueTask;
-}
-```
-- Message-kind detection reads the `kind` strings in the manifest JSON the app passes: `"Query"`,
-  `"IdempotentCommand"`, `"Command"`, `"Action"`, and `"Request"`. `MediatorManifest` is internal to
-  the app assembly, so the Nuru library cannot name that type. Precedence matches the old string
-  matcher, including idempotent command before command. The document has no `profile` key. Do not
-  switch on `Aot` or `Link`.
-- The generated mediator always takes `IServiceProvider`, and `AddGeneratedMediator()` is
-  always emitted for a graph member. `__GetMediator()` should construct a small
-  `IServiceProvider` over Nuru's static graph and pass that provider to the generated
-  `Mediator`, instead of building a hidden `ServiceCollection` only to reach MS.DI.
-- Detect the generated mediator with `[assembly: GeneratedMediator(typeof(Mediator))]` on the
-  app assembly. `TimeWarpMediatorProfile` is removed, so a check for the Aot or Link profile
-  no longer says whether `AddGeneratedMediator` exists.
-- Do not reference `TimeWarp.Mediator.Generators` from the Nuru library. A Generators
-  reference emits a mediator in that compilation. `TimeWarpMediatorAssembly=false` does not
-  stop emission. Reference Generators from the app, and call `AddGeneratedMediator()` there.
-  The library references `TimeWarp.Mediator` and uses `[assembly: MediatorAssembly]` when its
-  messages belong in the app graph.
-- Package references: `TimeWarp.Mediator` plus `TimeWarp.Mediator.Generators`. The separate
-  analyzers package id is gone.
 
 ## From MediatR
 

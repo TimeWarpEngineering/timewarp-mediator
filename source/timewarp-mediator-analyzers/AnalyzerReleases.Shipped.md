@@ -28,3 +28,12 @@ TWM011  | TimeWarp.Mediator | Warning | BehaviorAppliesToNoRequest, shipped in 1
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 TWM012  | TimeWarp.Mediator | Error | DeclaredHandlerDoesNotExist, shipped in 15.0.0-beta.5
+TWM013  | TimeWarp.Mediator | Error | RequestPatternRequestMissing (GeneratedRequestPatternAttribute declaration and emitted request or handler disagree), shipped in 15.0.0-beta.10
+
+### Removed Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+TWM005 | TimeWarp.Mediator | Warning | AotBehaviorNotWoven removed with the Aot/Link profiles
+TWM006 | TimeWarp.Mediator | Error | AotHandlerNotConstructible removed with the Aot/Link profiles
+TWM009 | TimeWarp.Mediator | Warning | UnsupportedHandlerKind removed with the stream feature

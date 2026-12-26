@@ -10,10 +10,10 @@ Two referenced projects that define the same names can make the lookup find the 
 
 ## Checklist
 
-- [ ] Look the handler up in the request's own assembly (`message-graph-builder.handlers.cs:87`). The generator has the same lookup in `candidate-extractor.declared-handlers.cs`.
-- [ ] Move the four repeated comparisons to one shared file. The generator project has to link it.
+- [x] Look the handler up in the request's own assembly (`message-graph-builder.handlers.cs:87`). The generator has the same lookup in `candidate-extractor.declared-handlers.cs`.
+- [x] Move the four repeated comparisons to one shared file. The generator project has to link it.
 - [ ] Optional: delete the getter reader and move the tests to the constructor parameter. Add no `const` field reader for handler names.
-- [ ] **Done when:** a compilation test covers two references that define the same names.
+- [x] **Done when:** a compilation test covers two references that define the same names.
 
 ## Constraints
 

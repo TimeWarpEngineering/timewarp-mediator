@@ -16,26 +16,6 @@ namespace TimeWarp.Mediator.Analyzers;
 
 internal static class RequestPatternAnalysis
 {
-  internal static bool HostDeclaresPattern(Compilation compilation, CancellationToken cancellationToken)
-  {
-    INamedTypeSymbol? pattern = compilation.GetTypeByMetadataName(RequestPatternReader.MetadataName);
-    if (pattern is null)
-    {
-      return false;
-    }
-
-    foreach (INamedTypeSymbol type in Membership.EnumerateTypes(compilation.Assembly.GlobalNamespace))
-    {
-      cancellationToken.ThrowIfCancellationRequested();
-      if (RequestPatternReader.HasPattern(type, pattern))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   internal static List<Diagnostic> Check(Compilation compilation, DispatchCoverage coverage, CancellationToken cancellationToken)
   {
     List<Diagnostic> diagnostics = new();

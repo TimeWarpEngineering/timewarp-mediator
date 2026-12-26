@@ -90,7 +90,6 @@ internal sealed class MemberNames
     }
   }
 
-  // Same character map as MessageGraphBuilder.Sanitize, over the fully qualified display string.
   private static string Sanitize(string fullyQualified)
   {
     StringBuilder builder = new(fullyQualified.Length);

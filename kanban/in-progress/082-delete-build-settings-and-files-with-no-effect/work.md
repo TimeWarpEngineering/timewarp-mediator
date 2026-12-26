@@ -36,3 +36,11 @@ Review disposition: `clean` after 2 rounds. The roster was `general`, at effort 
 - `./bin/dev build` passed with zero warnings and errors in both the initial implementation and the fix pass. No test files changed or were named in the findings.
 - `./bin/dev pack` passed before and after. Both nupkgs and the snupkg retained commit 35055a69e95bb53cd5f87f50cc3b286212fc8ea6. All three source projects' maps matched byte for byte and both packaged PDBs contained the same library map.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one informational notice about the separate task 070 walk. The audited tree also passed the pack and metadata comparison. The fix pass audit passed all 46 checks with zero warnings.
+
+### CI conflict fix
+
+Merged origin/master at 5b24bcda into the task branch. The only difference from master in Directory.Packages.props is removal of Microsoft.SourceLink.GitHub. No standalone test covers this file and the finding named none.
+
+- `./bin/dev build` passed with zero warnings and errors after rebuilding the CLI.
+- `./bin/dev pack` verified both package layouts and the net11.0 smoke consumer returned package-pong.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.

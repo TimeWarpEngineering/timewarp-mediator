@@ -9,9 +9,6 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | Term | Meaning |
 |------|---------|
 | product commit | A commit that changes a path outside `kanban/`. A commit that changes only `kanban/` paths is a kanban commit. |
-
-## Acronyms
-
-| Acronym | Expansion |
-|---------|-----------|
-| _example_ | Replace this row with a repo-specific short form and what it expands to. This example row is not a glossary entry. |
+| pipeline | A set of messages, handlers and behaviors dispatched together. A marker type identifies a named pipeline. The default pipeline has no marker. A dependency injection scope controls service lifetimes independently. |
+| member assembly | An assembly included in the message graph for discovery of messages, handlers and behaviors. |
+| host | The project that runs the generator and compiles the dispatcher for its message graph. |

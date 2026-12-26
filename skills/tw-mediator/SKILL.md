@@ -1,6 +1,6 @@
 ---
 name: tw-mediator
-description: Add and use TimeWarp.Mediator 15.0 - in-process request/response and notifications for .NET with one source-generated dispatcher. Use when adding TimeWarp.Mediator to a project, writing requests, handlers, notifications or pipeline behaviors, calling AddGeneratedMediator, setting up named pipelines (ISender<TScope>), reading MediatorManifest, naming a handler another generator emits, or fixing TWM001-TWM004, TWM007, TWM008, TWM010, TWM011, and TWM012.
+description: Add and use TimeWarp.Mediator 15.0 - in-process request/response and notifications for .NET with one source-generated dispatcher. Use when adding TimeWarp.Mediator to a project, writing requests, handlers, notifications or pipeline behaviors, calling AddGeneratedMediator, setting up named pipelines (ISender<TScope>), reading MediatorManifest, naming a handler another generator emits, or fixing TWM diagnostics.
 ---
 
 # TimeWarp.Mediator
@@ -9,7 +9,7 @@ In-process messaging for .NET. `ISender.Send` reaches one handler. `IPublisher.P
 reaches many handlers, sequentially. The dispatcher is source-generated. A host calls
 `AddGeneratedMediator()`. Handlers and behaviors return `ValueTask`.
 
-**Packages:** `TimeWarp.Mediator` (contracts, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and TWM001–TWM004 plus TWM012 and TWM013) and `TimeWarp.Mediator.Generators`.
+**Packages:** `TimeWarp.Mediator` (contracts, `GeneratedHandlerAttribute`, `GeneratedRequestPatternAttribute`, and TWM analyzer) and `TimeWarp.Mediator.Generators`.
 **Repository:** https://github.com/TimeWarpEngineering/timewarp-mediator
 **Docs this skill links instead of repeating:**
 [architecture.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/architecture.md),
@@ -24,7 +24,7 @@ reaches many handlers, sequentially. The dispatcher is source-generated. A host 
 | Packages | `TimeWarp.Mediator` + `TimeWarp.Mediator.Generators` |
 | Registration | `services.AddGeneratedMediator()` / `AddGeneratedMediator<TScope>()` from the generated namespace. The dispatcher is transient |
 | Handler discovery | compile time, member assemblies only |
-| Missing / duplicate handler | build error (TWM001 / TWM002) |
+| Missing / duplicate handler | build error |
 | Handler emitted by another generator | A `GeneratedHandlerAttribute`-derived attribute on the request. `HandlerTypeName` is relative to the containing type. An attribute in another assembly passes it as a constructor parameter named `handlerTypeName` (a default value is enough). A bad or missing name is TWM012 |
 | Request and handler emitted by another generator | `[GeneratedRequestPattern(requestTypeName, handlerTypeName, requestInterfaceName, contracts)]` (or a derived attribute) on a source type. Templates use `{Host}`, `{Contract}`, `{ContractType}`. `requestInterfaceName` is the request's Mediator interface, such as `TimeWarp.Mediator.IAction` or `TimeWarp.Mediator.IRequest<{ContractType}.Response>`. A derived attribute in another assembly declares the templates as `const string` fields. Drift is TWM013 |
 | Behaviors | `[assembly: MediatorBehavior(typeof(B<,>))]`, always woven. The host supplies `IServiceProvider` |
@@ -38,14 +38,15 @@ There is one emission. `TimeWarpMediatorProfile` is removed.
 
 Keep both packages on the same version. Generators does not bring `TimeWarp.Mediator` with it.
 
-```xml
-<!-- Directory.Packages.props -->
-<ItemGroup>
-  <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.12" />
-  <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.12" />
-  <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-</ItemGroup>
+```bash
+dotnet add package TimeWarp.Mediator --prerelease
+dotnet add package TimeWarp.Mediator.Generators --prerelease
+dotnet add package Microsoft.Extensions.DependencyInjection --prerelease
 ```
+
+<!-- why: task 070 review M4, 2026-12-26 -->
+
+With central package management, keep the versions in `Directory.Packages.props` and set the generator reference to private in the host.
 
 ```xml
 <!-- host .csproj (net11.0) -->
@@ -55,11 +56,6 @@ Keep both packages on the same version. Generators does not bring `TimeWarp.Medi
   <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 </ItemGroup>
 ```
-
-Use the version this repo is packing, `15.0.0-beta.12`. 14.0.0 on nuget.org
-is the previous surface: the id `TimeWarp.Mediator` was the reflection runtime (`AddMediator`),
-contracts were `TimeWarp.Mediator.Contracts`, analyzers were a separate package, and handlers
-returned `Task`.
 
 ### Membership
 
@@ -72,7 +68,7 @@ does not reference Generators:
 [assembly: MediatorAssembly]
 ```
 
-That library references `TimeWarp.Mediator`. The TWM001–TWM004 analyzer ships inside that
+That library references `TimeWarp.Mediator`. The TWM analyzer ships inside that
 package.
 
 ### Request, handler, send
@@ -190,25 +186,8 @@ behavior list. The host assembly carries
 
 ## 3. Diagnostics
 
-Full text:
+See the rule descriptions and fixes in
 [diagnostics.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/diagnostics.md).
-
-| Id | Meaning | Fix |
-|---|---|---|
-| TWM001 | Request in a member assembly has no handler | Add one `IRequestHandler`, or delete the request |
-| TWM002 | More than one handler for a request | Keep exactly one |
-| TWM003 | Handler and message name different `[MediatorScope]` markers | Make them match, or scope only one side |
-| TWM004 | `ISender<TScope>.Send` (or unscoped `ISender` in a host) sends a request from another pipeline | Inject the matching sender, or move the request |
-| TWM007 | Member-assembly type is inaccessible from the host | Make it public, or `[assembly: InternalsVisibleTo("Host")]` |
-| TWM008 | `TimeWarp.Mediator` or MS.DI Abstractions is missing. Nothing is generated | Reference `TimeWarp.Mediator` and `Microsoft.Extensions.DependencyInjection.Abstractions` |
-| TWM010 (warning) | `[MediatorBehavior]` type is not an `IPipelineBehavior<,>` | Fix the type or remove the attribute |
-| TWM011 (warning) | Behavior constraints match no request in its pipeline | Fix the constraints or `Scope`, or remove it |
-| TWM012 | `GeneratedHandlerAttribute` names a handler that is not a constant, is not a type name, is not an `IRequestHandler` for that request, or still does not exist after generation | In another assembly, add a constructor parameter named `handlerTypeName`. Otherwise make the name a constant type name relative to the request's containing type, and emit that handler |
-| TWM013 | A `GeneratedRequestPatternAttribute` cannot be read or expanded, or after generation its request or handler is missing, the request does not implement the declared interface, or the handler is not its `IRequestHandler` | Fix the template or the contract list, or make the other generator emit the declared names and shapes |
-
-In a generator host the generator reports TWM001–TWM003 and an unreadable TWM012. The analyzer
-reports TWM004 there, TWM012 when the named handler is missing, and TWM001–TWM004 in a library.
-A library reports TWM012 only for an unreadable name. TWM005, TWM006, and TWM009 are retired.
 
 ## 4. Gotchas
 
@@ -245,6 +224,6 @@ A library reports TWM012 only for an unreadable name. TWM005, TWM006, and TWM009
 ## 5. Migrating
 
 [migration.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/migration.md)
-has the package table and the TimeWarp.State, TimeWarp.Architecture, and TimeWarp.Nuru
-sections. Breaking changes with finding numbers:
+covers package IDs, `ValueTask` signatures, `Unit.ValueTask`, and removed types.
+Breaking changes with finding numbers:
 [15.0.0.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/release-notes/15.0.0.md).

@@ -2,10 +2,10 @@
 
 `TimeWarp.Mediator` ships the analyzer (TWM001–TWM004, TWM012–TWM016) as an analyzer asset. A library that
 references that package and does not run the generator gets TWM001–TWM004, TWM015, and TWM012 when a
-`GeneratedHandlerAttribute` name is not a constant. `TimeWarp.Mediator.Generators`
+`GeneratedHandlerAttribute` name is not a constant or not a valid type name. `TimeWarp.Mediator.Generators`
 reports TWM007, TWM008, TWM010, and TWM011, and in a generator host it also reports TWM001–TWM003
 and an unreadable TWM012. The analyzer skips TWM001–TWM003 when `TimeWarpMediatorGenerator=true`,
-so each is reported once. It still reports TWM012 there when the named handler does not exist
+so each is reported once. It still reports TWM012 there when the named handler is missing or does not implement the expected interface
 after every generator has run. TWM013 is split the same way in a host: the generator reports a
 `GeneratedRequestPatternAttribute` it cannot read or expand, and the analyzer reports a declared
 request or handler that is missing or does not match after every generator has run.
@@ -28,6 +28,7 @@ that 15.0 no longer ships. Those three ids are retired.
 | [TWM010](#twm010) | Warning | generator | Registered behavior is not a pipeline behavior |
 | [TWM011](#twm011) | Warning | generator | Registered behavior applies to no request |
 | [TWM012](#twm012) | Error | analyzer (missing type or not an `IRequestHandler`, host); generator (unreadable name or not a type name); analyzer (unreadable name, library) | Declared handler does not exist |
+| [TWM013](#twm013) | Error | generator (unreadable or unexpandable pattern), analyzer (host after generation) | Generated request pattern is invalid or its request or handler is missing or mismatched |
 | [TWM014](#twm014) | Error | analyzer (host) | No generated dispatcher handles this request |
 | [TWM015](#twm015) | Error | analyzer | Argument has no mediator message interface |
 | [TWM016](#twm016) | Error | analyzer (generator host) | Notification handlers are in other pipelines |
