@@ -54,6 +54,14 @@ Round 1 fixes (M1–M3) clarify which rules belong to the generator and why diag
 - No tests changed or were named in the findings. The project tests listed above remain CI-only.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
+### Review disposition
+
+- Outcome: clean, after 2 rounds. Reviewer roster: general.
+- Final counts: 0 open, 3 fixed (M1 suggestion, M2 nit, M3 nit), 0 wontfix.
+- The reviewer ran no gates. The analyzer and generator tests have no recorded local run, so CI is their first run.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
