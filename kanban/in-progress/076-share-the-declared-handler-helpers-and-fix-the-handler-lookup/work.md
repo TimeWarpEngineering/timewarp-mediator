@@ -13,6 +13,9 @@ Share the declared-handler helpers and fix the handler lookup
 - **Done when:** a compilation test covers two references that define the same names.
 - **Check first:** the second challenge ran on the same model as the first for RR-analyzer-06.
 
+- M1 — Keep the request’s assembly first, then fall back to the host. Compile a library request with a handler emitted into the host by a second generator and assert no TWM012 or errors.
+- M2 — Move the response rule from request-pattern.templates.cs to the Design region in request-symbols.cs.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
@@ -23,7 +26,7 @@ Checked task 058 T18, its filing decision, RR-analyzer-03, -05 and -06, and the 
 
 ## Results
 
-The analyzer and generator now resolve declared handlers in the request's assembly. A second reference with the same metadata names no longer causes a false TWM012. Both projects use one linked file for attribute ancestry, named constructor arguments, request responses and handler interface matching.
+The analyzer and generator now resolve declared handlers in the request's assembly first, then check the host for a handler generated there. A second reference with the same metadata names no longer causes a false TWM012. Both projects use one linked file for attribute ancestry, named constructor arguments, request responses and handler interface matching.
 
 ### How to validate
 
@@ -33,7 +36,10 @@ The analyzer and generator now resolve declared handlers in the request's assemb
 - `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.cs` is an xUnit file without a standalone Jaribu guard. CI runs it. Supplemental smoke via `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:'FullyQualifiedName~GeneratedHandlerTests|FullyQualifiedName~GeneratedRequestPatternTests'` passed all 34 tests.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one warning about the live task 070 kitchen.
 
-### Review
+#- M1 — Keep the request’s assembly first, then fall back to the host. Compile a library request with a handler emitted into the host by a second generator and assert no TWM012 or errors.
+- M2 — Move the response rule from request-pattern.templates.cs to the Design region in request-symbols.cs.
+
+## Review
 
 - Round 1 (effort 2, roster `general`), commit 168d8b60: 2 open (M1 suggestion, M2 nit). No disposition yet. A fix pass is needed.
 - M1: a handler generated in the host for a library's request is now a false TWM012. Checked with one scratch host compile against this build and against three builds without the change.

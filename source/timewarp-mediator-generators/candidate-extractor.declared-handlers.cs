@@ -45,7 +45,7 @@ internal static partial class CandidateExtractor
         continue;
       }
 
-      if (!HandlerTypeNameReader.TryResolve(type, relative, out INamedTypeSymbol? symbol, out string displayName))
+      if (!HandlerTypeNameReader.TryResolve(compilation, type, relative, out INamedTypeSymbol? symbol, out string displayName))
       {
         broken.Add(new DeclaredHandlerFailure(DeclaredHandlerNameProblem.NotATypeName, relative, location));
         continue;

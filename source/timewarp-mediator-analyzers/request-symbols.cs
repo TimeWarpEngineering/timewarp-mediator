@@ -2,6 +2,10 @@
 // Compare attribute and request symbols for declared handlers and request patterns.
 #endregion
 
+#region Design
+// The interface's IRequest<T> argument is the response. IRequest alone is void.
+#endregion
+
 namespace TimeWarp.Mediator.Analyzers;
 
 internal static class RequestSymbols

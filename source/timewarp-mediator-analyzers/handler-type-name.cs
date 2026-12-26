@@ -83,6 +83,7 @@ internal static class HandlerTypeNameReader
   }
 
   internal static bool TryResolve(
+      Compilation compilation,
       INamedTypeSymbol request,
       string relativeName,
       out INamedTypeSymbol? handler,
@@ -139,8 +140,10 @@ internal static class HandlerTypeNameReader
       AppendTypeName(metadata, display, segment, ref nested);
     }
 
-    // Another reference may define the same metadata name. A later generator may still supply it.
-    handler = request.ContainingAssembly.GetTypeByMetadataName(metadata.ToString());
+    // A host generator can supply a library request's handler. Ignore unrelated references.
+    string metadataName = metadata.ToString();
+    handler = request.ContainingAssembly.GetTypeByMetadataName(metadataName)
+        ?? compilation.Assembly.GetTypeByMetadataName(metadataName);
     displayName = display.ToString();
     return true;
   }

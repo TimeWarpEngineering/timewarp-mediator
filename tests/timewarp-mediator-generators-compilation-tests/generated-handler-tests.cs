@@ -19,6 +19,35 @@ namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 public sealed partial class GeneratedHandlerTests
 {
   [Fact]
+  public void DeclaredHandler_ForLibraryRequest_CanBeGeneratedInTheHost()
+  {
+    const string library = """
+        using TimeWarp.Mediator;
+        [assembly: MediatorAssembly]
+
+        namespace App;
+
+        public sealed class ReducerAttribute(string handlerTypeName) : GeneratedHandlerAttribute
+        {
+            public override string HandlerTypeName => handlerTypeName;
+        }
+
+        [Reducer("PingHandler")]
+        public sealed class Ping : IRequest<string> { }
+        """;
+
+    HostCompilation host = HostCompiler.Compile(
+        "HostGeneratedHandler",
+        string.Empty,
+        new SourceOutputHandler(MetadataHandler),
+        HostCompiler.CompileLibrary("Requests", library));
+
+    host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM012");
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.PingHandler");
+  }
+
+  [Fact]
   public void DeclaredHandler_WithSameNamesInTwoReferences_BindsInTheRequestAssembly()
   {
     const string member = """

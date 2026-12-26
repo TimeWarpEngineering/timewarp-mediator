@@ -4,7 +4,7 @@
 
 #region Design
 // A template is a constructor argument of the same name or a const string field on the attribute
-// class chain. The interface's IRequest<T> argument is the response; IRequest alone is void.
+// class chain.
 #endregion
 
 namespace TimeWarp.Mediator.Analyzers;

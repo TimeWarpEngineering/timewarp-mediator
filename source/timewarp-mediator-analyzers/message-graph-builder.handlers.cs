@@ -64,7 +64,7 @@ public static partial class MessageGraphBuilder
         continue;
       }
 
-      if (!HandlerTypeNameReader.TryResolve(type, relative, out INamedTypeSymbol? handler, out string displayName))
+      if (!HandlerTypeNameReader.TryResolve(compilation, type, relative, out INamedTypeSymbol? handler, out string displayName))
       {
         if (reportUnreadable)
         {
