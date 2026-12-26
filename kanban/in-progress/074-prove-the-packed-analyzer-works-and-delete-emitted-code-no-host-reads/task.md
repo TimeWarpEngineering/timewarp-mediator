@@ -12,9 +12,9 @@ No test shows that the analyzer still works once it is packed. The generator als
 
 ## Checklist
 
-- [ ] Add a second smoke build that sends a request through the wrong pipeline and must fail with TWM004. Correct the Design region in the smoke `program.cs`.
-- [ ] Delete `GeneratedMediatorAttribute`, the line that emits it, its assertions, and its text in the documents. Record the two MSBuild properties that Nuru reads as the detection contract.
-- [ ] Steven agreed (2026-12-25): delete the typed manifest members and point the smoke program and the two tests at the JSON.
+- [x] Add a second smoke build that sends a request through the wrong pipeline and must fail with TWM004. Correct the Design region in the smoke `program.cs`.
+- [x] Delete `GeneratedMediatorAttribute`, the line that emits it, its assertions, and its text in the documents. Record the two MSBuild properties that Nuru reads as the detection contract.
+- [x] Steven agreed (2026-12-25): delete the typed manifest members and point the smoke program and the two tests at the JSON.
 
 ## Constraints
 
