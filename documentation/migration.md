@@ -61,7 +61,7 @@ Analyzers do not flow transitively. A project runs the analyzer when that projec
 | `TimeWarp.Mediator` | A host, an app, or a library whose consumers need a runtime type (`ISender`, `Unit`, a published DevTools host) | none. `PrivateAssets="all"` removes the DLL from the nuspec and from the consumer's publish output |
 | `TimeWarp.Mediator` | The project that should run the analyzer | none, and the reference is direct. The analyzer does not flow from a library that references the package |
 | `TimeWarp.Mediator.Generators` | The host that emits the mediator | `all` |
-| `TimeWarp.Mediator.Generators` | A library | do not reference the package. A reference emits a mediator in that compilation |
+| `TimeWarp.Mediator.Generators` | A library | Leave the reference on the host. A reference emits a mediator by default. If the library inherits one, set `TimeWarpMediatorGenerator=false` to stop generated source and generator diagnostics |
 
 ## Handlers, behaviors, and Unit
 
