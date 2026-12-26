@@ -32,3 +32,11 @@ The documents hold finished migration steps, wrong statements and version number
 ## Notes
 
 Steven approved filing this on 2026-12-25. It is recommendation T10 of the repository review in task 058. Read `repo-review/recommendations.md` and `repo-review/decisions.md` there, and the findings RR-contracts-08, RR-contracts-09, RR-contracts-10, RR-contracts-11, RR-analyzer-09, RR-analyzer-10 in `repo-review/disposition.md`, first. The review looked at the code of snapshot 202c76e8, so check that each place still looks the same.
+
+## Resume note
+
+2026-12-26
+
+```text
+The branch conflicts with origin/master because tasks 065 and 073 merged. First merge origin/master into the task branch and resolve documentation/diagnostics.md, AnalyzerReleases.Unshipped.md, diagnostic-descriptors.cs and request-handler-analyzer.cs so that both changes stand: the diagnostics that task 065 added and this task's corrections. Run the tests that cover the merged files, commit and push. The earlier review findings are fixed, so do not reopen them unless the merge brings one back. Tasks 066 and 072 are running beside this one, so finish without wider edits.
+```

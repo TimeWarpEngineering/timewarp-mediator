@@ -12,7 +12,12 @@ Correct the documentation and delete the analyzer's leftover package files
 - Includes the merged RR-discovery-13 and RR-analyzer-11.
 - It waits for task 062 and task 069 because they edit the same files.
 
+- Merge origin/master into the task branch and resolve the four conflicts so that both changes stand.
+- Run the tests that cover the merged files, commit and push.
+
 ## Session
+
+2026-12-26 — Resume with task 066 now merged alongside 065 and 073.
 
 2026-12-26 — Implement task 070 in the claimed worktree.
 
@@ -30,6 +35,7 @@ The current install instructions use `--prerelease`. Historical release notes an
 2026-12-26 — Integrated origin/master through 185f1391. Kept the complete task history and clarified the two typed dispatch paths alongside the exception behavior from task 073.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:40:06Z
 - Conflict: verify found origin/master (55a09ccde) conflicting in documentation/architecture.md; implement merges that commit and resolves (try 2 of 2) — 2026-12-26T01:36:58Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:47:55Z
 
 ## Results
 
@@ -70,6 +76,17 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `type-switch-tests.cs` passed 7 cases with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~TypeSwitchTests`.
 - `unit-value-task-tests.cs` passed 3 cases with `dotnet vstest tests/timewarp-mediator-generators-tests/bin/Release/net11.0/timewarp-mediator-generators-tests.dll --TestCaseFilter:FullyQualifiedName~UnitValueTaskTests`.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+#### Resume after task 066
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --logger:'console;verbosity=normal'`. Expect all descriptors in the catalog and correct Send and Publish checks. All 59 cases passed. These xUnit files lack the `#if !JARIBU_MULTI` guard and also run in CI.
+- `analyzer-negative-tests.cs` passed 22 cases.
+- `diagnostic-documentation-tests.cs` passed 1 case.
+- `generated-handler-analyzer-tests.cs` passed 8 cases.
+- `request-handler-analyzer-tests.cs` passed 7 cases.
+- `send-scope-analyzer-tests.cs` passed 21 cases.
+- `ganda repo audit --fix` passed with 45 checks passing and one warning about the separate live task 072 worktree.
 
 ### Review disposition
 
