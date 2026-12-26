@@ -24,7 +24,7 @@ internal static class RepoLayout
   internal const string SolutionFileName = "timewarp-mediator.slnx";
 
   internal sealed record Package(
-    string PackageId, string Project, string[] RequiredEntries, string[] LibTargetFrameworks);
+    string PackageId, string Project, string[] RequiredEntries, string[] LibTargetFrameworks, bool IncludeSymbols);
 
   private const string LibTargetFramework = "net11.0";
   private static readonly string[] LicenseEntries = ["notice", "unlicense"];
@@ -39,7 +39,8 @@ internal static class RepoLayout
         "analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll",
         .. LicenseEntries
       ],
-      [LibTargetFramework]),
+      [LibTargetFramework],
+      IncludeSymbols: true),
     new(
       "TimeWarp.Mediator.Generators",
       "source/timewarp-mediator-generators/timewarp-mediator-generators.csproj",
@@ -48,7 +49,8 @@ internal static class RepoLayout
         "buildTransitive/TimeWarp.Mediator.Generators.props",
         .. LicenseEntries
       ],
-      [])
+      [],
+      IncludeSymbols: false)
   ];
 
   internal const string PackageSmokeProject =

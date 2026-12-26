@@ -4,7 +4,7 @@
 #region Design
 // Maps Build.ps1 pack + Assert-NupkgContains. Output is artifacts/packages
 // (repository.props), not the former Artifacts/. PackAsync deletes that folder
-// first so FindNupkg / push only see this run's nupkgs. Layout gate uses
+// first so the checks only see this run's nupkgs. Layout gate uses
 // NupkgLayoutCheck so a hollow Generators nupkg, or any nupkg missing
 // notice/unlicense, fails the command
 // the same way the PowerShell zip asserts did. NupkgReadmeCheck then requires
@@ -17,8 +17,6 @@
 // cache could hold a stale nupkg of the same version), then builds and runs on
 // each of those frameworks as an outside consumer would. Each run must print
 // package-pong.
-// PackageIdFromFileName: TimeWarp.Mediator.Generators.14.0.0.nupkg -> TimeWarp.Mediator.Generators;
-// the version starts at the first ".<digit>" segment.
 #endregion
 
 namespace DevCli.Commands;
@@ -109,21 +107,16 @@ public sealed class PackCommand : ICommand<Unit>
     private bool AssertPackageLayout()
     {
       string outputDir = Path.Combine(RepoRoot, "artifacts", "packages");
-      if (!AssertExactNupkgSet(outputDir))
+      if (!PackageSetCheck.Validate(RepoRoot, Terminal, out string version))
       {
+        Environment.ExitCode = 1;
         return false;
       }
 
       foreach (RepoLayout.Package package in RepoLayout.Packages)
       {
         string packageId = package.PackageId;
-        string? nupkgPath = FindNupkg(outputDir, packageId);
-        if (nupkgPath is null)
-        {
-          Terminal.WriteErrorLine($"No nupkg for {packageId} under {outputDir}".Red());
-          Environment.ExitCode = 1;
-          return false;
-        }
+        string nupkgPath = Path.Combine(outputDir, PackageSetCheck.FileName(package, version));
 
         IReadOnlyList<string> missing = NupkgLayoutCheck.FindMissing(nupkgPath, package.RequiredEntries);
         if (missing.Count > 0)
@@ -210,66 +203,6 @@ public sealed class PackCommand : ICommand<Unit>
       }
 
       return true;
-    }
-
-    private bool AssertExactNupkgSet(string outputDir)
-    {
-      string[] expected = RepoLayout.Packages
-        .Select(package => package.PackageId)
-        .OrderBy(id => id, StringComparer.Ordinal)
-        .ToArray();
-      string[] actual = Directory.Exists(outputDir)
-        ? Directory.GetFiles(outputDir, "*.nupkg")
-          .Where(path => !path.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
-          .Select(path => PackageIdFromFileName(Path.GetFileName(path)))
-          .OrderBy(id => id, StringComparer.Ordinal)
-          .ToArray()
-        : [];
-
-      if (!expected.SequenceEqual(actual, StringComparer.Ordinal))
-      {
-        Terminal.WriteErrorLine(
-          $"artifacts/packages nupkgs are [{string.Join(", ", actual)}], expected [{string.Join(", ", expected)}]".Red());
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      return true;
-    }
-
-    private static string PackageIdFromFileName(string fileName)
-    {
-      string name = fileName.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase)
-        ? fileName[..^".nupkg".Length]
-        : fileName;
-      for (int i = 0; i < name.Length - 1; i++)
-      {
-        if (name[i] == '.' && char.IsDigit(name[i + 1]))
-        {
-          return name[..i];
-        }
-      }
-
-      return name;
-    }
-
-    private static string? FindNupkg(string outputDir, string packageId)
-    {
-      if (!Directory.Exists(outputDir))
-      {
-        return null;
-      }
-
-      Regex namePatternRegex = new(
-        $"^{Regex.Escape(packageId)}\\.[0-9].*\\.nupkg$",
-        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-
-      return Directory.GetFiles(outputDir, "*.nupkg")
-        .Where(path =>
-          !path.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase)
-          && namePatternRegex.IsMatch(Path.GetFileName(path)))
-        .OrderBy(path => path, StringComparer.Ordinal)
-        .FirstOrDefault();
     }
   }
 }

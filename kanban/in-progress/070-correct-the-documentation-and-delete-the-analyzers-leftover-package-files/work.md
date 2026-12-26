@@ -15,7 +15,11 @@ Correct the documentation and delete the analyzer's leftover package files
 - Merge origin/master into the task branch and resolve the four conflicts so that both changes stand.
 - Run the tests that cover the merged files, commit and push.
 
+- Merge origin/master into the task branch and resolve agent.md and documentation/overview.md so that both changes stand. Describe the code as it is on the merged tree. Commit and push.
+
 ## Session
+
+2026-12-26 — Merged origin/master at 6e11c935. Resolved agent.md and documentation/overview.md and retained the task branch’s resume note verbatim.
 
 2026-12-26 — Address round 3 findings M5 and M6 on graph construction and the beta.14 build dependencies.
 
@@ -97,6 +101,12 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - M6. Compare the beta.14 Build section with `Directory.Packages.props`. Expect all seven tool pins to match. All matched. Nuru beta.31 permits Build.Tasks beta.4, so the notes describe the actual pins without claiming they are all minimums.
 - `./bin/dev build` passed with zero warnings and errors. Only prose and a comment changed. Neither finding names a test file, so no targeted tests applied.
 - `ganda repo audit --fix` passed all 46 checks with no warnings.
+
+#### Resume after package workflow changes
+
+- `./bin/dev build` passed with zero warnings and errors after reinstalling the merged CLI. Only documentation conflicts needed resolution. No targeted test files applied.
+- Smoke by comparing both command tables with `package-set-check.cs`, `workflow-command.cs` and `workflow.yml`. Expect two packages and one Mediator symbol package, sample verification before packing, and release validation before Actions publishes. Confirmed.
+- `ganda repo audit --fix` passed with 45 checks passing and one warning about a live claim without a usable worktree.
 
 ### Review disposition
 

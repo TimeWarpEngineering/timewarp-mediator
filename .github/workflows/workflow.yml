@@ -5,9 +5,8 @@ name: CI/CD
 #   uploads Packages-* artifact. On a pull request `dev workflow` first runs the
 #   shared PullRequestBuildClassifier (TimeWarp.Nuru.DevCli) and exits 0 without
 #   building when only non-build paths changed (kanban, documentation, ...).
-# publish job (release, dispatch release/probe): release guards -> OIDC login ->
-#   clean -> build -> pack -> check-version -> push. Tests are not re-run; the
-#   guards require a successful push CI run on the tagged master commit instead.
+# publish job (release, dispatch release/probe): release guards -> download from green
+#   push run -> validate packages and version -> OIDC login -> push.
 # Publishing uses OIDC Trusted Publishing (no stored API key). The NuGet.org
 # policy binds repo + workflow file `workflow.yml` (not job names), so keep the
 # file name stable. Actions are SHA-pinned; dependabot bumps them.
@@ -112,7 +111,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Packages-${{ github.run_number }}
-          path: artifacts/packages/*.nupkg
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
           if-no-files-found: ignore
 
   publish:
@@ -135,7 +136,7 @@ jobs:
         if: inputs.mode != 'probe'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # Full history: SourceLink metadata and the on-master guard
+          fetch-depth: 0  # Full history: on-master guard
           persist-credentials: false
 
       - name: Release guards (tag == v+Version, on master, green CI)
@@ -192,20 +193,28 @@ jobs:
             exit 1
           }
 
-          $greenRaw = gh api "repos/$($env:GITHUB_REPOSITORY)/actions/workflows/workflow.yml/runs?head_sha=$sha&event=push&status=success" --jq '.total_count'
+          $runJson = gh api "repos/$($env:GITHUB_REPOSITORY)/actions/workflows/workflow.yml/runs?head_sha=$sha&event=push&status=success" --jq '.workflow_runs[0] | {id, run_number}'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $green = "$greenRaw".Trim()
-          if ([int]$green -lt 1) {
+          $run = $runJson | ConvertFrom-Json
+          if (!$run.id -or !$run.run_number) {
             Write-Output "::error::No successful push CI run of workflow.yml for $sha. Wait for CI or re-run it, then re-run this release."
             exit 1
           }
-          Write-Output "Release guards passed ($green successful CI run(s) for $sha)."
+          $artifact = "Packages-$($run.run_number)"
+          Write-Output "Downloading $artifact from successful push run $($run.id) for $sha."
+          New-Item -ItemType Directory -Path artifacts/packages -ErrorAction Stop
+          gh run download $run.id --name $artifact --dir artifacts/packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Setup .NET 11
         if: inputs.mode != 'probe'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
+
+      - name: Validate CI packages and version
+        if: inputs.mode != 'probe'
+        run: dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release
 
       - name: NuGet login (OIDC Trusted Publishing)
         id: nuget-login
@@ -217,11 +226,14 @@ jobs:
         if: inputs.mode == 'probe'
         run: echo "Trusted publishing OK — OIDC exchange succeeded for this repo + workflow.yml. (A failure of the NuGet login step above means the policy is missing or misconfigured on NuGet.org.)"
 
-      - name: Run release pipeline
+      - name: Push validated CI packages
         if: inputs.mode != 'probe'
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) { throw "Missing NuGet publishing key." }
+          dotnet nuget push 'artifacts/packages/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --skip-duplicate
+          exit $LASTEXITCODE
 
   # Plumbing smoke for interface-send against HEAD (a commit compared with itself).
   # Prints a noise-band reading. Does not fail when the verdict is regression.
