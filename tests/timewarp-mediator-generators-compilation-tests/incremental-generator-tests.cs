@@ -40,6 +40,26 @@ public sealed class IncrementalGeneratorTests
   }
 
   [Fact]
+  public void LineAboveHandler_RecomputesEqualModel_AndKeepsSourcesCached()
+  {
+    CSharpCompilation compilation = CreateCompilation(HostSource);
+    SyntaxTree original = compilation.SyntaxTrees.Single();
+    GeneratorDriver driver = HostCompiler.CreateDriver(trackSteps: true).RunGenerators(compilation);
+    string[] firstTexts = GeneratedTexts(driver);
+
+    int position = HostSource.IndexOf("    public sealed class PingHandler", StringComparison.Ordinal);
+    SyntaxTree edited = original.WithChangedText(original.GetText().Replace(position, 0, "\n"));
+    driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(original, edited));
+
+    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
+    Reasons(result, TrackingNames.HostCandidates).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Modified);
+    Reasons(result, TrackingNames.ReferencedAssemblies).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Cached);
+    Reasons(result, TrackingNames.Model).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Unchanged);
+    Reasons(result, TrackingNames.Sources).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Cached);
+    GeneratedTexts(driver).ShouldBe(firstTexts);
+  }
+
+  [Fact]
   public void NewHandler_ModifiesModel_AndReEmits()
   {
     CSharpCompilation compilation = CreateCompilation(HostSource);
