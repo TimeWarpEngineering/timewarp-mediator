@@ -261,7 +261,6 @@ public static partial class MessageGraphBuilder
       INamedTypeSymbol type,
       INamedTypeSymbol? handler1,
       INamedTypeSymbol? handler2,
-      INamedTypeSymbol? unitType,
       Membership membership)
   {
     List<RequestHandlerMatch> matches = new();
@@ -295,7 +294,7 @@ public static partial class MessageGraphBuilder
           && !IsBoundByBaseHandler(type, iface, membership)
           && bound.Add(request1))
       {
-        matches.Add(new RequestHandlerMatch(request1, unitType ?? request1));
+        matches.Add(new RequestHandlerMatch(request1, responseType: null));
       }
     }
 

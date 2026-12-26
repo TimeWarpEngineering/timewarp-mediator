@@ -12,8 +12,8 @@
 // assembly is visible, then dedupes one binding per request.
 // A concrete request may also carry GeneratedHandlerAttribute. That fact names a handler this
 // compilation cannot see yet. Only a constant relative type name is kept.
-// A type-parameter constraint is unsatisfiable: the symbol walk compares the concrete argument
-// to that type parameter and rejects the close.
+// The generator rejects a type-parameter constraint because it compares the concrete
+// argument with the parameter itself without substituting the other argument.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
@@ -117,7 +117,7 @@ internal static partial class CandidateExtractor
         return null;
       }
 
-      // Index in Assembly.GetAttributes, which is the source order the symbol walk uses.
+      // The index in Assembly.GetAttributes preserves source order.
       return ReadBehavior(
           attribute,
           compilation,

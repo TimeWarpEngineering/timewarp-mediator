@@ -2,6 +2,11 @@
 // Symbol matching, diagnostic locations and accessibility checks for the analyzer.
 #endregion
 
+#region Design
+// An analyzer cannot report diagnostics in another project's source. Only use symbol
+// and attribute locations whose syntax trees belong to this compilation.
+#endregion
+
 namespace TimeWarp.Mediator.Analyzers;
 
 public static partial class MessageGraphBuilder
@@ -91,7 +96,7 @@ public static partial class MessageGraphBuilder
 
   private readonly struct RequestHandlerMatch
   {
-    public RequestHandlerMatch(INamedTypeSymbol requestType, ITypeSymbol responseType)
+    public RequestHandlerMatch(INamedTypeSymbol requestType, ITypeSymbol? responseType)
     {
       RequestType = requestType;
       ResponseType = responseType;
@@ -99,7 +104,7 @@ public static partial class MessageGraphBuilder
 
     public INamedTypeSymbol RequestType { get; }
 
-    public ITypeSymbol ResponseType { get; }
+    public ITypeSymbol? ResponseType { get; }
   }
 
   private sealed class AccessGuard

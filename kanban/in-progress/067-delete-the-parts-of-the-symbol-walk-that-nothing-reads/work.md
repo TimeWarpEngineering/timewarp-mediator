@@ -22,6 +22,8 @@ RR-analyzer-04 listed `Notifications` under “Nothing reads”. Task 066 added 
 
 Remove unused analyzer behavior discovery, generic constraint checks, generator diagnostics and binding details. Keep accessible notification and scope pairs for TWM016 and check request patterns in one pass. The generator now shares just the scope resolver in place of four analyzer graph files. Its behavior matching remains unchanged. Task 087 should account for the removed analyzer constraint check.
 
+Round 1 fixes (M1–M3) clarify which rules belong to the generator and why diagnostic locations must belong to the compilation. Void matches omit the response access check. Only request handler lists retain display-name sorting for TWM002.
+
 ### How to validate
 
 - Smoke — Build the solution and run the analyzer and generator projects in CI. Exercise a conflicting handler scope, a publish with handlers only on another pipeline, a missing declared handler and a mismatched request pattern.
@@ -44,6 +46,12 @@ Remove unused analyzer behavior discovery, generic constraint checks, generator 
 - `tests/timewarp-mediator-generators-compilation-tests/roslyn-compiler-tests.cs` — CI only, no standalone entry point.
 - `tests/timewarp-mediator-generators-tests/scoped-pipeline-tests.cs` — CI only, no standalone entry point.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and one warning about the separate live task 072.
+
+### Fix pass 2
+
+- `./bin/dev build` passed with zero warnings and errors.
+- No tests changed or were named in the findings. The project tests listed above remain CI-only.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
 ## Review
 

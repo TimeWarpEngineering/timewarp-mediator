@@ -20,7 +20,6 @@ public static partial class MessageGraphBuilder
   private const string NotificationHandler1 = "TimeWarp.Mediator.INotificationHandler`1";
   private const string Request1 = "TimeWarp.Mediator.IRequest`1";
   private const string Request0 = "TimeWarp.Mediator.IRequest";
-  private const string UnitTypeName = "TimeWarp.Mediator.Unit";
 
   internal static bool HasGeneratedHandlerAttribute(
       Compilation compilation,
@@ -62,7 +61,6 @@ public static partial class MessageGraphBuilder
     INamedTypeSymbol? notificationHandler1 = compilation.GetTypeByMetadataName(NotificationHandler1);
     INamedTypeSymbol? request0 = compilation.GetTypeByMetadataName(Request0);
     INamedTypeSymbol? request1 = compilation.GetTypeByMetadataName(Request1);
-    INamedTypeSymbol? unitType = compilation.GetTypeByMetadataName(UnitTypeName);
     INamedTypeSymbol? generatedHandlerAttribute = compilation.GetTypeByMetadataName(HandlerTypeNameReader.MetadataName);
 
     List<Diagnostic> diagnostics = new();
@@ -106,9 +104,11 @@ public static partial class MessageGraphBuilder
             declaredCovered,
             declaredNames);
 
-        foreach (RequestHandlerMatch match in GetRequestHandlers(type, requestHandler1, requestHandler2, unitType, membership))
+        foreach (RequestHandlerMatch match in GetRequestHandlers(type, requestHandler1, requestHandler2, membership))
         {
-          if (!access.Allows(type) || !access.Allows(match.RequestType) || !access.Allows(match.ResponseType))
+          if (!access.Allows(type)
+              || !access.Allows(match.RequestType)
+              || (match.ResponseType is not null && !access.Allows(match.ResponseType)))
           {
             droppedMessages.Add(match.RequestType);
             continue;
@@ -147,11 +147,6 @@ public static partial class MessageGraphBuilder
     }
 
     foreach (List<INamedTypeSymbol> list in handlersByRequest.Values)
-    {
-      SortByDisplayName(list);
-    }
-
-    foreach (List<INamedTypeSymbol> list in handlersByNotification.Values)
     {
       SortByDisplayName(list);
     }
@@ -210,7 +205,7 @@ public static partial class MessageGraphBuilder
     }
 
     ImmutableArray<RequestBinding>.Builder requestBindings = ImmutableArray.CreateBuilder<RequestBinding>();
-    foreach (KeyValuePair<INamedTypeSymbol, List<INamedTypeSymbol>> pair in handlersByRequest.OrderBy(p => p.Key.ToDisplayString(), System.StringComparer.Ordinal))
+    foreach (KeyValuePair<INamedTypeSymbol, List<INamedTypeSymbol>> pair in handlersByRequest)
     {
       if (pair.Value.Count != 1)
       {

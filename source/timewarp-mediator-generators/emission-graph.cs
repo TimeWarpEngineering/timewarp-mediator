@@ -1,5 +1,5 @@
 #region Purpose
-// Symbol-free message graph the emitters render. Same shape as the analyzer's MessageGraph.
+// Symbol-free message graph the emitters render.
 #endregion
 
 #region Design
