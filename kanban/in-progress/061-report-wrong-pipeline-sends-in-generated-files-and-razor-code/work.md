@@ -9,6 +9,8 @@ Report wrong-pipeline sends in generated files and Razor code
 
 Task 061. Confirmed review 058 T2 and RR-analyzer-01 still apply at request-handler-analyzer.cs line 51.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T00:49:36Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d9775a38-5ccf-4954-a205-2cb9288a1221, max-turns 80, artifacts verdict.json — 2026-12-26T00:51:27Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T00:52:51Z
 
 ## Results
 
@@ -21,7 +23,13 @@ RequestHandlerAnalyzer now analyzes generated code and reports diagnostics there
 
 ### Gates
 
+Round 1 fix pass addressed M1 in the beta.14 release notes and M2 in the analyzer Design region. Both changes are documentation only. The build and audit results below cover both passes.
+
 - `./bin/dev build` passed with zero warnings and errors.
-- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard. CI runs it.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` compiled in both passes. This xUnit file has no `#if !JARIBU_MULTI` guard. CI runs it.
 - `dotnet msbuild bin/task061/Probe.csproj` in the temporary library reported only TWM004 at Probe.razor(4,36) with the wrong sender and succeeded with the matching sender. Verified both action sets in CalculatorState.ActionSets.g.cs.
 - `ganda repo audit --fix` passed.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
