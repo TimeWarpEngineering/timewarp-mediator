@@ -17,7 +17,12 @@ Correct the documentation and delete the analyzer's leftover package files
 
 - Merge origin/master into the task branch and resolve agent.md and documentation/overview.md so that both changes stand. Describe the code as it is on the merged tree. Commit and push.
 
+- Merge the newest origin/master into the task branch and resolve so that both changes stand. Keep the parts 067 deleted from the symbol walk deleted, and keep what this card changed.
+- Build, run the analyzer tests, commit and push. Make no other edits.
+
 ## Session
+
+2026-12-26 — Integrated origin/master at c63890e6. Kept task 067’s reduced symbol walk and design comment. The deleted paragraph contained the stale diagnostic range corrected by task 070. Preserved the latest resume note from the task branch.
 
 2026-12-26 — Merged origin/master at 6e11c935. Resolved agent.md and documentation/overview.md and retained the task branch’s resume note verbatim.
 
@@ -108,6 +113,17 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `./bin/dev build` passed with zero warnings and errors after reinstalling the merged CLI. Only documentation conflicts needed resolution. No targeted test files applied.
 - Smoke by comparing both command tables with `package-set-check.cs`, `workflow-command.cs` and `workflow.yml`. Expect two packages and one Mediator symbol package, sample verification before packing, and release validation before Actions publishes. Confirmed.
 - `ganda repo audit --fix` passed with 45 checks passing and one warning about a live claim without a usable worktree.
+
+#### Resume after task 067
+
+- `./bin/dev build` passed with zero warnings and errors after reinstalling the CLI.
+- Smoke with `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --logger:'console;verbosity=normal'`. Expect the reduced symbol walk to preserve handler and scope checks and the catalog to cover every descriptor. All 59 xUnit cases passed. These files have no `#if !JARIBU_MULTI` guard.
+- `analyzer-negative-tests.cs` passed 22 cases.
+- `diagnostic-documentation-tests.cs` passed 1 case.
+- `generated-handler-analyzer-tests.cs` passed 8 cases.
+- `request-handler-analyzer-tests.cs` passed 7 cases.
+- `send-scope-analyzer-tests.cs` passed 21 cases.
+- `ganda repo audit --fix` passed with 45 checks passing and one advisory about the live task 076 kitchen being off origin-home.
 
 ### Review disposition
 

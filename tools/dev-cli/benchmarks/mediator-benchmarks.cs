@@ -34,6 +34,8 @@ internal static partial class DevBenchmarks
     Add(benchmarks, "scoped-send", "Scoped ISender.Send of ScopedPing, nanoseconds per call");
     Add(benchmarks, "interface-publish", "IPublisher.Publish of an unscoped notification, nanoseconds per call");
     Add(benchmarks, "scoped-publish", "Scoped IPublisher.Publish, nanoseconds per call");
+    Add(benchmarks, "many-requests", "ISender.Send of the last of 100 requests, nanoseconds per call");
+    Add(benchmarks, "one-send-per-scope", "One State pipeline Send per new DI scope, nanoseconds per call");
     Add(benchmarks, "state-pipeline", "State-shaped pipeline Send, nanoseconds per call");
     Add(benchmarks, "architecture-send", "Architecture pipeline Send of UpdateProfile, nanoseconds per call");
   }

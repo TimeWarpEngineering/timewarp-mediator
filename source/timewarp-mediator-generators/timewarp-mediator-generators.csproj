@@ -28,16 +28,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Shared graph sources compile into this assembly. Referencing the analyzer DLL would
+    <!-- Shared sources compile into this assembly. Referencing the analyzer DLL would
          fail to load in a package consumer (CS8784): Roslyn only loads a generator dependency
          when that DLL sits beside the generator, and the analyzer now ships in TimeWarp.Mediator. -->
     <Compile Include="..\timewarp-mediator-analyzers\diagnostic-descriptors.cs" Link="shared\diagnostic-descriptors.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\membership.cs" Link="shared\membership.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\membership-options.cs" Link="shared\membership-options.cs" />
-    <Compile Include="..\timewarp-mediator-analyzers\message-graph.cs" Link="shared\message-graph.cs" />
-    <Compile Include="..\timewarp-mediator-analyzers\message-graph-builder.cs" Link="shared\message-graph-builder.cs" />
-    <Compile Include="..\timewarp-mediator-analyzers\message-graph-builder.handlers.cs" Link="shared\message-graph-builder.handlers.cs" />
-    <Compile Include="..\timewarp-mediator-analyzers\message-graph-builder.constraints.cs" Link="shared\message-graph-builder.constraints.cs" />
+    <Compile Include="..\timewarp-mediator-analyzers\pipeline-scope.cs" Link="shared\pipeline-scope.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\handler-type-name.cs" Link="shared\handler-type-name.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\request-pattern.cs" Link="shared\request-pattern.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\request-pattern.templates.cs" Link="shared\request-pattern.templates.cs" />

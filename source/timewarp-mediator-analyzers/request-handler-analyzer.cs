@@ -80,8 +80,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {
-            if (coverage is not null
-                && RequestPatternAnalysis.HostDeclaresPattern(compilation, endContext.CancellationToken))
+            if (coverage is not null)
             {
               foreach (Diagnostic diagnostic in RequestPatternAnalysis.Check(compilation, coverage, endContext.CancellationToken))
               {
@@ -186,7 +185,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
       INamedTypeSymbol? publisherScope)
   {
     SortedSet<string> scopes = new(StringComparer.Ordinal);
-    foreach (NotificationBinding binding in graph.Notifications)
+    foreach (NotificationBinding binding in graph.NotificationScopes)
     {
       if (!IsAssignableTo(message, binding.NotificationType)
           && (IsConcrete(message) || !IsAssignableTo(binding.NotificationType, message)))
@@ -263,7 +262,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
 
     if (!graph.Membership.IsHost)
     {
-      INamedTypeSymbol? scope = MessageGraphBuilder.ResolveScope(requestType);
+      INamedTypeSymbol? scope = PipelineScope.ResolveScope(requestType);
       return scope is not null && !SymbolEqualityComparer.Default.Equals(scope, senderScope)
           ? ScopeName(scope)
           : null;

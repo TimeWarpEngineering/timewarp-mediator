@@ -29,6 +29,9 @@ namespace MediatorBenchmarks;
 public class DispatchBenchmarks
 {
   private TimeWarp.Mediator.Generated.Mediator GeneratedMediator = null!;
+  private IServiceScopeFactory ServiceScopeFactory = null!;
+  private ISender<ManyRequests> ManySender = null!;
+  private readonly Request100 LastRequest100 = new();
   private ISender GeneratedSender = null!;
   private ISender<ClientPipeline> ScopedSender = null!;
   private IPublisher Publisher = null!;
@@ -54,9 +57,12 @@ public class DispatchBenchmarks
     generatedServiceCollection.AddScoped<scopedmartin::BenchmarkPeers.ScopeToken>();
     generatedServiceCollection.AddGeneratedMediator();
     generatedServiceCollection.AddGeneratedMediator<ClientPipeline>();
+    generatedServiceCollection.AddGeneratedMediator<ManyRequests>();
     IServiceProvider generatedServiceProvider = generatedServiceCollection.BuildServiceProvider().CreateScope().ServiceProvider;
     GeneratedMediator = generatedServiceProvider.GetRequiredService<TimeWarp.Mediator.Generated.Mediator>();
 
+    ServiceScopeFactory = generatedServiceProvider.GetRequiredService<IServiceScopeFactory>();
+    ManySender = generatedServiceProvider.GetRequiredService<ISender<ManyRequests>>();
     GeneratedSender = generatedServiceProvider.GetRequiredService<ISender>();
     ScopedSender = generatedServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
     Publisher = generatedServiceProvider.GetRequiredService<IPublisher>();
@@ -126,6 +132,20 @@ public class DispatchBenchmarks
   public ValueTask TimeWarpGeneratedScopedPublish()
   {
     return ScopedPublisher.Publish(NotificationClientPinged);
+  }
+
+  [Benchmark]
+  public ValueTask<int> TimeWarpGeneratedManyRequests()
+  {
+    return ManySender.Send(LastRequest100);
+  }
+
+  [Benchmark]
+  public async ValueTask TimeWarpGeneratedOneSendPerScope()
+  {
+    using IServiceScope serviceScope = ServiceScopeFactory.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    await sender.Send(RequestIncrement).ConfigureAwait(false);
   }
 
   [Benchmark]
