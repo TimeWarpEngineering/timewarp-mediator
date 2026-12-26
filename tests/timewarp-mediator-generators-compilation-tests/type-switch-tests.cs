@@ -12,7 +12,7 @@ public sealed class TypeSwitchTests
   {
     HostCompilation host = HostCompiler.Compile("BaseBeforeDerived", HierarchySource);
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
   }
 
   [Fact]
@@ -57,7 +57,7 @@ public sealed class TypeSwitchTests
   {
     HostCompilation host = HostCompiler.Compile("KeywordNames", KeywordSource);
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
   }
 
   [Fact]
@@ -65,7 +65,7 @@ public sealed class TypeSwitchTests
   {
     HostCompilation host = HostCompiler.Compile("Colliding", CollidingSource);
 
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
     INamedTypeSymbol mediator = host.GetType("TimeWarp.Mediator.Generated.Mediator");
     string[] dispatch = mediator.GetMembers()
         .Select(m => m.Name)
@@ -87,11 +87,6 @@ public sealed class TypeSwitchTests
     second.ShouldBe("A_B.C");
   }
 
-  private static Diagnostic[] Errors(HostCompilation host)
-  {
-    return host.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
-  }
-
   private static string[] Seen(object notification)
   {
     object list = notification.GetType().GetField("Seen")!.GetValue(notification)!;
@@ -101,34 +96,10 @@ public sealed class TypeSwitchTests
   private static IMediator LoadMediator(string assemblyName, string source, out Assembly assembly)
   {
     HostCompilation host = HostCompiler.Compile(assemblyName, source);
-    Errors(host).ShouldBeEmpty();
+    host.Errors().ShouldBeEmpty();
 
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-
-    AssemblyLoadContext context = new(assemblyName, isCollectible: true);
-    assembly = context.LoadFromStream(stream);
-    return CreateMediator(assembly);
-  }
-
-  private static readonly List<object> Roots = new();
-
-  private static IMediator CreateMediator(Assembly assembly)
-  {
-    ServiceCollection services = new();
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, new object[] { services });
-    ServiceProvider provider = services.BuildServiceProvider();
-    IServiceScope scope = provider.CreateScope();
-    Roots.Add(provider);
-    Roots.Add(scope);
-    Type mediatorType = assembly.GetType("TimeWarp.Mediator.Generated.Mediator", true)!;
-    return (IMediator) scope.ServiceProvider.GetRequiredService(mediatorType);
+    assembly = host.Load();
+    return HostCompilation.CreateMediator(assembly);
   }
 
   // ABase* sorts before ZDerived*: alphabetical emission produced CS8120 and lost base delivery.

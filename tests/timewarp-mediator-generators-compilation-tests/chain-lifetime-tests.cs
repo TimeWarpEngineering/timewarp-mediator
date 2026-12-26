@@ -17,7 +17,7 @@ public sealed class ChainLifetimeTests
   public void ChainConstructor_DoesNotResolve_AndTheReuseDelegateIsSeparate()
   {
     HostCompilation host = HostCompiler.Compile("ChainShape", PassSource);
-    Problems(host).ShouldBeEmpty();
+    host.Problems().ShouldBeEmpty();
     string generated = string.Join(
         "\n",
         host.Compilation.SyntaxTrees
@@ -38,8 +38,10 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task ScopedServices_AreConstructedOnFirstSend_AndReusedInTheScope()
   {
-    Assembly assembly = Load(HostCompiler.Compile("ScopedChain", PassSource));
-    await using ServiceProvider provider = Provider(assembly);
+    HostCompilation host = HostCompiler.Compile("ScopedChain", PassSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope first = provider.CreateScope();
     using IServiceScope second = provider.CreateScope();
     ResolveChain(first, assembly);
@@ -60,11 +62,13 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task ShortCircuit_DoesNotConstructLaterSteps()
   {
-    Assembly assembly = Load(HostCompiler.Compile("ShortCircuit", ShortCircuitSource));
-    await using ServiceProvider provider = Provider(assembly);
+    HostCompilation host = HostCompiler.Compile("ShortCircuit", ShortCircuitSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
     ResolveChain(scope, assembly);
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<string> request = Request(assembly);
 
     string result = await sender.Send(request);
@@ -80,14 +84,16 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task TransientReregistration_ResolvesEveryCall()
   {
-    Assembly assembly = Load(HostCompiler.Compile("TransientChain", PassSource));
-    await using ServiceProvider provider = Provider(assembly, services =>
+    HostCompilation host = HostCompiler.Compile("TransientChain", PassSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly, services =>
     {
       services.AddTransient(assembly.GetType("App.PassBehavior", true)!);
       services.AddTransient(assembly.GetType("App.TokenHandler", true)!);
     });
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<string> request = Request(assembly);
 
     string first = await sender.Send(request);
@@ -103,13 +109,15 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task TransientHandler_CalledTwiceInOneSend_ConstructsTwice()
   {
-    Assembly assembly = Load(HostCompiler.Compile("TwiceChain", TwiceSource));
-    await using ServiceProvider provider = Provider(assembly, services =>
+    HostCompilation host = HostCompiler.Compile("TwiceChain", TwiceSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly, services =>
     {
       services.AddTransient(assembly.GetType("App.TokenHandler", true)!);
     });
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
 
     string result = await sender.Send(Request(assembly));
 
@@ -123,8 +131,10 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task SingletonReregistration_IsSharedAcrossScopes()
   {
-    Assembly assembly = Load(HostCompiler.Compile("SingletonChain", PassSource));
-    await using ServiceProvider provider = Provider(assembly, services =>
+    HostCompilation host = HostCompiler.Compile("SingletonChain", PassSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly, services =>
     {
       services.AddSingleton(assembly.GetType("App.PassBehavior", true)!);
       services.AddSingleton(assembly.GetType("App.TokenHandler", true)!);
@@ -143,10 +153,12 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task DisposedScope_ThrowsOnTheNextSend()
   {
-    Assembly assembly = Load(HostCompiler.Compile("DisposedChain", PassSource));
-    await using ServiceProvider provider = Provider(assembly);
+    HostCompilation host = HostCompiler.Compile("DisposedChain", PassSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     IRequest<string> request = Request(assembly);
     await sender.Send(request);
     await sender.Send(request);
@@ -158,10 +170,12 @@ public sealed class ChainLifetimeTests
   [Fact]
   public async Task VoidRequest_ReusesTheHandlerAfterTheSecondSend()
   {
-    Assembly assembly = Load(HostCompiler.Compile("VoidChain", VoidSource));
-    await using ServiceProvider provider = Provider(assembly);
+    HostCompilation host = HostCompiler.Compile("VoidChain", VoidSource);
+    host.Problems().ShouldBeEmpty();
+    Assembly assembly = host.Load();
+    await using ServiceProvider provider = HostCompilation.Provider(assembly);
     using IServiceScope scope = provider.CreateScope();
-    ISender sender = Sender(scope, assembly);
+    ISender sender = HostCompilation.Sender(scope, assembly);
     object request = Activator.CreateInstance(assembly.GetType("App.Nop", true)!)!;
 
     await sender.Send(request);
@@ -171,38 +185,10 @@ public sealed class ChainLifetimeTests
     CountOf(assembly, "App.NopHandler").ShouldBe(1);
   }
 
-  private static Diagnostic[] Problems(HostCompilation host)
-  {
-    return host.Diagnostics.Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
-  }
-
-  private static ServiceProvider Provider(Assembly assembly, Action<ServiceCollection>? configure = null)
-  {
-    ServiceCollection services = new();
-    AddGenerated(assembly, services);
-    configure?.Invoke(services);
-    return services.BuildServiceProvider();
-  }
-
-  private static void AddGenerated(Assembly assembly, IServiceCollection services)
-  {
-    MethodInfo add = assembly
-        .GetType("TimeWarp.Mediator.Generated.TimeWarpMediatorGeneratedServiceCollectionExtensions", true)!
-        .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == "AddGeneratedMediator" && !method.IsGenericMethod);
-    add.Invoke(null, [services]);
-  }
-
   private static void ResolveChain(IServiceScope scope, Assembly assembly)
   {
     Type chain = assembly.GetTypes().Single(type => type.Name.StartsWith("Chain_", StringComparison.Ordinal));
     scope.ServiceProvider.GetRequiredService(chain);
-  }
-
-  private static ISender Sender(IServiceScope scope, Assembly assembly)
-  {
-    Type mediator = assembly.GetType(HostCompiler.DefaultNamespace + ".Mediator", true)!;
-    return (ISender)scope.ServiceProvider.GetRequiredService(mediator);
   }
 
   private static IRequest<string> Request(Assembly assembly)
@@ -212,23 +198,12 @@ public sealed class ChainLifetimeTests
 
   private static async Task<string> Send(IServiceScope scope, Assembly assembly)
   {
-    return await Sender(scope, assembly).Send(Request(assembly));
+    return await HostCompilation.Sender(scope, assembly).Send(Request(assembly));
   }
 
   private static int CountOf(Assembly assembly, string typeName)
   {
     return (int)assembly.GetType(typeName, true)!.GetField("Count")!.GetValue(null)!;
-  }
-
-  private static Assembly Load(HostCompilation host)
-  {
-    Problems(host).ShouldBeEmpty();
-    using MemoryStream stream = new();
-    EmitResult result = host.Compilation.Emit(stream);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics));
-    stream.Position = 0;
-    AssemblyLoadContext context = new(host.Compilation.AssemblyName, isCollectible: true);
-    return context.LoadFromStream(stream);
   }
 
   private const string PassSource = @"

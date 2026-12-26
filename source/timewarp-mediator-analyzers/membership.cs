@@ -23,25 +23,16 @@ public sealed class Membership
   public const string MsBuildPropertyName = "build_property.TimeWarpMediatorAssembly";
   public const string NamespacePropertyName = "build_property.TimeWarpMediatorNamespace";
   public const string GeneratorPropertyName = "build_property.TimeWarpMediatorGenerator";
-  public const string AssemblyNamePropertyName = "build_property.TimeWarpMediatorAssemblyName";
 
   private Membership(
-      IAssemblySymbol compilationAssembly,
       ImmutableHashSet<IAssemblySymbol> memberAssemblies,
-      string generatedNamespace,
       bool isHost)
   {
-    CompilationAssembly = compilationAssembly;
     IsHost = isHost;
     MemberAssemblies = memberAssemblies;
-    GeneratedNamespace = generatedNamespace;
   }
 
-  public IAssemblySymbol CompilationAssembly { get; }
-
   public ImmutableHashSet<IAssemblySymbol> MemberAssemblies { get; }
-
-  public string GeneratedNamespace { get; }
 
   /// <summary>
   /// True when this compilation runs the generator (the generator itself, or MSBuild
@@ -105,21 +96,9 @@ public sealed class Membership
     }
 
     membership = new Membership(
-        compilation.Assembly,
         memberBuilder.ToImmutable(),
-        options.GeneratedNamespace,
         currentCompilationIsHost || options.IsMsBuildMember);
     return true;
-  }
-
-  public static Membership ForGenerator(Compilation compilation, MembershipOptions options, CancellationToken cancellationToken)
-  {
-    if (TryCreate(compilation, options, currentCompilationIsHost: true, cancellationToken, out Membership membership))
-    {
-      return membership;
-    }
-
-    throw new InvalidOperationException("Generator membership should always succeed for the current compilation.");
   }
 
   private static bool HasAssemblyAttribute(IAssemblySymbol assembly, string metadataName)
