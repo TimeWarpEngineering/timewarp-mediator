@@ -10,6 +10,8 @@ Editing a line above a handler may make the generator run again for everything. 
 
 2026-12-26 — Measure the pipeline after task 080.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:47:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 56ba8d77-560c-4d4d-8405-832ce89f1920, max-turns 80, artifacts verdict.json — 2026-12-26T02:48:36Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T02:50:26Z
 
 ## Measurement
 
@@ -24,10 +26,20 @@ Task 058 T25 and RR-discovery-08 still apply after 080. TypeModel includes Locat
 
 A blank line above a handler reruns the generator model but leaves generated sources cached. The 91-request architecture host measured 2.13 ms median for Model with tiered compilation disabled and 7.23 ms in the shorter default-runtime sample. Keep location equality and add an incrementality test that checks the step reasons and identical generated text.
 
+### Review
+
+- Round 1 (effort 1, general, claude-opus-5-6): no bugs, one suggestion (M1, record the location-equality decision in the Design regions). Fix pass 2 addressed M1 in both Design regions. TypeModel explains the measured cost of keeping spans current, and the test explains why Model returns Unchanged while Sources stays Cached. See `review/round-1/`.
+
 ### How to validate
+
+Fix pass 2 repeated the build and focused tests after the comment changes.
 
 - Smoke — Run the incremental generator tests and repeat the host edit described above.
 - Expect — Host candidates change, references stay cached, Model returns Unchanged and Sources stays cached with identical text. Timing is observational.
 - `./bin/dev build` passed with zero warnings and errors.
 - `tests/timewarp-mediator-generators-compilation-tests/incremental-generator-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. `dotnet vstest tests/*compilation*/bin/Release/net11.0/*compilation-tests.dll --Tests:IncrementalGeneratorTests` passed all six tests. CI runs the suite.
-- `ganda repo audit --fix` passed all 46 checks with zero warnings.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings on both the initial implementation and fix pass 2.
+
+## Review
+
+- Round 1: Blocked — open M1
