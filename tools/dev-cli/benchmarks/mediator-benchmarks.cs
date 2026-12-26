@@ -10,8 +10,9 @@
 // The BenchmarkDotNet table (no `--metric`) stays a manual run. It answers how
 // Mediator ranks against MediatR and martinothamar, which is not a base-versus-head
 // cost, so it is not a name in this list. Stored baselines are not read or written.
-// `--base` must be the commit that added `--metric`, or a later commit. An earlier
-// tree builds, then fails the first sample (no `ns=` line).
+// Use the commit that raised the metric host to 5,000,000 calls (task 062) or
+// a later commit for `--base`. Each side builds its own harness, so an older
+// base can give a false win even when dispatch costs are unchanged.
 #endregion
 
 namespace DevCli;

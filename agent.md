@@ -68,13 +68,13 @@ See `documentation/architecture.md` and `documentation/diagnostics.md`.
 - `timewarp-mediator-generators-tests`: generator golden files and dispatch tests
 - `timewarp-mediator-generators-compilation-tests`: compilation, host dispatch, and incrementality (`Cached` on an unrelated edit)
 - `timewarp-mediator-analyzers-tests`: TWM001–TWM004
-- `timewarp-mediator-benchmarks-comparison`: the comparison host. `./bin/dev benchmark run <name>` measures one TimeWarp row (`--metric`). `dotnet run` with no `--metric` is the manual BenchmarkDotNet ranking against MediatR and martinothamar. The scoped martinothamar peer is a separate project so that compilation has one ServiceLifetime. Publish with `-p:BenchmarkAot=true` prints a native TimeWarp table; that table is not a `dev benchmark` verdict
+- `timewarp-mediator-benchmarks-comparison`: the comparison host. `./bin/dev benchmark run <name>` measures one TimeWarp row (`--metric`). `dotnet run` with no `--metric` is the manual BenchmarkDotNet ranking against MediatR and martinothamar. The scoped martinothamar peer is a separate project so that compilation has one ServiceLifetime.
 - `timewarp-mediator-package-smoke`: outside-consumer smoke over the packed nupkgs; not in the slnx, run by `dev pack`
 
 The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-tests` are removed.
 `ReferencedCompiler_IsNotNewerThanTheSdkCompiler` in the compilation tests fails when the shipped generator references a `Microsoft.CodeAnalysis` assembly newer than the SDK compiler.
 
-`samples/` holds the generated samples (AOT with a woven behavior, named pipelines). See `samples/readme.md`.
+`samples/` holds the generated samples (AOT with a woven behavior, named pipelines, and generated requests with their source generator). See `samples/readme.md`.
 
 ## Build Configuration
 
