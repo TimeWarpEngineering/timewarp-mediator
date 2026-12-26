@@ -19,6 +19,7 @@ Delete build settings and files with no effect
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 SDK 11.0.101 sets Deterministic in Microsoft.NET.Sdk.props, adds 1701 and 1702 in Roslyn/Microsoft.CSharp.Core.targets and imports the GitHub provider in Microsoft.NET.Sdk.SourceLink.props and .targets. RepositoryRoot still locates package assets. Only the deleted PackagesDirectory used ArtifactsDirectory.
@@ -29,7 +30,7 @@ Removed nine unused path and name properties, the collaboration placeholder and 
 
 Round 1 fixes restored the MediatR change notice on line 1 of `.gitignore` (M1) and corrected the Nuru and Source Link guidance in `agent.md` (M2). The implementation audit (`ganda repo audit --fix`) updated `TimeWarp.Build.Tasks` from 2.0.1-beta.4 to 2.0.1-beta.5, `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` from 4.0.0-beta.28 to 4.0.0-beta.31, and `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` from 3.0.0-beta.17 to 3.0.0-beta.18 (M3). The initial build preceded those updates. The final pack and the fix pass build used the dev CLI rebuilt with the new pins.
 
-Review disposition: `clean` after 2 rounds. The roster was `general`, at effort 2 in round 1 and effort 1 in round 2. Final counts: 1 bug fixed (M1), 2 suggestions fixed (M2, M3), 0 open, 0 wontfix. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+Review disposition: `clean` after 3 rounds. The roster was `general`, at effort 2 in round 1 and effort 1 in rounds 2 and 3. Round 3 covered the merge of origin/master and raised nothing new. Final counts: 1 bug fixed (M1), 2 suggestions fixed (M2, M3), 0 open, 0 wontfix. The record is in `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ### How to validate
 
