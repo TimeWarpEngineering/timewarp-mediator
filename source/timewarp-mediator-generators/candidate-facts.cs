@@ -13,7 +13,7 @@
 // non-member request still carries a scope when the message itself has no fact.
 // A BehaviorFact is one [assembly: MediatorBehavior]. A pipeline slot is a type parameter, a
 // concrete key, or a generic or array pattern, so Result<TRequest> closes without a symbol.
-// Path is empty. SpanStart is the Assembly.GetAttributes index: source order for a host
+// AttributeIndex is the Assembly.GetAttributes index: source order for a host
 // attribute, metadata order for a referenced assembly.
 // HostIdentity is the compilation assembly name and public key. It is not an MSBuild property.
 // A RequestPatternFact is one source declaration's GeneratedRequestPatternAttribute expansions.
@@ -70,8 +70,7 @@ internal sealed record ParameterSlot(
 
 internal sealed record BehaviorFact(
     string AssemblyName,
-    string Path,
-    int SpanStart,
+    int AttributeIndex,
     int Order,
     TypeModel Definition,
     string FullyQualifiedPrefix,
@@ -85,7 +84,6 @@ internal sealed record BehaviorFact(
 internal sealed record HostInput(
     EquatableArray<TypeFact> Types,
     EquatableArray<BehaviorFact> Behaviors,
-    EquatableArray<string> DeclaredRuntime,
     EquatableArray<RequestPatternFact> Patterns) : IEquatable<HostInput>;
 
 // One GeneratedRequestPatternAttribute expansion. Request and Handler are declared names when
@@ -106,7 +104,7 @@ internal sealed record ReferencedInput(
     EquatableArray<TypeFact> Types,
     EquatableArray<BehaviorFact> Behaviors,
     EquatableArray<string> MemberAssemblyNames,
-    EquatableArray<string> MissingRuntime,
+    string? MissingRuntime,
     string HostAssemblyName) : IEquatable<ReferencedInput>;
 
 internal sealed record HostIdentity(string AssemblyName, EquatableArray<byte> PublicKey) : IEquatable<HostIdentity>

@@ -55,11 +55,6 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         .Where(static behavior => behavior is not null)
         .Select(static (behavior, _) => behavior!);
 
-    IncrementalValuesProvider<string> declaredRuntime = context.SyntaxProvider
-        .CreateSyntaxProvider(CandidateExtractor.IsRuntimeDeclaration, CandidateExtractor.ExtractRuntimeName)
-        .Where(static name => name is not null)
-        .Select(static (name, _) => name!);
-
     IncrementalValuesProvider<RequestPatternFact> patternFacts = context.SyntaxProvider
         .CreateSyntaxProvider(CandidateExtractor.IsPatternCandidate, CandidateExtractor.ExtractPatterns)
         .Where(static fact => fact is not null)
@@ -68,12 +63,10 @@ public sealed class MediatorGenerator : IIncrementalGenerator
     IncrementalValueProvider<HostInput> host = typeFacts
         .Collect()
         .Combine(behaviorFacts.Collect())
-        .Combine(declaredRuntime.Collect())
         .Combine(patternFacts.Collect())
         .Select(static (pair, _) => new HostInput(
-            new EquatableArray<TypeFact>(pair.Left.Left.Left),
-            new EquatableArray<BehaviorFact>(pair.Left.Left.Right),
-            new EquatableArray<string>(pair.Left.Right),
+            new EquatableArray<TypeFact>(pair.Left.Left),
+            new EquatableArray<BehaviorFact>(pair.Left.Right),
             new EquatableArray<RequestPatternFact>(pair.Right)))
         .WithTrackingName(TrackingNames.HostCandidates);
 

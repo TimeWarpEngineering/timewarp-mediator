@@ -10,43 +10,41 @@ namespace TimeWarp.Mediator.Generators;
 
 internal static partial class CandidateGraph
 {
-  private static TypeModel RequestModel(
-      string key,
-      Dictionary<string, TypeModel> requests,
-      Dictionary<string, TypeModel> responseByRequest)
+  private sealed class RequestEntry
   {
-    if (requests.TryGetValue(key, out TypeModel? request))
+    public RequestEntry(TypeModel request)
     {
-      return request;
+      Request = request;
     }
 
-    throw new InvalidOperationException("Request '" + key + "' has a handler and no request model.");
-  }
+    public TypeModel Request { get; }
+    public List<TypeModel> Handlers { get; } = new();
+    public TypeModel? Response { get; set; }
+    public TypeModel? Scope { get; set; }
+    public bool IsVoid { get; set; }
+    public bool HasDeclaration { get; set; }
+    public bool Dropped { get; set; }
 
-  private static string RequestDisplay(string key, Dictionary<string, TypeModel> requests)
-  {
-    return requests.TryGetValue(key, out TypeModel? request) ? request.Display : key;
-  }
-
-  private static TypeModel NotificationModel(string key, Dictionary<string, TypeFact> facts, List<TypeModel> handlers)
-  {
-    if (facts.TryGetValue(key, out TypeFact? fact))
+    public void AddDeclaredHandler(TypeModel handler, TypeModel response, bool isVoid)
     {
-      return fact.Type;
-    }
-
-    foreach (TypeFact candidate in facts.Values)
-    {
-      foreach (HandlerMatch match in candidate.Matches)
+      AddHandler(Handlers, handler);
+      if (Response is null)
       {
-        if (match.IsNotification && match.Message.Key == key)
-        {
-          return match.Message;
-        }
+        Response = response;
+        IsVoid = isVoid;
       }
     }
+  }
 
-    return handlers[0];
+  private static RequestEntry GetRequest(Dictionary<string, RequestEntry> requests, TypeModel request)
+  {
+    if (!requests.TryGetValue(request.Key, out RequestEntry? entry))
+    {
+      entry = new RequestEntry(request);
+      requests.Add(request.Key, entry);
+    }
+
+    return entry;
   }
 
   private static TypeModel Prefer(TypeModel model, Dictionary<string, TypeFact> facts)
@@ -54,32 +52,8 @@ internal static partial class CandidateGraph
     return facts.TryGetValue(model.Key, out TypeFact? fact) ? fact.Type : model;
   }
 
-  private static bool AlreadyListed(Dictionary<string, List<TypeModel>> handlers, string messageKey, TypeModel handler)
+  private static void AddHandler(List<TypeModel> list, TypeModel handler)
   {
-    if (!handlers.TryGetValue(messageKey, out List<TypeModel>? list))
-    {
-      return false;
-    }
-
-    foreach (TypeModel existing in list)
-    {
-      if (existing.Key == handler.Key || existing.FullyQualified == handler.FullyQualified)
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private static void AddHandler(Dictionary<string, List<TypeModel>> handlers, TypeModel message, TypeModel handler)
-  {
-    if (!handlers.TryGetValue(message.Key, out List<TypeModel>? list))
-    {
-      list = new List<TypeModel>();
-      handlers.Add(message.Key, list);
-    }
-
     foreach (TypeModel existing in list)
     {
       if (existing.Key == handler.Key || existing.FullyQualified == handler.FullyQualified)
@@ -131,22 +105,9 @@ internal static partial class CandidateGraph
     return false;
   }
 
-  private static TypeModel? ScopeOf(
-      TypeModel type,
-      Dictionary<string, TypeFact> facts,
-      Dictionary<string, TypeModel> scopeByMessage)
+  private static TypeModel? ScopeOf(TypeModel type, Dictionary<string, TypeFact> facts)
   {
-    if (facts.TryGetValue(type.Key, out TypeFact? fact) && fact.Scope is not null)
-    {
-      return fact.Scope;
-    }
-
-    if (scopeByMessage.TryGetValue(type.Key, out TypeModel? scope))
-    {
-      return scope;
-    }
-
-    return null;
+    return facts.TryGetValue(type.Key, out TypeFact? fact) ? fact.Scope : null;
   }
 
   private static void ReportScopeMismatch(

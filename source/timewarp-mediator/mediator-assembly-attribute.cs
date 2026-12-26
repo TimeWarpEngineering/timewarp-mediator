@@ -3,10 +3,8 @@
 #endregion
 
 #region Design
-// No marker → the assembly is not part of the MessageGraph. The generator host also opts in via
-// MSBuild TimeWarpMediatorAssembly=true. Referenced assemblies are included only when they
-// carry this attribute.
-// Types in an assembly without membership are not discovered as handlers, requests, or behaviors.
+// The generator always includes its host. Referenced assemblies need this attribute.
+// Only the analyzer reads the TimeWarpMediatorAssembly MSBuild property.
 #endregion
 
 namespace TimeWarp.Mediator;

@@ -8,9 +8,7 @@
 // this step stays cached. The scratch compilation uses that name and WithCryptoPublicKey, so a
 // strong-named InternalsVisibleTo grant matches the host.
 // Duplicate metadata references of one assembly are skipped. Only assemblies with
-// [assembly: MediatorAssembly] are walked. The host assembly is not one of the references.
-// TWM008 checks these references, then the model step also accepts a host declaration of the
-// same metadata name, so a required type written in the host is not reported missing.
+// [assembly: MediatorAssembly] are walked. TWM008 checks required types in references only.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
@@ -24,19 +22,6 @@ internal static class ReferencedAssemblyCandidates
     "Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions",
     "Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions",
   };
-
-  internal static bool IsRequiredRuntime(string displayName)
-  {
-    foreach (string metadataName in RequiredTypes)
-    {
-      if (metadataName == displayName)
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
 
   internal static ReferencedInput Read(
       ImmutableArray<MetadataReference> references,
@@ -56,12 +41,13 @@ internal static class ReferencedAssemblyCandidates
         references: references,
         options: options);
 
-    List<string> missing = new();
+    string? missing = null;
     foreach (string metadataName in RequiredTypes)
     {
       if (scratch.GetTypeByMetadataName(metadataName) is null)
       {
-        missing.Add(metadataName);
+        missing = metadataName;
+        break;
       }
     }
 
@@ -96,7 +82,7 @@ internal static class ReferencedAssemblyCandidates
         new EquatableArray<TypeFact>(types.ToImmutableArray()),
         new EquatableArray<BehaviorFact>(behaviors.ToImmutableArray()),
         new EquatableArray<string>(members.ToImmutableArray()),
-        new EquatableArray<string>(missing.ToImmutableArray()),
+        missing,
         identity.AssemblyName);
   }
 
@@ -153,7 +139,6 @@ internal static class ReferencedAssemblyCandidates
           attribute,
           accessCompilation,
           assembly.Name,
-          string.Empty,
           index);
       if (behavior is not null)
       {

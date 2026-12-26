@@ -18,6 +18,8 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
 
   public int Length => Items.IsDefault ? 0 : Items.Length;
 
+  public T this[int index] => Items[index];
+
   public bool Equals(EquatableArray<T> other)
   {
     ImmutableArray<T> left = Items.IsDefault ? ImmutableArray<T>.Empty : Items;
@@ -54,11 +56,14 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     }
   }
 
-  public IEnumerator<T> GetEnumerator()
+  public ImmutableArray<T>.Enumerator GetEnumerator() =>
+      (Items.IsDefault ? ImmutableArray<T>.Empty : Items).GetEnumerator();
+
+  IEnumerator<T> IEnumerable<T>.GetEnumerator()
   {
     IEnumerable<T> items = Items.IsDefault ? ImmutableArray<T>.Empty : Items;
     return items.GetEnumerator();
   }
 
-  System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+  System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => ((IEnumerable<T>)this).GetEnumerator();
 }
