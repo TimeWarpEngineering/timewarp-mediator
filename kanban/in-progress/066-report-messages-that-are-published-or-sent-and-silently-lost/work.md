@@ -26,6 +26,14 @@ The analyzer reports TWM015 when a class or struct without a message interface i
 - `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs it. Supplemental `dotnet vstest tests/timewarp-mediator-analyzers-tests/bin/Release/net11.0/timewarp-mediator-analyzers-tests.dll --TestCaseFilter:FullyQualifiedName~SendScopeAnalyzerTests` passed all 21 tests after the fix pass.
 - `ganda repo audit --fix` passed with 45 checks passing, zero failures and one informational warning about the separate live task 070.
 
+### Review disposition
+
+- Outcome: accepted-exceptions after 2 rounds, effort 2, roster `general`. No finding is open.
+- Fixed: M1 (suggestion, beta.14 release notes), M2 (nit, stale TWM004 text and id list), M3 (suggestion, TWM016 tests for an interface argument and an unscoped handler).
+- Wontfix: M4 (nit). TWM016 can reject a valid `Publish` when the static type is an unsealed concrete base notification and only a derived type has a handler in the current pipeline. This is a constructed trigger: round 1 found no org repo with that shape. A cast to `object` avoids the error.
+- Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
