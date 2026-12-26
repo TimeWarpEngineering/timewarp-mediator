@@ -10,7 +10,7 @@ The contract reference is [architecture.md](architecture.md). Diagnostics are
 ## Checklist
 
 - The file that calls `AddGeneratedMediator()` imports the generated namespace. The default is `using TimeWarp.Mediator.Generated;`. A project that sets `TimeWarpMediatorNamespace` imports that namespace instead. Neither is an implicit using.
-- `TimeWarpMediatorAssembly=false` is analyzer membership only. It does not stop emission. A library that must not emit a mediator does not reference `TimeWarp.Mediator.Generators`.
+- `TimeWarpMediatorAssembly=false` is analyzer membership only. It does not stop emission. Set `TimeWarpMediatorGenerator=false` to disable generation.
 - A host that publishes, including DevTools, references `TimeWarp.Mediator` directly and does not set `PrivateAssets` on that reference. The TWM analyzer does not flow from a dependency.
 - Under `using static TimeWarp.Mediator.Unit`, an expression writes `Unit.ValueTask`. A bare `ValueTask` in an expression is CS0229. `ValueTask` in a signature still binds to `System.Threading.Tasks.ValueTask`.
 
@@ -188,10 +188,11 @@ Per-request kind, response, scope, and ordered behaviors are `MediatorManifest.R
 `IIdempotentCommand`, then `ICommand`, then `IAction`, otherwise `Request`.
 
 `TimeWarpMediatorNamespace` is the property the generator reads (default
-`TimeWarp.Mediator.Generated`). `TimeWarpMediatorAssembly` and `TimeWarpMediatorGenerator`
-are analyzer membership and diagnostic ownership. Setting `TimeWarpMediatorAssembly` to
-`false` does not stop emission. A library that must not emit does not reference
-`TimeWarp.Mediator.Generators`. Details are in [architecture.md](architecture.md).
+`TimeWarp.Mediator.Generated`).
+Set `TimeWarpMediatorGenerator=false` to stop generated source and generator diagnostics
+even when the project references `TimeWarp.Mediator.Generators`. The analyzer still runs
+and handles graph diagnostics for member assemblies. `TimeWarpMediatorAssembly` controls
+analyzer membership only. Details are in [architecture.md](architecture.md).
 
 `MediatorManifest` stays `internal` to the assembly that references Generators. A library cannot name the type. A public manifest would give a library that references two hosts two types with the same name (CS0433). CS0436 applies when a source type conflicts with an imported type. The host reads the JSON and passes that string. TimeWarp.State's log and pipeline registry take the string. Each generating assembly has its own manifest, so a server host and a client host each pass their own JSON. There is no cross-assembly accessor.
 

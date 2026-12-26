@@ -113,12 +113,12 @@ internal static class HostCompiler
         driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: trackSteps));
   }
 
-  internal static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace)
+  internal static AnalyzerConfigOptionsProvider CreateOptionsProvider(string generatedNamespace, string generator = "true")
   {
     return new BuildPropertyOptionsProvider(new Dictionary<string, string>
     {
       ["build_property.TimeWarpMediatorAssembly"] = "true",
-      ["build_property.TimeWarpMediatorGenerator"] = "true",
+      ["build_property.TimeWarpMediatorGenerator"] = generator,
       ["build_property.TimeWarpMediatorNamespace"] = generatedNamespace,
     });
   }

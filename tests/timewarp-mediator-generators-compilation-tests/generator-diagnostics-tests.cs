@@ -80,6 +80,25 @@ public sealed class GeneratorDiagnosticsTests
     paid.Scope.ShouldBe("Members.HiddenPipeline");
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void DisabledGenerator_EmitsNothing_AndReportsNoDiagnostics(bool includeRuntime)
+  {
+    CSharpCompilation compilation = CSharpCompilation.Create(
+        "DisabledHost",
+        syntaxTrees: new[] { CSharpSyntaxTree.ParseText("public class Program { }", HostCompiler.ParseOptions) },
+        references: includeRuntime ? HostCompiler.GetBaseReferences() : HostCompiler.GetSystemReferences(),
+        options: HostCompiler.CompilationOptions);
+    GeneratorDriver driver = HostCompiler.CreateDriver().WithUpdatedAnalyzerConfigOptions(
+        HostCompiler.CreateOptionsProvider(HostCompiler.DefaultNamespace, generator: "false"));
+
+    GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
+
+    result.GeneratedTrees.ShouldBeEmpty();
+    result.Diagnostics.ShouldBeEmpty();
+  }
+
   [Fact]
   public void MissingContracts_ReportsOnlyTwm008_AndEmitsNothing()
   {

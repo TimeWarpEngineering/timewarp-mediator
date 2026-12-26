@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// TimeWarp.Mediator and TimeWarp.Mediator.Generators must have the same version.
+// Only an explicit false disables generation. Direct Roslyn hosts may omit the package props.
 // Generated code names TimeWarp.Mediator.IMediator and the MS.DI abstractions. When one cannot
 // be resolved (for example a project that references only the Generators package) the generator
 // emits nothing and reports TWM008 once, instead of a wall of CS0234/CS0246 inside .g.cs files.
@@ -29,8 +31,15 @@ public sealed class MediatorGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValueProvider<MembershipOptions> options = context.AnalyzerConfigOptionsProvider
-        .Select(static (provider, _) => MembershipOptions.Read(provider.GlobalOptions))
+    IncrementalValueProvider<MembershipOptions?> options = context.AnalyzerConfigOptionsProvider
+        .Select(static (provider, _) =>
+        {
+          AnalyzerConfigOptions properties = provider.GlobalOptions;
+          return properties.TryGetValue(Membership.GeneratorPropertyName, out string? value)
+              && string.Equals(value?.Trim(), "false", StringComparison.OrdinalIgnoreCase)
+              ? null
+              : MembershipOptions.Read(properties);
+        })
         .WithTrackingName(TrackingNames.Options);
 
     IncrementalValueProvider<HostIdentity> identity = context.CompilationProvider
@@ -77,7 +86,9 @@ public sealed class MediatorGenerator : IIncrementalGenerator
     IncrementalValueProvider<MediatorModel> model = host
         .Combine(referenced)
         .Combine(options)
-        .Select(static (pair, cancellationToken) => CandidateGraph.Create(pair.Left.Left, pair.Left.Right, pair.Right, cancellationToken))
+        .Select(static (pair, cancellationToken) => pair.Right is null
+            ? new MediatorModel(EquatableArray<GeneratedSource>.Empty, EquatableArray<DiagnosticInfo>.Empty)
+            : CandidateGraph.Create(pair.Left.Left, pair.Left.Right, pair.Right, cancellationToken))
         .WithTrackingName(TrackingNames.Model);
 
     IncrementalValueProvider<EquatableArray<GeneratedSource>> sources = model

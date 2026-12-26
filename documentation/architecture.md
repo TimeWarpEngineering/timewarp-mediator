@@ -271,7 +271,7 @@ Build properties:
 |---|---|---|
 | `TimeWarpMediatorNamespace` | generator | Generated namespace. Default `TimeWarp.Mediator.Generated`. Set a distinct value on each host that shares a compilation |
 | `TimeWarpMediatorAssembly` | analyzer | Analyzer membership. Default `true` on a generator reference. Does not control emission |
-| `TimeWarpMediatorGenerator` | analyzer | A generator reference sets this to `true`. The analyzer leaves graph validation to the generator and checks sends and generated declarations after generation. |
+| `TimeWarpMediatorGenerator` | generator and analyzer | Set to `false` to disable generated source and generator diagnostics. A generator reference defaults to `true`. When enabled, the analyzer leaves graph validation to the generator and checks sends and generated declarations after generation. |
 
 `TimeWarpMediatorProfile` is removed. The host assembly name and public key come from the
 compilation, so a strong-named `InternalsVisibleTo` grant still matches the host.

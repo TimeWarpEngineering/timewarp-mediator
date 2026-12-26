@@ -1,0 +1,24 @@
+## Goal (implementer restatement)
+
+Let one property turn the generator off and write down the version rule. Both packages have the same version.
+- Make `TimeWarpMediatorGenerator=false` stop emission and the generator's diagnostics. Add the missing condition to the props file.
+- Correct `documentation/migration.md:192`, which says `false` does not stop emission. `TimeWarpMediatorAssembly` keeps its meaning.
+- Write the version rule in the Design region of `mediator-generator.cs`.
+- **Done when:** a compilation test sets the property to `false` and gets no generated source and no TWM008.
+
+## Session
+
+2026-12-26. Checked task 058 recommendation T11, decisions, and findings RR-discovery-04 and RR-contracts-06 against the generator after 070. Downstream target removal waits for the next release.
+
+## Results
+
+Projects can set `TimeWarpMediatorGenerator=false` before or after importing the package props to stop generated source and generator diagnostics. The analyzer still uses `TimeWarpMediatorAssembly` for membership. The generator defaults to enabled when the property is absent. Its Design region records that both packages must use the same version.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors.
+- `tests/timewarp-mediator-generators-compilation-tests/generator-diagnostics-tests.cs` is an xUnit project source without a standalone guard. CI runs it. Expect no generated trees with runtime references and no TWM008 without them when disabled.
+- `tests/timewarp-mediator-generators-compilation-tests/host-compiler.cs` is a shared helper without a standalone guard. CI exercises it through the compilation tests.
+- `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --Tests:GeneratorDiagnosticsTests,IncrementalGeneratorTests` passed all 17 cases.
+- `dotnet msbuild` with `-getProperty:TimeWarpMediatorGenerator` returned the expected default of true. Importing the props after setting false preserved false and left TimeWarpMediatorAssembly true.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
