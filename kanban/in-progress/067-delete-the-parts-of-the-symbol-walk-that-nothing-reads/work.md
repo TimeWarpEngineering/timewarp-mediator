@@ -11,6 +11,7 @@ Delete the parts of the symbol walk that nothing reads
 ## Session
 
 Task 067 implementation in the claimed worktree after task 066.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:48:56Z
 
 ## Spec corrections
 
