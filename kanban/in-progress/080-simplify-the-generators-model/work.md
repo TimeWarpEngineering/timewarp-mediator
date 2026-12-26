@@ -10,6 +10,7 @@ Simplify the generator's model
 ## Session
 
 Verified the two same-model review findings against current sources. Tasks 071 and 076 are done and 086 is in backlog.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:35:36Z
 
 ## Results
 
