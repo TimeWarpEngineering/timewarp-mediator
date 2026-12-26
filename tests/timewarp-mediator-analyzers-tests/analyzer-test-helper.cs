@@ -13,13 +13,24 @@ namespace TimeWarp.Mediator.Analyzers.Tests;
 
 internal static class AnalyzerTestHelper
 {
-  internal static async Task<ImmutableArray<Diagnostic>> GetDiagnosticsAsync(string source, bool isHost = false, bool generatorHost = false)
+  internal static async Task<ImmutableArray<Diagnostic>> GetDiagnosticsAsync(string source, bool isHost = false, bool generatorHost = false, string? library = null)
   {
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
+    IEnumerable<MetadataReference> references = GetMetadataReferences();
+    if (library is not null)
+    {
+      CSharpCompilation dependency = CSharpCompilation.Create(
+          "Unmarked",
+          new[] { CSharpSyntaxTree.ParseText(library) },
+          references,
+          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+      references = references.Append(dependency.ToMetadataReference());
+    }
+
     CSharpCompilation compilation = CSharpCompilation.Create(
         assemblyName: "AnalyzerTest",
         syntaxTrees: new[] { syntaxTree },
-        references: GetMetadataReferences(),
+        references: references,
         options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     RequestHandlerAnalyzer analyzer = new();

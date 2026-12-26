@@ -1,6 +1,6 @@
 # TimeWarp.Mediator diagnostics
 
-`TimeWarp.Mediator` ships the analyzer (TWM001–TWM004, TWM012, and TWM013) as an analyzer asset. A library that
+`TimeWarp.Mediator` ships the analyzer (TWM001–TWM004, TWM012, TWM013, and TWM014) as an analyzer asset. A library that
 references that package and does not run the generator gets TWM001–TWM004, and TWM012 when a
 `GeneratedHandlerAttribute` name is not a constant. `TimeWarp.Mediator.Generators`
 reports TWM007, TWM008, TWM010, and TWM011, and in a generator host it also reports TWM001–TWM003
@@ -28,6 +28,7 @@ that 15.0 no longer ships. Those three ids are retired.
 | [TWM010](#twm010) | Warning | generator | Registered behavior is not a pipeline behavior |
 | [TWM011](#twm011) | Warning | generator | Registered behavior applies to no request |
 | [TWM012](#twm012) | Error | analyzer (missing type or not an `IRequestHandler`, host); generator (unreadable name or not a type name); analyzer (unreadable name, library) | Declared handler does not exist |
+| [TWM014](#twm014) | Error | analyzer (host) | No generated dispatcher handles this request |
 
 ## TWM001
 
@@ -172,3 +173,9 @@ A missing request or handler is also `CS0234` or `CS0246` inside `Mediator.g.cs`
 diagnostic that names the declaration. A declared request is never TWM001. A declared handler
 that is the same type as a visible `IRequestHandler` for that request is one handler. A
 different handler type is TWM002.
+
+## TWM014
+
+A typed `Send` passes a concrete request that has no generated overload in any pipeline.
+Mark the request assembly with `[assembly: MediatorAssembly]`. If another generator emits
+the request, declare it with `GeneratedRequestPattern` so the dispatcher can include it.

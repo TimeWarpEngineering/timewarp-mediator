@@ -105,7 +105,8 @@ internal static partial class MediatorEmitter
         requests,
         notifications: new List<EmissionNotification>(),
         includeSend: true,
-        includePublish: false);
+        includePublish: false,
+        scope: scope);
   }
 
   private static string EmitScopedPublisher(EmissionGraph graph, MemberNames names, TypeModel scope, string suffix)
@@ -130,7 +131,8 @@ internal static partial class MediatorEmitter
       List<EmissionRequest> requests,
       List<EmissionNotification> notifications,
       bool includeSend,
-      bool includePublish)
+      bool includePublish,
+      TypeModel? scope = null)
   {
     string ns = graph.GeneratedNamespace;
     StringBuilder builder = new();
@@ -169,6 +171,10 @@ internal static partial class MediatorEmitter
     builder.AppendLine();
     if (includeSend)
     {
+      builder.AppendLine("    private static global::TimeWarp.Mediator.NoHandlerException MissingHandler(global::System.Type requestType) =>");
+      builder.Append("        new global::TimeWarp.Mediator.NoHandlerException(requestType, ");
+      builder.Append(scope is null ? "null" : "typeof(" + Fq(scope) + ")").AppendLine(");");
+      builder.AppendLine();
       EmitInterfaceSend(builder, names, requests);
       EmitMonomorphicSend(builder, names, requests);
       EmitObjectSend(builder, names, requests);
@@ -251,7 +257,7 @@ internal static partial class MediatorEmitter
   {
     if (requests.Count == 0)
     {
-      builder.AppendLine("        throw new global::TimeWarp.Mediator.NoHandlerException(request.GetType());");
+      builder.AppendLine("        throw MissingHandler(request.GetType());");
       return;
     }
 
@@ -280,7 +286,7 @@ internal static partial class MediatorEmitter
     }
 
     builder.AppendLine("            default:");
-    builder.AppendLine("                throw new global::TimeWarp.Mediator.NoHandlerException(request.GetType());");
+    builder.AppendLine("                throw MissingHandler(request.GetType());");
     builder.AppendLine("        }");
   }
 
@@ -288,7 +294,7 @@ internal static partial class MediatorEmitter
   {
     if (requests.Count == 0)
     {
-      builder.AppendLine("        throw new global::TimeWarp.Mediator.NoHandlerException(request.GetType());");
+      builder.AppendLine("        throw MissingHandler(request.GetType());");
       return;
     }
 
@@ -309,7 +315,7 @@ internal static partial class MediatorEmitter
     }
 
     builder.AppendLine("            default:");
-    builder.AppendLine("                throw new global::TimeWarp.Mediator.NoHandlerException(request.GetType());");
+    builder.AppendLine("                throw MissingHandler(request.GetType());");
     builder.AppendLine("        }");
   }
 
@@ -432,7 +438,7 @@ internal static partial class MediatorEmitter
     }
 
     builder.AppendLine("            default:");
-    builder.AppendLine("                throw new global::TimeWarp.Mediator.NoHandlerException(request.GetType());");
+    builder.AppendLine("                throw MissingHandler(request.GetType());");
     builder.AppendLine("        }");
     builder.AppendLine("    }");
     builder.AppendLine();
