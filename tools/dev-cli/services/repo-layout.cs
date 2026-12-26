@@ -11,7 +11,7 @@
 // TWM001–TWM004 analyzer) and TimeWarp.Mediator.Generators.
 // The analyzer project is not packed on its own.
 // Every nupkg carries the Apache-2.0 notice for the MediatR-derived code and the Unlicense text.
-// LibTargetFrameworks is the exact lib/ folder set TimeWarp.Mediator may ship; a stray or missing
+// LibTargetFrameworks is the exact lib/ folder set each package may ship; a stray or missing
 // folder changes what consumers resolve.
 // SampleExpectedOutput is stdout a sample must print besides exiting 0; other samples need only exit 0.
 // ReadVersion reads the single <Version> from source/Directory.Build.props.
@@ -23,35 +23,33 @@ internal static class RepoLayout
 {
   internal const string SolutionFileName = "timewarp-mediator.slnx";
 
-  internal static readonly string[] PackableProjects =
-  [
-    "source/timewarp-mediator/timewarp-mediator.csproj",
-    "source/timewarp-mediator-generators/timewarp-mediator-generators.csproj"
-  ];
+  internal sealed record Package(
+    string PackageId, string Project, string[] RequiredEntries, string[] LibTargetFrameworks);
 
+  private const string LibTargetFramework = "net11.0";
   private static readonly string[] LicenseEntries = ["notice", "unlicense"];
 
-  internal static readonly (string PackageId, string[] RequiredEntries)[] PackageLayout =
+  internal static readonly Package[] Packages =
   [
-    ("TimeWarp.Mediator",
-    [
-      "lib/net11.0/TimeWarp.Mediator.dll",
-      "analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll",
-      .. LicenseEntries
-    ]),
-    ("TimeWarp.Mediator.Generators",
-    [
-      "analyzers/dotnet/cs/TimeWarp.Mediator.Generators.dll",
-      "buildTransitive/TimeWarp.Mediator.Generators.props",
-      .. LicenseEntries
-    ])
+    new(
+      "TimeWarp.Mediator",
+      "source/timewarp-mediator/timewarp-mediator.csproj",
+      [
+        $"lib/{LibTargetFramework}/TimeWarp.Mediator.dll",
+        "analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll",
+        .. LicenseEntries
+      ],
+      [LibTargetFramework]),
+    new(
+      "TimeWarp.Mediator.Generators",
+      "source/timewarp-mediator-generators/timewarp-mediator-generators.csproj",
+      [
+        "analyzers/dotnet/cs/TimeWarp.Mediator.Generators.dll",
+        "buildTransitive/TimeWarp.Mediator.Generators.props",
+        .. LicenseEntries
+      ],
+      [])
   ];
-
-  internal const string LibTargetFramework = "net11.0";
-
-  internal static readonly string[] LibTargetFrameworks = [LibTargetFramework];
-
-  internal static readonly string[] LibPackageIds = ["TimeWarp.Mediator"];
 
   internal const string PackageSmokeProject =
     "tests/timewarp-mediator-package-smoke/timewarp-mediator-package-smoke.csproj";
