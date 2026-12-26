@@ -10,12 +10,8 @@
 // the run exits 0 without building. Every other event builds. Repo additions
 // (assets/logo.png is packed) live in .tools/timewarp/dev-cli/dev.jsonc pullRequestBuild,
 // not here.
-// Release:  clean -> build -> pack -> check-version -> push (no test gate; pack
-//           still runs the layout gate and package smoke).
-// <Version> lives only in source/Directory.Build.props (read by pack and by the
-// shared check-version/release commands), so there is nothing to drift. Handlers are invoked directly so CI does not need a
-// pre-installed ./bin/dev. CI passes the OIDC key via NUGET_API_KEY env (never
-// argv). Push is skipped when no API key is supplied (local pack-only).
+// Release: validate the downloaded CI packages and run check-version.
+// GitHub Actions handles download and push so this command never needs a key.
 // Handler is internal: TimeWarp.Nuru.DevCli ships NuGetVersionService,
 // IRepoConfigService, and IPackableProjectService as internal, and a public
 // constructor cannot take them.
@@ -28,9 +24,6 @@ public sealed class WorkflowCommand : ICommand<Unit>
 {
   [Option("mode", "m", Description = "CI mode: pr, merge, or release (auto-detected from GITHUB_EVENT_NAME)")]
   public string? Mode { get; set; }
-
-  [Option("api-key", "k", Description = "NuGet API key for publishing (from OIDC Trusted Publishing)")]
-  public string? ApiKey { get; set; }
 
   internal sealed class Handler : IRequestHandler<WorkflowCommand, Unit>
   {
@@ -79,7 +72,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
 
       if (ciMode == CiMode.Release)
       {
-        await RunReleaseAsync(command.ApiKey);
+        await RunReleaseAsync();
       }
       else
       {
@@ -130,23 +123,13 @@ public sealed class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
     }
 
-    private async Task RunReleaseAsync(string? apiKey)
+    private async Task RunReleaseAsync()
     {
-      Terminal.WriteLine("Pipeline: clean -> build -> pack -> check-version -> push\n");
+      Terminal.WriteLine("Pipeline: verify CI packages -> check-version");
       Environment.ExitCode = 0;
-
-      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), RequestCancellationToken)))
+      if (!PackageSetCheck.Validate(RepoRoot, Terminal, out _))
       {
-        return;
-      }
-
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), RequestCancellationToken)))
-      {
-        return;
-      }
-
-      if (!await RunStepAsync("Pack", new PackCommand.Handler(Terminal).Handle(new PackCommand { NoBuild = true }, RequestCancellationToken)))
-      {
+        Environment.ExitCode = 1;
         return;
       }
 
@@ -160,41 +143,7 @@ public sealed class WorkflowCommand : ICommand<Unit>
         return;
       }
 
-      if (!await PushAsync(apiKey))
-      {
-        return;
-      }
-
-      Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
-    }
-
-    private async Task<bool> PushAsync(string? apiKey)
-    {
-      apiKey ??= Environment.GetEnvironmentVariable("NUGET_API_KEY");
-      if (string.IsNullOrWhiteSpace(apiKey))
-      {
-        Terminal.WriteLine("\nNo API key supplied — pack-only (skipping push).".Yellow());
-        return true;
-      }
-
-      string glob = Path.Combine(RepoRoot, "artifacts", "packages", "*.nupkg");
-      Terminal.WriteLine($"\nPushing {glob} to nuget.org...");
-
-      int exitCode = await DotNet.NuGet()
-        .Push(glob)
-        .WithApiKey(apiKey)
-        .WithSource("https://api.nuget.org/v3/index.json")
-        .WithSkipDuplicate()
-        .RunAsync(RequestCancellationToken);
-
-      if (exitCode != 0)
-      {
-        Terminal.WriteErrorLine("Push failed!".Red());
-        Environment.ExitCode = exitCode;
-        return false;
-      }
-
-      return true;
+      Terminal.WriteLine("Release checks passed.".Green());
     }
 
     private async Task<bool> RunStepAsync(string stepName, ValueTask<Unit> step)
