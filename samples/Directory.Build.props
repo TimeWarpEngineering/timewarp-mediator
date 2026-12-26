@@ -5,7 +5,6 @@
   <!-- Sample-specific overrides -->
   <PropertyGroup>
     <!-- Disable strict compilation settings for samples -->
-    <Nullable>disable</Nullable>
     <Features></Features>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- RS0030: samples are console demos; Console stays readable for copy-paste and ITerminal adds a dependency. -->

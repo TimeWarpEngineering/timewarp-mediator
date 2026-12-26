@@ -17,11 +17,15 @@ internal static class Program
 
     Pong pong = await mediator.Send(new Ping("aot"));
     object? boxed = await mediator.Send((object)new Ping("switch"));
-    if (StampBehavior.Runs != 2
+    Pinged pinged = new();
+    await mediator.Publish(pinged);
+    if (pinged.Handled != 1
+        || StampBehavior.Runs != 2
         || pong.Message != "aot-pong"
         || boxed is not Pong boxedPong
         || boxedPong.Message != "switch-pong")
     {
+      Console.Error.WriteLine($"ping={pong.Message}, boxed={(boxed as Pong)?.Message}, behavior runs={StampBehavior.Runs}, notifications={pinged.Handled}");
       return 1;
     }
 
@@ -69,5 +73,19 @@ public sealed class PingHandler : IRequestHandler<Ping, Pong>
   public ValueTask<Pong> Handle(Ping request, CancellationToken cancellationToken)
   {
     return ValueTask.FromResult(new Pong(request.Message + "-pong"));
+  }
+}
+
+public sealed class Pinged : INotification
+{
+  public int Handled { get; set; }
+}
+
+public sealed class PingedHandler : INotificationHandler<Pinged>
+{
+  public ValueTask Handle(Pinged notification, CancellationToken cancellationToken)
+  {
+    notification.Handled++;
+    return ValueTask.CompletedTask;
   }
 }

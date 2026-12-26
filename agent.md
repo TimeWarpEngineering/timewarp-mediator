@@ -20,7 +20,7 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 | `./bin/dev build [--clean] [--quiet]` | Build `timewarp-mediator.slnx` |
 | `./bin/dev test [--no-build] [--quiet]` | Run the test suite |
 | `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs and the Mediator snupkg, the TWM analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong`. A second build sends a scoped request through the unscoped sender and must fail with TWM004 to prove the packed analyzer runs. |
-| `./bin/dev verify-samples [--no-build]` | Build every `samples/**/*.csproj`, then run each Exe sample and require exit code 0 (aot and named-pipelines also check their output) |
+| `./bin/dev verify-samples [--no-build]` | Build every `samples/**/*.csproj`, then publish and run each executable as a native binary and require exit code 0 |
 | `./bin/dev benchmark list` | Named TimeWarp rows of the comparison host (unit `ns`). `--json` prints `{name, description, unit}`. Empty would mean this repo is outside a perf sweep |
 | `./bin/dev benchmark run <name> --base <git-ref>` | Build that row at the base commit and at the working tree, then print one `dev-benchmark/v1` JSON verdict (ratio, noise band, `win` / `noise` / `regression`) on stdout. Not part of `workflow`. The weekly `benchmark` job is a plumbing smoke of `interface-send` against `HEAD` (the commit compared with itself). It prints a noise-band reading and does not fail when the verdict is `regression`. It is not a pull-request check |
 | `./bin/dev workflow [--mode pr\|merge\|release]` | CI pipeline. On a pull request the shared `PullRequestBuildClassifier` (TimeWarp.Nuru.DevCli) runs first and exits 0 without building when only non-build paths changed (kanban, documentation, root markdown; additions in `.tools/timewarp/dev-cli/dev.jsonc` `pullRequestBuild`). Otherwise: clean → build → test → verify-samples → pack. Release mode validates the package set in `artifacts/packages` and runs `check-version`. GitHub Actions downloads the artifact from the successful push run and pushes the validated packages. |
@@ -93,7 +93,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 
 - `Directory.Build.props` (root): nullable, strict features, banned-API analyzer,
   and `TreatWarningsAsErrors`. `tests/` and `samples/` set `TreatWarningsAsErrors` back to
-  `false`. The AOT sample sets it back to `true` so trim and AOT warnings fail publish.
+  `false`. Each executable sample sets it back to `true` so trim and AOT warnings fail publish.
   Product assemblies are unsigned. The reflection runtime's `.snk` left with that package
   (review F16). The generator grants `InternalsVisibleTo` to its compilation tests.
   A consumer that is itself strong-named still binds: the generator reads

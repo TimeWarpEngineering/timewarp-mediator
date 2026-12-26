@@ -59,7 +59,7 @@ pre-installed `./bin/dev`.
 
 | Trigger | Job | What runs |
 |---|---|---|
-| push to `master`, pull request to `master` | `ci` | `dev workflow`: clean → build → test → verify-samples (runs every sample) → pack (layout gate and package smoke). Uploads `Packages-<run number>`. |
+| push to `master`, pull request to `master` | `ci` | `dev workflow`: clean → build → test → verify-samples (publishes and runs every executable sample as a native binary) → pack (layout gate and package smoke). Uploads `Packages-<run number>`. |
 | `workflow_dispatch` with `mode=merge` (default) | `ci` | Same as above. Never publishes. |
 | `workflow_dispatch` with `mode=benchmark`, and a weekly Monday schedule (`17 6 * * 1` UTC) | `benchmark` | `dev benchmark run interface-send --base HEAD` (short sample count). Plumbing smoke: the commit is compared with itself and the job prints a noise-band reading. The job does not fail when the verdict is `regression`. Not part of pull requests. A hosted runner is not the perf-sweep measurement. |
 | GitHub Release published | `publish` | Release guards → download CI packages → `dev workflow --mode release` → OIDC login → push. |

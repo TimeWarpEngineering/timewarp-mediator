@@ -50,6 +50,8 @@ internal static class Program
         || ServerStamp.RanOnClient
         || ClientStamp.RanOnServer)
     {
+      Console.Error.WriteLine($"client={clientResult}, server={serverResult}, clientMissed={clientMissed}, unscopedMissed={unscopedMissed}");
+      Console.Error.WriteLine($"client stamp={ClientStamp.Ran}, server stamp={ServerStamp.Ran}, server on client={ServerStamp.RanOnClient}, client on server={ClientStamp.RanOnServer}");
       return 1;
     }
 
