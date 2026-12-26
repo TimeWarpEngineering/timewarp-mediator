@@ -8,10 +8,10 @@
 // NupkgLayoutCheck so a hollow Generators nupkg, or any nupkg missing
 // notice/unlicense, fails the command
 // the same way the PowerShell zip asserts did. NupkgReadmeCheck then requires
-// the package's own readme.md with only absolute links. TimeWarp.Mediator
-// must ship exactly the lib/ folders in RepoLayout.LibTargetFrameworks
-// (net11.0 only; a lib/net10.0 folder fails). The artifacts directory must
-// contain exactly the two PackageLayout nupkgs. Last, the package smoke project
+// the package's own readme.md with only absolute links.
+// Each package must ship exactly its declared lib/ folders (none for
+// Generators). The artifacts directory must contain exactly the declared
+// nupkgs. Last, the package smoke project
 // restores TimeWarp.Mediator + Generators from artifacts/packages into a
 // throwaway packages folder (the version is not bumped per build, so the global
 // cache could hold a stale nupkg of the same version), then builds and runs on
@@ -80,8 +80,9 @@ public sealed class PackCommand : ICommand<Unit>
 
       Directory.CreateDirectory(outputDir);
 
-      foreach (string relativeProject in RepoLayout.PackableProjects)
+      foreach (RepoLayout.Package package in RepoLayout.Packages)
       {
+        string relativeProject = package.Project;
         Terminal.WriteLine($"\nPacking {relativeProject}...");
         DotNetPackBuilder dotNetPackBuilder = DotNet.Pack(Path.Combine(RepoRoot, relativeProject))
           .WithConfiguration("Release")
@@ -113,8 +114,9 @@ public sealed class PackCommand : ICommand<Unit>
         return false;
       }
 
-      foreach ((string packageId, string[] requiredEntries) in RepoLayout.PackageLayout)
+      foreach (RepoLayout.Package package in RepoLayout.Packages)
       {
+        string packageId = package.PackageId;
         string? nupkgPath = FindNupkg(outputDir, packageId);
         if (nupkgPath is null)
         {
@@ -123,7 +125,7 @@ public sealed class PackCommand : ICommand<Unit>
           return false;
         }
 
-        IReadOnlyList<string> missing = NupkgLayoutCheck.FindMissing(nupkgPath, requiredEntries);
+        IReadOnlyList<string> missing = NupkgLayoutCheck.FindMissing(nupkgPath, package.RequiredEntries);
         if (missing.Count > 0)
         {
           Terminal.WriteErrorLine($"{Path.GetFileName(nupkgPath)} is missing: {string.Join(", ", missing)}".Red());
@@ -139,16 +141,13 @@ public sealed class PackCommand : ICommand<Unit>
           return false;
         }
 
-        if (RepoLayout.LibPackageIds.Contains(packageId, StringComparer.Ordinal))
+        string[] libFolders = FindLibTargetFrameworks(nupkgPath);
+        if (!libFolders.SequenceEqual(package.LibTargetFrameworks, StringComparer.Ordinal))
         {
-          string[] libFolders = FindLibTargetFrameworks(nupkgPath);
-          if (!libFolders.SequenceEqual(RepoLayout.LibTargetFrameworks, StringComparer.Ordinal))
-          {
-            Terminal.WriteErrorLine(
-              $"{Path.GetFileName(nupkgPath)} lib/ folders are [{string.Join(", ", libFolders)}], expected [{string.Join(", ", RepoLayout.LibTargetFrameworks)}]".Red());
-            Environment.ExitCode = 1;
-            return false;
-          }
+          Terminal.WriteErrorLine(
+            $"{Path.GetFileName(nupkgPath)} lib/ folders are [{string.Join(", ", libFolders)}], expected [{string.Join(", ", package.LibTargetFrameworks)}]".Red());
+          Environment.ExitCode = 1;
+          return false;
         }
 
         Terminal.WriteLine($"Package layout verified: {Path.GetFileName(nupkgPath)}");
@@ -162,8 +161,8 @@ public sealed class PackCommand : ICommand<Unit>
       using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
       return zipArchive.Entries
         .Select(zipArchiveEntry => zipArchiveEntry.FullName.Split('/'))
-        .Where(parts => parts.Length > 2 && parts[0] == "lib")
-        .Select(parts => parts[1])
+        .Where(parts => parts.Length > 1 && parts[0] == "lib")
+        .Select(parts => parts.Length > 2 ? parts[1] : ".")
         .Distinct(StringComparer.Ordinal)
         .OrderBy(folder => folder, StringComparer.Ordinal)
         .ToArray();
@@ -186,7 +185,7 @@ public sealed class PackCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"\nRunning package smoke against {version} from artifacts/packages...");
-      foreach (string framework in RepoLayout.LibTargetFrameworks)
+      foreach (string framework in RepoLayout.Packages.SelectMany(package => package.LibTargetFrameworks).Distinct(StringComparer.Ordinal))
       {
         Terminal.WriteLine($"Package smoke ({framework})...");
         CommandOutput smokeCommandOutput = await DotNet.Run()
@@ -215,8 +214,8 @@ public sealed class PackCommand : ICommand<Unit>
 
     private bool AssertExactNupkgSet(string outputDir)
     {
-      string[] expected = RepoLayout.PackageLayout
-        .Select(layout => layout.PackageId)
+      string[] expected = RepoLayout.Packages
+        .Select(package => package.PackageId)
         .OrderBy(id => id, StringComparer.Ordinal)
         .ToArray();
       string[] actual = Directory.Exists(outputDir)
