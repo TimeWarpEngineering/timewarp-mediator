@@ -23,8 +23,8 @@ A merge can break `master` and the first red run then belongs to a later commit.
 
 ## Checklist
 
-- [ ] Give each push its own group
-- [ ] `ganda repo audit` passes
+- [x] Give each push its own group
+- [x] `ganda repo audit` passes
 - [ ] After the merge, confirm that two pushes close together both get a finished run
 
 ## Notes

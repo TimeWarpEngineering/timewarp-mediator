@@ -56,8 +56,9 @@ permissions:
 env:
   UseSharedCompilation: 'false'
 
+# A shared group can evict a pending push even with cancellation disabled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
