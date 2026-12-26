@@ -7,8 +7,7 @@
 // Thin Nuru wrapper. Shared endpoints (clean, self-install, check-version,
 // benchmark list, benchmark run) come from TimeWarp.Nuru.DevCli.
 // Local endpoints build and test the root slnx, run verify-samples, pack the
-// product projects under source/, and push via workflow (NUGET_API_KEY in CI,
-// --api-key for local use).
+// product projects under source/, and validate CI artifacts for release.
 //
 // UseTelemetry is on so a CI job or a ganda walk that shells out to dev
 // exports one command span per route, including the DevCli routes. The OTLP

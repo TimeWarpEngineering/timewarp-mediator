@@ -16,7 +16,8 @@ The packages share one version and are packed together by `dev pack`:
 
 `source/timewarp-mediator-analyzers` builds the TWM001–TWM004 analyzer. It is not a NuGet package.
 
-`dev pack` writes the two nupkgs to `artifacts/packages` and fails if any other nupkg is there.
+`dev pack` writes two `.nupkg` files and one Mediator `.snupkg` to `artifacts/packages`.
+It fails if any package is missing or if it finds an extra `.nupkg` or `.snupkg`.
 `TimeWarp.Mediator` must contain `analyzers/dotnet/cs/TimeWarp.Mediator.Analyzers.dll` and exactly
 the `lib/net11.0/` folder; any other `lib/` folder fails. `TimeWarp.Mediator.Generators` must contain its generator DLL and
 `buildTransitive/TimeWarp.Mediator.Generators.props`. Each nupkg must contain `notice` and
@@ -59,7 +60,7 @@ pre-installed `./bin/dev`.
 | push to `master`, pull request to `master` | `ci` | `dev workflow`: clean → build → test → verify-samples (runs every sample) → pack (layout gate and package smoke). Uploads `Packages-<run number>`. |
 | `workflow_dispatch` with `mode=merge` (default) | `ci` | Same as above. Never publishes. |
 | `workflow_dispatch` with `mode=benchmark`, and a weekly Monday schedule (`17 6 * * 1` UTC) | `benchmark` | `dev benchmark run interface-send --base HEAD` (short sample count). Plumbing smoke: the commit is compared with itself and the job prints a noise-band reading. The job does not fail when the verdict is `regression`. Not part of pull requests. A hosted runner is not the perf-sweep measurement. |
-| GitHub Release published | `publish` | Release guards → OIDC login → `dev workflow --mode release`: clean → build → pack → check-version → push. |
+| GitHub Release published | `publish` | Release guards → download CI packages → `dev workflow --mode release` → OIDC login → push. |
 | `workflow_dispatch` with `mode=release` and `confirm=release` | `publish` | Break-glass. Same as a release; see below. |
 | `workflow_dispatch` with `mode=probe` | `publish` | OIDC login only. No checkout, build or push. |
 
@@ -68,26 +69,28 @@ that run.
 
 ### The `publish` job
 
-Only `publish` holds `id-token: write`. Before it builds anything it checks that:
+Only `publish` holds `id-token: write`. Before downloading packages it checks that:
 
 1. the release tag equals `v` + `<Version>` from `source/Directory.Build.props`;
 2. that tag exists and points at the commit being published;
 3. the commit is on `master`;
 4. `workflow.yml` has a successful `push` run for that commit.
 
-Tests are not re-run in `publish`; the green push CI run on that commit is the test gate. The job
-then rebuilds and packs from the tagged commit. (The `tw-release` skill describes a pipeline that
-promotes the CI artifact unchanged. This repository does not do that yet.)
+The job downloads `Packages-<run number>` from that successful push run by run ID.
+The artifact contains both `.nupkg` files and the Mediator `.snupkg`.
+`dev workflow --mode release` checks the exact package set, compares each filename and
+embedded NuGet ID and version with the package record and tagged version, then runs
+`check-version`. The job publishes those files unchanged. If the artifact is missing,
+rerun push CI for that commit and retry the release. If the artifact has expired,
+bump the version and release from the new successful push run.
 
 ### Trusted publishing (OIDC)
 
-There is no stored NuGet API key. `NuGet/login` exchanges the GitHub OIDC token for a short-lived
-key (owner `TimeWarp.Enterprises`) and passes it to `dev workflow` in the `NUGET_API_KEY`
-environment variable, never on the command line. The nuget.org policy binds this repository and
-the workflow file name `workflow.yml`, not job names, so do not rename the file.
-
-`dev workflow` pushes `artifacts/packages/*.nupkg` with `--skip-duplicate`. Without a key (for
-example a local `dev workflow --mode release`) it stops after pack and check-version.
+`NuGet/login` exchanges the GitHub OIDC token for a short-lived key (owner
+`TimeWarp.Enterprises`). Only the push step receives `NUGET_API_KEY`. It runs
+`dotnet nuget push` on `artifacts/packages/*.nupkg` with `--skip-duplicate`.
+NuGet pushes the sibling symbol package automatically.
+The nuget.org policy binds this repository and the workflow file name `workflow.yml`.
 
 ## Cutting a release
 
@@ -157,7 +160,7 @@ Bootstrap the AOT CLI once per clone with `dotnet run --file tools/dev-cli/dev.c
 | Command | Purpose |
 |---|---|
 | `./bin/dev workflow` | The CI pipeline locally: clean → build → test → pack. |
-| `./bin/dev workflow --mode release` | Release pipeline; pushes only when `NUGET_API_KEY` or `--api-key` is set. |
+| `./bin/dev workflow --mode release` | Validate packages in `artifacts/packages` and run `check-version`. Publishing is a separate Actions step. |
 | `./bin/dev pack` | Pack the packages and run the nupkg layout checks. |
 | `./bin/dev check-version` | Fail if `<Version>` is already on nuget.org. |
 | `./bin/dev release [--dry-run]` | Tag `v<Version>` and create the GitHub Release. |
