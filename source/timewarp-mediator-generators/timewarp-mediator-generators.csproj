@@ -36,6 +36,7 @@
     <Compile Include="..\timewarp-mediator-analyzers\membership-options.cs" Link="shared\membership-options.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\pipeline-scope.cs" Link="shared\pipeline-scope.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\handler-type-name.cs" Link="shared\handler-type-name.cs" />
+    <Compile Include="..\timewarp-mediator-analyzers\request-symbols.cs" Link="shared\request-symbols.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\request-pattern.cs" Link="shared\request-pattern.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\request-pattern.templates.cs" Link="shared\request-pattern.templates.cs" />
     <Compile Include="..\timewarp-mediator-analyzers\request-pattern.type-names.cs" Link="shared\request-pattern.type-names.cs" />

@@ -77,26 +77,12 @@ internal sealed class RequestPatternFailure
 internal static partial class RequestPatternReader
 {
   internal const string MetadataName = "TimeWarp.Mediator.GeneratedRequestPatternAttribute";
-  private const string Request0 = "TimeWarp.Mediator.IRequest";
-
-  internal static bool IsPattern(INamedTypeSymbol? attributeClass, INamedTypeSymbol patternAttribute)
-  {
-    for (INamedTypeSymbol? current = attributeClass; current is not null; current = current.BaseType)
-    {
-      if (SymbolEqualityComparer.Default.Equals(current, patternAttribute))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
 
   internal static bool HasPattern(INamedTypeSymbol type, INamedTypeSymbol patternAttribute)
   {
     foreach (AttributeData attribute in type.GetAttributes())
     {
-      if (IsPattern(attribute.AttributeClass, patternAttribute))
+      if (RequestSymbols.DerivesFrom(attribute.AttributeClass, patternAttribute))
       {
         return true;
       }
@@ -118,7 +104,7 @@ internal static partial class RequestPatternReader
     foreach (AttributeData attribute in host.GetAttributes())
     {
       cancellationToken.ThrowIfCancellationRequested();
-      if (!IsPattern(attribute.AttributeClass, patternAttribute) || (filter is not null && !filter(attribute)))
+      if (!RequestSymbols.DerivesFrom(attribute.AttributeClass, patternAttribute) || (filter is not null && !filter(attribute)))
       {
         continue;
       }
@@ -207,7 +193,11 @@ internal static partial class RequestPatternReader
         continue;
       }
 
-      if (!TryReadResponse(requestInterface, out ITypeSymbol? response))
+      if (!RequestSymbols.TryGetResponse(
+              requestInterface,
+              compilation.GetTypeByMetadataName(RequestSymbols.Request0),
+              compilation.GetTypeByMetadataName(RequestSymbols.Request1),
+              out ITypeSymbol? response))
       {
         failures.Add(Invalid(location, hostDisplay, attributeDisplay, "request interface '" + interfaceName + "' is not an IRequest or IRequest<T>"));
         continue;

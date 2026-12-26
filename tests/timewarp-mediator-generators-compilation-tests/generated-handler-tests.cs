@@ -19,6 +19,50 @@ namespace TimeWarp.Mediator.Generators.Compilation.Tests;
 public sealed partial class GeneratedHandlerTests
 {
   [Fact]
+  public void DeclaredHandler_WithSameNamesInTwoReferences_BindsInTheRequestAssembly()
+  {
+    const string member = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using TimeWarp.Mediator;
+        [assembly: MediatorAssembly]
+
+        namespace App;
+
+        public sealed class ReducerAttribute(string handlerTypeName) : GeneratedHandlerAttribute
+        {
+            public override string HandlerTypeName => handlerTypeName;
+        }
+
+        [Reducer("PingHandler")]
+        public sealed class Ping : IRequest<int> { }
+
+        public sealed class PingHandler : IRequestHandler<Ping, int>
+        {
+            public ValueTask<int> Handle(Ping request, CancellationToken cancellationToken) => ValueTask.FromResult(1);
+        }
+        """;
+
+    // Internal names make metadata lookup ambiguous without making generated C# ambiguous.
+    const string shadow = """
+        namespace App;
+        internal sealed class Ping { }
+        internal sealed class PingHandler { }
+        """;
+
+    HostCompilation host = HostCompiler.Compile(
+        "DeclaredCollision",
+        string.Empty,
+        HostCompiler.CompileLibrary("Member", member),
+        HostCompiler.CompileLibrary("Shadow", shadow));
+
+    host.Compilation.GetTypeByMetadataName("App.PingHandler").ShouldBeNull();
+    host.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "TWM012");
+    host.Errors().ShouldBeEmpty();
+    host.MediatorSource().ShouldContain("global::App.PingHandler");
+  }
+
+  [Fact]
   public async Task DeclaredHandler_FromPostInitializationOutput_DedupesTheVisibleHandler()
   {
     const string handler = """

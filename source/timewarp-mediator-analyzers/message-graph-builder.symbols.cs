@@ -11,43 +11,6 @@ namespace TimeWarp.Mediator.Analyzers;
 
 public static partial class MessageGraphBuilder
 {
-  private static bool Implements(INamedTypeSymbol type, INamedTypeSymbol? interfaceType)
-  {
-    if (interfaceType is null)
-    {
-      return false;
-    }
-
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
-    {
-      if (SymbolEqualityComparer.Default.Equals(iface, interfaceType))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private static bool ImplementsGeneric(INamedTypeSymbol type, INamedTypeSymbol? unboundInterface)
-  {
-    if (unboundInterface is null)
-    {
-      return false;
-    }
-
-    INamedTypeSymbol definition = unboundInterface.OriginalDefinition;
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
-    {
-      if (SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, definition))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   private static bool IsDiscoverableType(INamedTypeSymbol type)
   {
     if (type.IsStatic || type.TypeKind is TypeKind.Interface or TypeKind.Delegate or TypeKind.Enum)

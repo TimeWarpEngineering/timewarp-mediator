@@ -18,8 +18,6 @@ public static partial class MessageGraphBuilder
   private const string RequestHandler1 = "TimeWarp.Mediator.IRequestHandler`1";
   private const string RequestHandler2 = "TimeWarp.Mediator.IRequestHandler`2";
   private const string NotificationHandler1 = "TimeWarp.Mediator.INotificationHandler`1";
-  private const string Request1 = "TimeWarp.Mediator.IRequest`1";
-  private const string Request0 = "TimeWarp.Mediator.IRequest";
 
   internal static bool HasGeneratedHandlerAttribute(
       Compilation compilation,
@@ -39,7 +37,7 @@ public static partial class MessageGraphBuilder
       {
         foreach (AttributeData data in type.GetAttributes())
         {
-          if (HandlerTypeNameReader.IsGeneratedHandler(data.AttributeClass, attribute))
+          if (RequestSymbols.DerivesFrom(data.AttributeClass, attribute))
           {
             return true;
           }
@@ -59,8 +57,8 @@ public static partial class MessageGraphBuilder
     INamedTypeSymbol? requestHandler1 = compilation.GetTypeByMetadataName(RequestHandler1);
     INamedTypeSymbol? requestHandler2 = compilation.GetTypeByMetadataName(RequestHandler2);
     INamedTypeSymbol? notificationHandler1 = compilation.GetTypeByMetadataName(NotificationHandler1);
-    INamedTypeSymbol? request0 = compilation.GetTypeByMetadataName(Request0);
-    INamedTypeSymbol? request1 = compilation.GetTypeByMetadataName(Request1);
+    INamedTypeSymbol? request0 = compilation.GetTypeByMetadataName(RequestSymbols.Request0);
+    INamedTypeSymbol? request1 = compilation.GetTypeByMetadataName(RequestSymbols.Request1);
     INamedTypeSymbol? generatedHandlerAttribute = compilation.GetTypeByMetadataName(HandlerTypeNameReader.MetadataName);
 
     List<Diagnostic> diagnostics = new();
