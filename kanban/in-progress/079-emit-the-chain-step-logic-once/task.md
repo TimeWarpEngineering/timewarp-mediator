@@ -11,7 +11,7 @@ The generator repeats the same step code for every behavior chain.
 
 ## Checklist
 
-- [ ] Emit one private generic type that resolves a service and applies the reuse rule. Each step then calls it.
+- [x] Emit one private generic type that resolves a service and applies the reuse rule. Each step then calls it.
 
 ## Constraints
 
