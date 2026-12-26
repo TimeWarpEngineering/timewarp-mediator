@@ -17,6 +17,8 @@ Correct the documentation and delete the analyzer's leftover package files
 
 ## Session
 
+2026-12-26 — Address round 3 findings M5 and M6 on graph construction and the beta.14 build dependencies.
+
 2026-12-26 — Resume with task 066 now merged alongside 065 and 073.
 
 2026-12-26 — Implement task 070 in the claimed worktree.
@@ -36,6 +38,7 @@ The current install instructions use `--prerelease`. Historical release notes an
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:40:06Z
 - Conflict: verify found origin/master (55a09ccde) conflicting in documentation/architecture.md; implement merges that commit and resolves (try 2 of 2) — 2026-12-26T01:36:58Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:47:55Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:51:20Z
 
 ## Results
 
@@ -88,17 +91,24 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `send-scope-analyzer-tests.cs` passed 21 cases.
 - `ganda repo audit --fix` passed with 45 checks passing and one warning about the separate live task 072 worktree.
 
+#### Round 3 fixes
+
+- M5. Smoke by tracing the compilation-end action in `RequestHandlerAnalyzer`. Expect request pattern checks before the generated-handler guard and graph access after it. Confirmed.
+- M6. Compare the beta.14 Build section with `Directory.Packages.props`. Expect all seven tool pins to match. All matched. Nuru beta.31 permits Build.Tasks beta.4, so the notes describe the actual pins without claiming they are all minimums.
+- `./bin/dev build` passed with zero warnings and errors. Only prose and a comment changed. Neither finding names a test file, so no targeted tests applied.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
+
 ### Review disposition
 
-- Outcome: clean, after 2 rounds at effort 2 with the `general` reviewer.
-- Final counts: 0 open, 4 fixed (1 suggestion, 3 nits), 0 wontfix.
-- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+- Outcome: not final. Round 2 was clean. Round 3 reviewed the merge with task 066 and opened two nits, M5 and M6, for a fix pass.
+- Counts after 3 rounds at effort 2 with the `general` reviewer: 2 open (2 nits), 4 fixed (1 suggestion, 3 nits), 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
-
+- Round 3: Blocked — open M5, M6
 ## Parked
 
 2026-12-26 at ci: The task branch still conflicts with origin/master (fa0d06014) in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs, and this run already sent it to implement 2 times. Merge origin/master into the branch, resolve, and run ganda task work again.
