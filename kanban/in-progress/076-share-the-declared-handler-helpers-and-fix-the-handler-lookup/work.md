@@ -20,7 +20,7 @@ Share the declared-handler helpers and fix the handler lookup
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Checked task 058 T18, its filing decision, RR-analyzer-03, -05 and -06, and the two Grok challenge rounds. Task 067 removed one response reader. Both compilation-wide lookups remained. Kept the documented source getter fallback and its tests because deleting it would remove a supported input. No handler field reader was added.
@@ -36,12 +36,13 @@ The analyzer and generator now resolve declared handlers in the request's assemb
 - `./bin/dev build` passed with zero warnings and errors.
 - `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.cs` is an xUnit file without a standalone Jaribu guard. CI runs it. Supplemental smoke via `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:'FullyQualifiedName~GeneratedHandlerTests|FullyQualifiedName~GeneratedRequestPatternTests'` passed all 34 tests.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one warning about the live task 070 kitchen.
+- Fix pass (commit 48a1dda0), copied by the round 2 reviewer from the implementer's oracle answer: build passed with zero warnings and errors, all 25 targeted tests passed, audit passed 45 checks with one unrelated task 083 warning. The 34-test line above is from round 1, before `DeclaredHandler_ForLibraryRequest_CanBeGeneratedInTheHost` was added.
 
-#- M1 — Keep the request’s assembly first, then fall back to the host. Compile a library request with a handler emitted into the host by a second generator and assert no TWM012 or errors.
-- M2 — Move the response rule from request-pattern.templates.cs to the Design region in request-symbols.cs.
+### Review
 
-## Review
-
-- Round 1 (effort 2, roster `general`), commit 168d8b60: 2 open (M1 suggestion, M2 nit). No disposition yet. A fix pass is needed.
-- M1: a handler generated in the host for a library's request is now a false TWM012. Checked with one scratch host compile against this build and against three builds without the change.
-- M2: a Design sentence in `request-pattern.templates.cs` describes code that moved to `request-symbols.cs`.
+- Round 1 (effort 2, roster `general`), commit 168d8b60: 2 open (M1 suggestion, M2 nit).
+- Round 2 (effort 1, roster `general`), commit e40c5a39: 0 open, 3 fixed (1 suggestion, 2 nits), 0 wontfix.
+- M1 fixed: the lookup checks the request's assembly, then the host. A compilation test covers a library request whose handler is generated in the host.
+- M2 fixed: the response rule now sits in the Design region of `request-symbols.cs`.
+- M3 (nit) fixed in this file: the fix pass had not recorded its own test results.
+- Disposition: clean. Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
