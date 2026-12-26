@@ -34,14 +34,14 @@ public static partial class MessageGraphBuilder
         || type.Arity > 0
         || !IsDiscoverableType(type)
         || !compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)
-        || (!Implements(type, request0) && !ImplementsGeneric(type, request1)))
+        || !RequestSymbols.TryGetResponse(type, request0, request1, out ITypeSymbol? response))
     {
       return;
     }
 
     foreach (AttributeData attribute in type.GetAttributes())
     {
-      if (!HandlerTypeNameReader.IsGeneratedHandler(attribute.AttributeClass, generatedHandlerAttribute))
+      if (!RequestSymbols.DerivesFrom(attribute.AttributeClass, generatedHandlerAttribute))
       {
         continue;
       }
@@ -64,7 +64,7 @@ public static partial class MessageGraphBuilder
         continue;
       }
 
-      if (!HandlerTypeNameReader.TryResolve(type, relative, out string metadataName, out string displayName))
+      if (!HandlerTypeNameReader.TryResolve(compilation, type, relative, out INamedTypeSymbol? handler, out string displayName))
       {
         if (reportUnreadable)
         {
@@ -80,7 +80,6 @@ public static partial class MessageGraphBuilder
       }
 
       AddName(declaredNames, type, displayName);
-      INamedTypeSymbol? handler = compilation.GetTypeByMetadataName(metadataName);
       if (handler is null)
       {
         if (membership.IsHost)
@@ -91,12 +90,12 @@ public static partial class MessageGraphBuilder
         continue;
       }
 
-      if (!HandlerTypeNameReader.IsRequestHandler(
+      if (!RequestSymbols.IsRequestHandler(
               handler,
               type,
+              response,
               requestHandler1,
               requestHandler2,
-              request1,
               out string expectedInterface))
       {
         declaredDiagnostics.Add(
@@ -251,7 +250,7 @@ public static partial class MessageGraphBuilder
       return;
     }
 
-    if (Implements(type, request0) || ImplementsGeneric(type, request1))
+    if (RequestSymbols.TryGetResponse(type, request0, request1, out _))
     {
       requests.Add(type);
     }

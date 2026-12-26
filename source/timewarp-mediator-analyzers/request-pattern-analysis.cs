@@ -82,7 +82,7 @@ internal static class RequestPatternAnalysis
         continue;
       }
 
-      if (handler is not null && !IsHandler(handler, request, expansion.Response, handler1, handler2, out string expected))
+      if (handler is not null && !RequestSymbols.IsRequestHandler(handler, request, expansion.Response, handler1, handler2, out string expected))
       {
         diagnostics.Add(Diagnostic.Create(
             DiagnosticDescriptors.RequestPatternNotAHandler,
@@ -95,40 +95,5 @@ internal static class RequestPatternAnalysis
     }
 
     return diagnostics;
-  }
-
-  private static bool IsHandler(
-      INamedTypeSymbol handler,
-      INamedTypeSymbol request,
-      ITypeSymbol? response,
-      INamedTypeSymbol? handler1,
-      INamedTypeSymbol? handler2,
-      out string expected)
-  {
-    string requestName = request.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
-    expected = response is null
-        ? "IRequestHandler<" + requestName + ">"
-        : "IRequestHandler<" + requestName + ", " + response.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) + ">";
-    foreach (INamedTypeSymbol iface in handler.AllInterfaces)
-    {
-      if (response is not null
-          && handler2 is not null
-          && SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, handler2)
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], request)
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[1], response))
-      {
-        return true;
-      }
-
-      if (response is null
-          && handler1 is not null
-          && SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, handler1)
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], request))
-      {
-        return true;
-      }
-    }
-
-    return false;
   }
 }

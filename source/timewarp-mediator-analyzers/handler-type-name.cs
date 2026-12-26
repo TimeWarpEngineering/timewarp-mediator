@@ -46,19 +46,6 @@ internal static class HandlerTypeNameReader
 {
   internal const string MetadataName = "TimeWarp.Mediator.GeneratedHandlerAttribute";
 
-  internal static bool IsGeneratedHandler(INamedTypeSymbol? attributeClass, INamedTypeSymbol generatedHandlerAttribute)
-  {
-    for (INamedTypeSymbol? current = attributeClass; current is not null; current = current.BaseType)
-    {
-      if (SymbolEqualityComparer.Default.Equals(current, generatedHandlerAttribute))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   internal static bool TryRead(
       AttributeData attribute,
       out string name,
@@ -68,9 +55,9 @@ internal static class HandlerTypeNameReader
     INamedTypeSymbol? attributeClass = attribute.AttributeClass;
     failure = HandlerNameFailure.Unreadable(attributeClass);
 
-    if (TryReadConstructorArgument(attribute, out string? fromConstructor))
+    if (RequestSymbols.TryGetArgument(attribute, "handlerTypeName", out TypedConstant argument))
     {
-      if (fromConstructor is null)
+      if (argument.Kind != TypedConstantKind.Primitive || argument.Value is not string { Length: > 0 } fromConstructor)
       {
         return false;
       }
@@ -95,52 +82,14 @@ internal static class HandlerTypeNameReader
     return true;
   }
 
-  internal static bool IsRequestHandler(
-      INamedTypeSymbol handler,
-      INamedTypeSymbol request,
-      INamedTypeSymbol? handler1,
-      INamedTypeSymbol? handler2,
-      INamedTypeSymbol? request1,
-      out string expectedInterface)
-  {
-    string requestName = request.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
-    ITypeSymbol? response = RequestResponse(request, request1);
-    expectedInterface = response is null
-        ? "IRequestHandler<" + requestName + ">"
-        : "IRequestHandler<" + requestName + ", " + response.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) + ">";
-
-    foreach (INamedTypeSymbol iface in handler.AllInterfaces)
-    {
-      if (response is not null
-          && handler2 is not null
-          && SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, handler2)
-          && iface.TypeArguments.Length == 2
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], request)
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[1], response))
-      {
-        return true;
-      }
-
-      if (response is null
-          && handler1 is not null
-          && SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, handler1)
-          && iface.TypeArguments.Length == 1
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], request))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   internal static bool TryResolve(
+      Compilation compilation,
       INamedTypeSymbol request,
       string relativeName,
-      out string metadataName,
+      out INamedTypeSymbol? handler,
       out string displayName)
   {
-    metadataName = string.Empty;
+    handler = null;
     displayName = string.Empty;
     if (string.IsNullOrWhiteSpace(relativeName)
         || relativeName.Contains('+')
@@ -191,9 +140,12 @@ internal static class HandlerTypeNameReader
       AppendTypeName(metadata, display, segment, ref nested);
     }
 
-    metadataName = metadata.ToString();
+    // A host generator can supply a library request's handler. Ignore unrelated references.
+    string metadataName = metadata.ToString();
+    handler = request.ContainingAssembly.GetTypeByMetadataName(metadataName)
+        ?? compilation.Assembly.GetTypeByMetadataName(metadataName);
     displayName = display.ToString();
-    return metadataName.Length > 0;
+    return true;
   }
 
   private static void AppendTypeName(StringBuilder metadata, StringBuilder display, string typeName, ref bool nested)
@@ -294,60 +246,4 @@ internal static class HandlerTypeNameReader
 
     return expression is LiteralExpressionSyntax { Token.Value: string text } ? text : null;
   }
-
-  // A true result with a null name means handlerTypeName is present and is not a non-empty string.
-  // A false result means the constructor has no parameter by that name.
-  private static bool TryReadConstructorArgument(AttributeData attribute, out string? name)
-  {
-    name = null;
-    IMethodSymbol? constructor = attribute.AttributeConstructor;
-    if (constructor is null)
-    {
-      return false;
-    }
-
-    ImmutableArray<IParameterSymbol> parameters = constructor.Parameters;
-    ImmutableArray<TypedConstant> arguments = attribute.ConstructorArguments;
-    int count = Math.Min(parameters.Length, arguments.Length);
-    for (int index = 0; index < count; index++)
-    {
-      if (!string.Equals(parameters[index].Name, "handlerTypeName", StringComparison.Ordinal))
-      {
-        continue;
-      }
-
-      TypedConstant argument = arguments[index];
-      if (argument.Kind == TypedConstantKind.Primitive
-          && argument.Value is string text
-          && text.Length > 0)
-      {
-        name = text;
-        return true;
-      }
-
-      return true;
-    }
-
-    return false;
-  }
-
-  private static ITypeSymbol? RequestResponse(INamedTypeSymbol request, INamedTypeSymbol? request1)
-  {
-    if (request1 is null)
-    {
-      return null;
-    }
-
-    foreach (INamedTypeSymbol iface in request.AllInterfaces)
-    {
-      if (SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, request1)
-          && iface.TypeArguments.Length == 1)
-      {
-        return iface.TypeArguments[0];
-      }
-    }
-
-    return null;
-  }
-
 }

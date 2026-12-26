@@ -4,7 +4,7 @@
 
 #region Design
 // A template is a constructor argument of the same name or a const string field on the attribute
-// class chain. The interface's IRequest<T> argument is the response; IRequest alone is void.
+// class chain.
 #endregion
 
 namespace TimeWarp.Mediator.Analyzers;
@@ -103,28 +103,15 @@ internal static partial class RequestPatternReader
   private static bool TryReadTemplate(AttributeData attribute, string parameterName, string fieldName, out string value)
   {
     value = string.Empty;
-    IMethodSymbol? constructor = attribute.AttributeConstructor;
-    if (constructor is not null)
+    if (RequestSymbols.TryGetArgument(attribute, parameterName, out TypedConstant argument))
     {
-      ImmutableArray<IParameterSymbol> parameters = constructor.Parameters;
-      ImmutableArray<TypedConstant> arguments = attribute.ConstructorArguments;
-      int count = Math.Min(parameters.Length, arguments.Length);
-      for (int index = 0; index < count; index++)
+      if (argument.Kind == TypedConstantKind.Primitive && argument.Value is string text && text.Trim().Length > 0)
       {
-        if (!string.Equals(parameters[index].Name, parameterName, StringComparison.Ordinal))
-        {
-          continue;
-        }
-
-        TypedConstant argument = arguments[index];
-        if (argument.Kind == TypedConstantKind.Primitive && argument.Value is string text && text.Trim().Length > 0)
-        {
-          value = text;
-          return true;
-        }
-
-        return false;
+        value = text;
+        return true;
       }
+
+      return false;
     }
 
     for (INamedTypeSymbol? current = attribute.AttributeClass; current is not null; current = current.BaseType)
@@ -145,56 +132,11 @@ internal static partial class RequestPatternReader
   private static bool TryReadContracts(AttributeData attribute, out ImmutableArray<TypedConstant> contracts)
   {
     contracts = ImmutableArray<TypedConstant>.Empty;
-    IMethodSymbol? constructor = attribute.AttributeConstructor;
-    if (constructor is null)
+    if (RequestSymbols.TryGetArgument(attribute, "contracts", out TypedConstant argument)
+        && argument.Kind == TypedConstantKind.Array && !argument.IsNull)
     {
-      return false;
-    }
-
-    ImmutableArray<IParameterSymbol> parameters = constructor.Parameters;
-    ImmutableArray<TypedConstant> arguments = attribute.ConstructorArguments;
-    int count = Math.Min(parameters.Length, arguments.Length);
-    for (int index = 0; index < count; index++)
-    {
-      if (!string.Equals(parameters[index].Name, "contracts", StringComparison.Ordinal))
-      {
-        continue;
-      }
-
-      TypedConstant argument = arguments[index];
-      if (argument.Kind == TypedConstantKind.Array && !argument.IsNull)
-      {
-        contracts = argument.Values;
-        return true;
-      }
-
-      return false;
-    }
-
-    return false;
-  }
-
-  private static bool TryReadResponse(INamedTypeSymbol requestInterface, out ITypeSymbol? response)
-  {
-    response = null;
-    List<INamedTypeSymbol> interfaces = new() { requestInterface };
-    interfaces.AddRange(requestInterface.AllInterfaces);
-    foreach (INamedTypeSymbol iface in interfaces)
-    {
-      if (iface.OriginalDefinition.ToDisplayString() == "TimeWarp.Mediator.IRequest<TResponse>"
-          && iface.TypeArguments.Length == 1)
-      {
-        response = iface.TypeArguments[0];
-        return true;
-      }
-    }
-
-    foreach (INamedTypeSymbol iface in interfaces)
-    {
-      if (iface.Arity == 0 && iface.ToDisplayString() == Request0)
-      {
-        return true;
-      }
+      contracts = argument.Values;
+      return true;
     }
 
     return false;

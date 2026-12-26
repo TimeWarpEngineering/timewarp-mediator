@@ -28,7 +28,7 @@ internal static partial class CandidateExtractor
 
     foreach (AttributeData attribute in type.GetAttributes())
     {
-      if (!HandlerTypeNameReader.IsGeneratedHandler(attribute.AttributeClass, attributeType))
+      if (!RequestSymbols.DerivesFrom(attribute.AttributeClass, attributeType))
       {
         continue;
       }
@@ -45,13 +45,12 @@ internal static partial class CandidateExtractor
         continue;
       }
 
-      if (!HandlerTypeNameReader.TryResolve(type, relative, out string metadataName, out string displayName))
+      if (!HandlerTypeNameReader.TryResolve(compilation, type, relative, out INamedTypeSymbol? symbol, out string displayName))
       {
         broken.Add(new DeclaredHandlerFailure(DeclaredHandlerNameProblem.NotATypeName, relative, location));
         continue;
       }
 
-      INamedTypeSymbol? symbol = compilation.GetTypeByMetadataName(metadataName);
       string assemblyName = type.ContainingAssembly?.Name ?? string.Empty;
       TypeModel handler = symbol is null
           ? TypeModels.Declare(displayName, assemblyName, location)
@@ -69,33 +68,13 @@ internal static partial class CandidateExtractor
       out TypeModel response,
       out bool isVoid)
   {
-    INamedTypeSymbol? unit = compilation.GetTypeByMetadataName(UnitTypeName);
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
-    {
-      if (iface.OriginalDefinition.GetDocumentationCommentId() == Request1
-          && iface.TypeArguments.Length == 1)
-      {
-        response = TypeModels.Create(iface.TypeArguments[0], compilation);
-        isVoid = false;
-        return true;
-      }
-    }
-
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
-    {
-      if (iface.OriginalDefinition.GetDocumentationCommentId() == Request0)
-      {
-        response = unit is null
-            ? TypeModels.Create(type, compilation)
-            : TypeModels.Create(unit, compilation);
-        isVoid = true;
-        return true;
-      }
-    }
-
-    response = TypeModels.Create(type, compilation);
-    isVoid = false;
-    return false;
+    bool isRequest = RequestSymbols.TryGetResponse(
+        type,
+        compilation.GetTypeByMetadataName(RequestSymbols.Request0),
+        compilation.GetTypeByMetadataName(RequestSymbols.Request1),
+        out ITypeSymbol? result);
+    isVoid = isRequest && result is null;
+    response = TypeModels.Create(result ?? compilation.GetTypeByMetadataName(UnitTypeName) ?? type, compilation);
+    return isRequest;
   }
-
 }
