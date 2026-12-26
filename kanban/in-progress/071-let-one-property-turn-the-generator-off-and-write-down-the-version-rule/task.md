@@ -10,10 +10,10 @@
 
 ## Checklist
 
-- [ ] Make `TimeWarpMediatorGenerator=false` stop emission and the generator's diagnostics. Add the missing condition to the props file.
-- [ ] Correct `documentation/migration.md:192`, which says `false` does not stop emission. `TimeWarpMediatorAssembly` keeps its meaning.
-- [ ] Write the version rule in the Design region of `mediator-generator.cs`.
-- [ ] **Done when:** a compilation test sets the property to `false` and gets no generated source and no TWM008.
+- [x] Make `TimeWarpMediatorGenerator=false` stop emission and the generator's diagnostics. Add the missing condition to the props file.
+- [x] Correct `documentation/migration.md:192`, which says `false` does not stop emission. `TimeWarpMediatorAssembly` keeps its meaning.
+- [x] Write the version rule in the Design region of `mediator-generator.cs`.
+- [x] **Done when:** a compilation test sets the property to `false` and gets no generated source and no TWM008.
 
 ## Constraints
 
