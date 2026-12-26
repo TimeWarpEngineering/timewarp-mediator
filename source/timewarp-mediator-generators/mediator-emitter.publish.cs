@@ -257,6 +257,11 @@ internal static partial class MediatorEmitter
 
   private static void EmitDispatchMethods(StringBuilder builder, MemberNames names, List<EmissionRequest> requests)
   {
+    if (requests.Any(request => request.ClosedBehaviors.Length != 0))
+    {
+      EmitChainStepType(builder);
+    }
+
     foreach (EmissionRequest request in requests)
     {
       if (request.ClosedBehaviors.Length == 0)

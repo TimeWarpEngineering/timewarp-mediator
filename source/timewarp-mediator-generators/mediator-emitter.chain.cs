@@ -18,6 +18,35 @@ internal static partial class MediatorEmitter
     return "Chain_" + names.For(request.RequestType);
   }
 
+  private static void EmitChainStepType(StringBuilder builder)
+  {
+    builder.AppendLine("""
+          private struct ChainStep<T> where T : notnull
+          {
+              internal T? Cached;
+
+              internal static T Resolve(global::System.IServiceProvider scope)
+              {
+                  return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(scope);
+              }
+
+              internal T Resolve(global::System.IServiceProvider scope, out bool reuse)
+              {
+                  T resolved = Resolve(scope);
+                  T? previous = Cached;
+                  if (previous is null)
+                  {
+                      Cached = resolved;
+                  }
+
+                  reuse = global::System.Object.ReferenceEquals(previous, resolved);
+                  return resolved;
+              }
+          }
+      """);
+    builder.AppendLine();
+  }
+
   private static void EmitChain(StringBuilder builder, MemberNames names, EmissionRequest request)
   {
     string requestType = Fq(request.RequestType);
@@ -34,7 +63,7 @@ internal static partial class MediatorEmitter
       if (service.IsReferenceType)
       {
         builder.Append("        private volatile ").Append(delegateType).Append(" Next").Append(step).AppendLine(";");
-        builder.Append("        private volatile ").Append(Fq(service)).Append("? Service").Append(step).AppendLine(";");
+        builder.Append("        private ChainStep<").Append(Fq(service)).Append("> Service").Append(step).AppendLine(";");
       }
       else
       {
@@ -96,28 +125,17 @@ internal static partial class MediatorEmitter
     {
       string variable = terminal ? "handler" : "behavior";
       builder.Append("            ").Append(serviceType).Append(' ').Append(variable).Append(" = ");
-      builder.Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-      builder.Append(serviceType).AppendLine(">(Scope);");
+      builder.Append("ChainStep<").Append(serviceType).AppendLine(">.Resolve(Scope);");
       EmitHandleReturn(builder, request, step, terminal, variable);
       builder.AppendLine("        }");
       builder.AppendLine();
       return;
     }
 
-    builder.Append("            ").Append(serviceType).Append(" resolved = ");
-    builder.Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-    builder.Append(serviceType).AppendLine(">(Scope);");
-    builder.Append("            ").Append(serviceType).Append("? cached = Service").Append(step).AppendLine(";");
-    builder.AppendLine("            if (cached is null)");
-    builder.AppendLine("            {");
-    builder.Append("                Service").Append(step).AppendLine(" = resolved;");
-    EmitHandleReturn(builder, request, step, terminal, "resolved", indent: "                ");
-    builder.AppendLine("            }");
-    builder.AppendLine();
-    builder.AppendLine("            if (global::System.Object.ReferenceEquals(cached, resolved))");
+    builder.Append("            ").Append(serviceType).Append(" resolved = Service").Append(step).AppendLine(".Resolve(Scope, out bool reuse);");
+    builder.AppendLine("            if (reuse)");
     builder.AppendLine("            {");
     builder.Append("                Next").Append(step).Append(" = Step").Append(step).AppendLine("Cached;");
-    EmitHandleReturn(builder, request, step, terminal, "resolved", indent: "                ");
     builder.AppendLine("            }");
     builder.AppendLine();
     EmitHandleReturn(builder, request, step, terminal, "resolved");
@@ -126,7 +144,7 @@ internal static partial class MediatorEmitter
     builder.Append("        private global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> Step").Append(step).Append("Cached(");
     builder.Append(requestType).AppendLine(" request, global::System.Threading.CancellationToken cancellationToken)");
     builder.AppendLine("        {");
-    EmitHandleReturn(builder, request, step, terminal, "Service" + step + "!");
+    EmitHandleReturn(builder, request, step, terminal, "Service" + step + ".Cached!");
     builder.AppendLine("        }");
     builder.AppendLine();
   }
@@ -136,21 +154,20 @@ internal static partial class MediatorEmitter
       EmissionRequest request,
       int step,
       bool terminal,
-      string receiver,
-      string indent = "            ")
+      string receiver)
   {
     if (terminal && request.IsUnitResponse)
     {
-      builder.Append(indent).Append("return AdaptUnit(").Append(receiver).AppendLine(".Handle(request, cancellationToken));");
+      builder.Append("            return AdaptUnit(").Append(receiver).AppendLine(".Handle(request, cancellationToken));");
       return;
     }
 
     if (terminal)
     {
-      builder.Append(indent).Append("return ").Append(receiver).AppendLine(".Handle(request, cancellationToken);");
+      builder.Append("            return ").Append(receiver).AppendLine(".Handle(request, cancellationToken);");
       return;
     }
 
-    builder.Append(indent).Append("return ").Append(receiver).Append(".Handle(request, Next").Append(step + 1).AppendLine(", cancellationToken);");
+    builder.Append("            return ").Append(receiver).Append(".Handle(request, Next").Append(step + 1).AppendLine(", cancellationToken);");
   }
 }
