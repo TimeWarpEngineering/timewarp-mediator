@@ -17,7 +17,6 @@ public class IncrementActionSetTests
   public void Manifest_IsVersion2()
   {
     ManifestDocument manifestDocument = ManifestDocument.Parse(MediatorManifest.Json);
-    MediatorManifest.Version.ShouldBe(2);
     manifestDocument.Version.ShouldBe(2);
     manifestDocument.Namespace.ShouldBe("TimeWarp.Mediator.Generated");
     manifestDocument.Membership.ShouldBe(new[] { "timewarp-mediator-generators-tests" });
@@ -26,12 +25,6 @@ public class IncrementActionSetTests
     incrementManifestRequest.Kind.ShouldBe("Action");
     incrementManifestRequest.Handler.ShouldBe("TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Handler");
     incrementManifestRequest.Scope.ShouldBeNull();
-    MediatorManifest.Request(incrementManifestRequest.Request).Kind.ShouldBe(MediatorManifest.KindAction);
-    MediatorManifest.Request(incrementManifestRequest.Request).Behaviors.ShouldBe(incrementManifestRequest.Behaviors.ToArray());
-    GeneratedMediatorAttribute generatedMediatorAttribute = typeof(GeneratedMediator).Assembly
-        .GetCustomAttributes<GeneratedMediatorAttribute>()
-        .Single();
-    generatedMediatorAttribute.MediatorType.ShouldBe(typeof(GeneratedMediator));
     incrementManifestRequest.Behaviors.ShouldContain(
         "TimeWarp.Mediator.Generators.Tests.State.StateTransactionBehavior<TimeWarp.Mediator.Generators.Tests.State.CounterState.IncrementActionSet.Action, TimeWarp.Mediator.Unit>");
   }

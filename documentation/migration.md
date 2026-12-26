@@ -173,18 +173,12 @@ stay as markers. Handlers implement `IRequestHandler`.
 
 ## Build properties and tooling
 
-`TimeWarpMediatorProfile` is removed. Detection of a generated mediator is the assembly
-attribute `[assembly: GeneratedMediator(typeof(Mediator))]`
-(`GeneratedMediatorAttribute.MediatorType`).
+`TimeWarpMediatorProfile` is removed. Nuru reads the MSBuild properties `TimeWarpMediatorGenerator` and `TimeWarpMediatorNamespace` to detect the generated mediator and locate its namespace.
 
-`MediatorManifest.Version` is 2. The JSON document has no profile field and no `profile` key. A lookup of `profile` does not return `Aot`, `Link`, an empty string, or JSON null. Callers that switched on those names stop branching:
-
-- There is one emission. Behaviors are woven, and the host supplies `IServiceProvider`.
-- Detect the generated mediator with `[assembly: GeneratedMediator(typeof(Mediator))]` (`GeneratedMediatorAttribute.MediatorType`).
-- `TimeWarpMediatorProfile` is not an MSBuild property.
-
-Per-request kind, response, scope, and ordered behaviors are `MediatorManifest.Requests` /
-`MediatorManifest.Request(displayName)`. Kind precedence is `IQuery`, then
+The version 2 document in `MediatorManifest.Json` has no `profile` key. Hosts no longer
+branch on Aot or Link. Behaviors are woven and the host supplies `IServiceProvider`.
+Read kind, response, optional scope and ordered behaviors from the `requests` array.
+Kind precedence is `IQuery`, then
 `IIdempotentCommand`, then `ICommand`, then `IAction`, otherwise `Request`.
 
 `TimeWarpMediatorNamespace` is the property the generator reads (default

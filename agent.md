@@ -19,7 +19,7 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 |---|---|
 | `./bin/dev build [--clean] [--quiet]` | Build `timewarp-mediator.slnx` |
 | `./bin/dev test [--no-build] [--quiet]` | Run the test suite |
-| `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs and the Mediator snupkg, the TWM analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong` |
+| `./bin/dev pack [--no-build]` | Pack `TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` to `artifacts/packages`. Assert exactly those two nupkgs and the Mediator snupkg, the TWM analyzer DLL inside `TimeWarp.Mediator`, `buildTransitive` props on Generators, exactly `lib/net11.0` (any other `lib/` folder fails), `notice`, `unlicense`, and each package's own `readme.md` with absolute links only. Then build and run the package smoke consumer on net11.0; it must print `package-pong`. A second build sends a scoped request through the unscoped sender and must fail with TWM004 to prove the packed analyzer runs. |
 | `./bin/dev verify-samples [--no-build]` | Build every `samples/**/*.csproj`, then run each Exe sample and require exit code 0 (aot and named-pipelines also check their output) |
 | `./bin/dev benchmark list` | Named TimeWarp rows of the comparison host (unit `ns`). `--json` prints `{name, description, unit}`. Empty would mean this repo is outside a perf sweep |
 | `./bin/dev benchmark run <name> --base <git-ref>` | Build that row at the base commit and at the working tree, then print one `dev-benchmark/v1` JSON verdict (ratio, noise band, `win` / `noise` / `regression`) on stdout. Not part of `workflow`. The weekly `benchmark` job is a plumbing smoke of `interface-send` against `HEAD` (the commit compared with itself). It prints a noise-band reading and does not fail when the verdict is `regression`. It is not a pull-request check |
@@ -43,7 +43,7 @@ dotnet test tests/timewarp-mediator-generators-tests/timewarp-mediator-generator
 
 | Project | Package | Target | Contents |
 |---|---|---|---|
-| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedMediatorAttribute`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM analyzer |
+| `timewarp-mediator` | `TimeWarp.Mediator` | `net11.0` | `IRequest`, `ICommand`, `IQuery`, `IAction`, `IIdempotentCommand`, `INotification`, `IRequestHandler` / `INotificationHandler`, `ActionHandler<T>`, `IPipelineBehavior` / `MessageHandlerDelegate`, `ISender` / `IPublisher` / `IMediator` (and the `<TScope>` forms), `MediatorAssembly`, `MediatorScope`, `MediatorBehavior`, `GeneratedHandlerAttribute`, `NoHandlerException`, `Unit`. Packs the TWM analyzer |
 | `timewarp-mediator-generators` | `TimeWarp.Mediator.Generators` | `net11.0` | Source generator: compile-time message graph, `internal sealed Mediator`, named pipelines, `MediatorManifest` version 2, `AddGeneratedMediator()`. |
 | `timewarp-mediator-analyzers` | none (asset of `TimeWarp.Mediator`) | `net11.0` | [TWM analyzer](documentation/diagnostics.md) |
 
@@ -57,9 +57,8 @@ One generated dispatcher. A host references `TimeWarp.Mediator` and
 `Send(object)` and `Publish(object)` are the boxing paths. There is no reflection dispatcher,
 no `CreateStream`, and no `TimeWarpMediatorProfile`.
 
-`MediatorManifest` (version 2, no profile field) exposes per-request kind, response, scope,
-and the ordered behavior list. The host assembly is marked
-`[assembly: GeneratedMediator(typeof(Mediator))]`.
+The internal `MediatorManifest.Json` document (version 2) lists each request's kind, response,
+scope and ordered behaviors. It has no profile field. Nuru reads the MSBuild properties `TimeWarpMediatorGenerator` and `TimeWarpMediatorNamespace` to detect the generated mediator and locate its namespace.
 
 See `documentation/architecture.md` and `documentation/diagnostics.md`.
 

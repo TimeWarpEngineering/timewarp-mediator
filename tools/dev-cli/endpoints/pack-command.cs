@@ -15,7 +15,7 @@
 // throwaway packages folder (the version is not bumped per build, so the global
 // cache could hold a stale nupkg of the same version), then builds and runs on
 // each of those frameworks as an outside consumer would. Each run must print
-// package-pong.
+// package-pong. The wrong-pipeline build must then fail with TWM004.
 #endregion
 
 namespace DevCli.Commands;
@@ -199,6 +199,26 @@ public sealed class PackCommand : ICommand<Unit>
         }
 
         Terminal.WriteLine(smokeCommandOutput.Stdout.Trim());
+
+        CommandOutput wrongPipelineCommandOutput = await DotNet.Build()
+          .WithProject(Path.Combine(RepoRoot, RepoLayout.PackageSmokeProject))
+          .WithConfiguration("Release")
+          .WithFramework(framework)
+          .WithProperty("TimeWarpMediatorVersion", version)
+          .WithProperty("RestorePackagesPath", packagesPath)
+          .WithProperty("DefineConstants", "WRONG_PIPELINE")
+          .WithNoValidation()
+          .CaptureAsync(RequestCancellationToken);
+
+        if (wrongPipelineCommandOutput.ExitCode == 0 || !wrongPipelineCommandOutput.Combined.Contains("error TWM004:", StringComparison.Ordinal))
+        {
+          Terminal.WriteErrorLine(wrongPipelineCommandOutput.Combined);
+          Terminal.WriteErrorLine($"Package smoke failed on {framework}: expected a wrong-pipeline error TWM004.".Red());
+          Environment.ExitCode = 1;
+          return false;
+        }
+
+        Terminal.WriteLine("Packed analyzer rejected the wrong pipeline with TWM004.");
       }
 
       return true;

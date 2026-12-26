@@ -30,6 +30,8 @@ project outside the solution that restores `TimeWarp.Mediator` and
 `TimeWarp.Mediator.Generators` from `artifacts/packages` (into a throwaway packages folder, never
 the global cache), builds, and sends one request through the generated mediator. A broken
 buildTransitive props or TFM folder fails here instead of after publishing.
+A second build sends a scoped request through the unscoped sender and must fail with TWM004,
+which proves the packed analyzer catches the wrong pipeline.
 
 ## Versioning
 
