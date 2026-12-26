@@ -25,6 +25,7 @@ The current install instructions use `--prerelease`. Historical release notes an
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4d67b21a-0ed8-46b2-99ff-07376651532b, max-turns 120, artifacts verdict.json — 2026-12-26T01:35:01Z
 
 2026-12-26 — Address round 1 findings M1–M4 on migration links, the Nuru version, the compilation-end comment and the host dependency.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:36:54Z
 
 ## Results
 
