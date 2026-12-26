@@ -12,6 +12,7 @@ Reviewed T27, the owner decision and RR-tooling-11 from task 058. The CLI still 
 
 The beta.28 DevCli self-install handler captures publish output and prints it only on failure. The installer reported “Publishing dev CLI...” and a successful installation. A direct publish with native code generation also emitted no diagnostics on SDK 11.0.101. No call site needed a fix. IL2104 and IL3053 remain suppressed as per-assembly summaries, so this check makes no claim about all dependency internals.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T02:09:34Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:13:24Z
 
 ### Fleet template
 
