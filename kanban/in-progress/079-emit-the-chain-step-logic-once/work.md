@@ -1,0 +1,33 @@
+## Goal (implementer restatement)
+
+- Emit the chain step logic once.
+- The generator repeats the same step code for every behavior chain.
+- Emit one private generic type that resolves a service and applies the reuse rule. Each step then calls it.
+- Decided by `dev benchmark run state-pipeline`, `architecture-send`, and the one-send-per-scope row from task 078.
+- If they get slower, keep the current code and record why.
+- It waits for task 074 because they edit the same files.
+- Task 085 in the backlog deletes a branch in the same file. Do not run the two at the same time.
+- Read task 058 repo-review/recommendations.md and repo-review/decisions.md and RR-emission-06 in repo-review/disposition.md first. Check each place against snapshot 202c76e8.
+
+## Session
+
+Tasks 074 and 078 are done and 085 is in the backlog. T23 and RR-emission-06 still apply at cc7a1d45. EmitChainStep repeats the identity check for each reference service.
+
+## Results
+
+Each dispatcher with behavior chains now emits one private ChainStep<T> struct. Reference steps keep a typed field and switch the volatile delegate to the cached method only after resolving the same instance twice. Value steps call the static resolver on every invocation. The compilation test checks that the behavior and handler share one identity check.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Expect a clean build. Passed with zero warnings and errors.
+- `tests/timewarp-mediator-generators-compilation-tests/chain-lifetime-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard, so CI runs it. Expect one reuse check for two steps, lazy construction and independent scope lifetimes.
+- Smoke with `./bin/dev benchmark run state-pipeline --base HEAD` on the candidate against cc7a1d45. Expect no regression. Median 104.693 to 103.551 ns, noise (±5.1%).
+- `./bin/dev benchmark run architecture-send --base HEAD` measured 86.240 to 85.747 ns, noise (±6.4%).
+- `./bin/dev benchmark run one-send-per-scope --base HEAD` measured 642.851 to 646.641 ns, noise (+0.59% within ±11.6%).
+- For a committed checkout use `--base cc7a1d45` on all three rows. Each comparison used 30 samples per side after three warmups.
+
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Notes
+
+The first implementation used a volatile object field and cast on cached calls. State-pipeline regressed from 96.414 to 101.952 ns (+5.74% outside ±3.5%). The retained implementation stores T directly. Only reference services use that field. The volatile Next delegate publishes the cached path.

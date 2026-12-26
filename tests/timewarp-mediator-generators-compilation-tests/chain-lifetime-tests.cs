@@ -32,7 +32,10 @@ public sealed class ChainLifetimeTests
     constructorBody.ShouldNotContain("Step0Cached");
     generated.ShouldContain("Step0Cached");
     generated.ShouldContain("GetRequiredService<");
-    generated.ShouldContain("ReferenceEquals");
+    generated.ShouldContain("private struct ChainStep<T>");
+    generated.ShouldContain("Service0.Resolve(Scope, out bool reuse)");
+    generated.ShouldContain("Service1.Resolve(Scope, out bool reuse)");
+    generated.Split("ReferenceEquals", StringSplitOptions.None).Length.ShouldBe(2);
   }
 
   [Fact]
