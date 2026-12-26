@@ -73,6 +73,10 @@ public sealed class TypeSwitchTests
     dispatch.Length.ShouldBe(2);
     dispatch.All(m => m.DeclaredAccessibility == Accessibility.Private).ShouldBeTrue();
     dispatch.Select(m => m.Name).Distinct().Count().ShouldBe(2);
+    foreach (ISymbol method in dispatch)
+    {
+      method.DeclaringSyntaxReferences.Single().GetSyntax().ToString().ShouldNotContain("ArgumentNullException");
+    }
   }
 
   [Fact]

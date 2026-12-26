@@ -122,12 +122,13 @@ string[] both = await Task.WhenAll(left.AsTask(), right.AsTask());
 
 ## Send failures
 
-Without behaviors, typed `Send` returns the handler `ValueTask` directly.
+Typed `Send` throws `ArgumentNullException` for a null request and `NoHandlerException` for
+a missing handler. Both exceptions are synchronous, even when the pipeline has behaviors.
 
-- A null argument, `NoHandlerException`, and a handler that throws before it returns a
-  `ValueTask` leave `Send` as a thrown exception.
-- A handler that returns a faulted or canceled `ValueTask` stays faulted. `Send` does not
-  throw that fault on the call.
+Without behaviors, `Send` returns the handler's `ValueTask` directly. With behaviors, it
+returns the first behavior's `ValueTask`. If the handler throws before returning a task,
+the exception escapes the call unless a behavior captures it, as an async behavior can.
+A returned faulted or canceled `ValueTask` reports the failure when awaited.
 
 14.x `async` `Send` captured a synchronous throw in the returned task. A caller that projects
 `Send` inside `Enumerable.Select` (for example into `Task.WhenAll`) must not assume a

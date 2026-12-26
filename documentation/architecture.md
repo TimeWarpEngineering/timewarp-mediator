@@ -58,18 +58,20 @@ same namespace. Every generated type is `internal`.
 
 `Send<TResponse>(IRequest<TResponse>)` and `Send<TRequest>(TRequest)` where
 `TRequest : IRequest` are type switches. Each arm calls a cached handler directly or uses
-a private `Dispatch_*` method for a request with behaviors. Neither path boxes the response. `Send(object)` and `Publish(object)` are the boxing paths.
+a private `Dispatch_*` method for a request with behaviors. Neither path boxes the response.
+`Send(object)` and `Publish(object)` are the boxing paths.
 
 A response arm reinterprets `ValueTask<TConcrete>` as `ValueTask<TResponse>` only when those
 types are the same. A covariant send, or a request that implements two `IRequest<>` closures,
 awaits the concrete task and casts the result. A mismatch throws `InvalidCastException`.
 
-Without behaviors, typed `Send` returns the handler `ValueTask` directly:
+Typed `Send` throws `ArgumentNullException` for a null request and `NoHandlerException` for
+a missing handler. Both exceptions are synchronous, even when the pipeline has behaviors.
 
-- A null argument, `NoHandlerException`, and a handler that throws before it returns a
-  `ValueTask` leave `Send` as a thrown exception.
-- A handler that returns a faulted or canceled `ValueTask` stays faulted. `Send` does not
-  throw that fault synchronously.
+Without behaviors, `Send` returns the handler's `ValueTask` directly. With behaviors, it
+returns the first behavior's `ValueTask`. If the handler throws before returning a task,
+the exception escapes the call unless a behavior captures it, as an async behavior can.
+A returned faulted or canceled `ValueTask` reports the failure when awaited.
 
 A request with behaviors resolves one scoped chain and invokes it. The chain builds its
 `MessageHandlerDelegate<TRequest, TResponse>` steps once per scope and resolves each behavior

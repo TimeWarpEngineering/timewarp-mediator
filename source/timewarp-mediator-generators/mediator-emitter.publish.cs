@@ -267,19 +267,11 @@ internal static partial class MediatorEmitter
       string requestType = Fq(request.RequestType);
       string responseType = Fq(request.ResponseType);
       string dispatch = "Dispatch_" + names.For(request.RequestType);
-      builder.Append("    private static global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> ").Append(dispatch).Append('(');
-      builder.Append("global::System.IServiceProvider scope, ");
+      builder.Append("    private global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> ").Append(dispatch).Append('(');
       builder.Append(requestType).AppendLine(" request, global::System.Threading.CancellationToken cancellationToken)");
       builder.AppendLine("    {");
-      builder.AppendLine("        if (scope is null)");
-      builder.AppendLine("        {");
-      builder.AppendLine("            throw new global::System.ArgumentNullException(nameof(scope));");
-      builder.AppendLine("        }");
-      builder.AppendLine();
-
-      EmitRequestNullGuard(builder, request.RequestType);
       builder.Append("        return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-      builder.Append(ChainClassName(names, request)).AppendLine(">(scope).Invoke(request, cancellationToken);");
+      builder.Append(ChainClassName(names, request)).AppendLine(">(ServiceProvider).Invoke(request, cancellationToken);");
       builder.AppendLine("    }");
       builder.AppendLine();
       EmitChain(builder, names, request);

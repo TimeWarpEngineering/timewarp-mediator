@@ -10,8 +10,8 @@
 // closures, awaits the concrete ValueTask and casts; a mismatch throws InvalidCastException.
 // Void arms adapt ValueTask<Unit> to ValueTask. A completed fault or cancellation stays faulted.
 // Send(object) and Publish(object) are the only paths that erase the message to object.
-// A null argument, NoHandlerException, and a handler that throws before it returns a ValueTask
-// leave Send as a thrown exception. That exception is not captured in the returned task.
+// Typed Send throws synchronously for null requests and missing handlers. A synchronous
+// handler exception also escapes unless a behavior captures it.
 // Every emitted type is internal: each host emits the same type names, so
 // public types collide (CS0436) in any compilation that references two hosts.
 // All Send switches use the same most-derived-first ordering so base cases cannot hide derived cases.
@@ -292,13 +292,7 @@ internal static partial class MediatorEmitter
       return;
     }
 
-    AppendDispatchCall(builder, names, request, requestLocal);
-  }
-
-  private static void AppendDispatchCall(StringBuilder builder, MemberNames names, EmissionRequest request, string requestLocal)
-  {
     builder.Append("Dispatch_").Append(names.For(request.RequestType)).Append('(');
-    builder.Append("ServiceProvider, ");
     builder.Append(requestLocal).Append(", cancellationToken)");
   }
 
