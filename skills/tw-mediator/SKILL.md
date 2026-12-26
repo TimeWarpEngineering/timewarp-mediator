@@ -41,7 +41,10 @@ Keep both packages on the same version. Generators does not bring `TimeWarp.Medi
 ```bash
 dotnet add package TimeWarp.Mediator --prerelease
 dotnet add package TimeWarp.Mediator.Generators --prerelease
+dotnet add package Microsoft.Extensions.DependencyInjection --prerelease
 ```
+
+<!-- why: task 070 review M4, 2026-12-26 -->
 
 With central package management, keep the versions in `Directory.Packages.props` and set the generator reference to private in the host.
 
@@ -221,6 +224,6 @@ See the rule descriptions and fixes in
 ## 5. Migrating
 
 [migration.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/migration.md)
-has the package table and the TimeWarp.State, TimeWarp.Architecture, and TimeWarp.Nuru
-sections. Breaking changes with finding numbers:
+covers package IDs, `ValueTask` signatures, `Unit.ValueTask`, and removed types.
+Breaking changes with finding numbers:
 [15.0.0.md](https://github.com/TimeWarpEngineering/timewarp-mediator/blob/master/documentation/release-notes/15.0.0.md).

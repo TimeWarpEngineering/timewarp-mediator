@@ -116,9 +116,8 @@ public sealed class RetryIdempotentBehavior<TRequest, TResponse> : IPipelineBeha
 
 ## Migrating
 
-Package ids, `ValueTask` signatures, `Unit.ValueTask`, and the three consumer sections
-(TimeWarp.State, TimeWarp.Architecture, TimeWarp.Nuru) are in
-[migration.md](documentation/migration.md).
+See [migration.md](documentation/migration.md) for package IDs, `ValueTask` signatures,
+`Unit.ValueTask`, and removed types.
 
 ## Documentation
 

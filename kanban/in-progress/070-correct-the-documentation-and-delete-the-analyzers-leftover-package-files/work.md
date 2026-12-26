@@ -24,6 +24,8 @@ The current install instructions use `--prerelease`. Historical release notes an
 - Conflict: verify found origin/master (ab4b80344) conflicting in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T01:31:03Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4d67b21a-0ed8-46b2-99ff-07376651532b, max-turns 120, artifacts verdict.json — 2026-12-26T01:35:01Z
 
+2026-12-26 — Address round 1 findings M1–M4 on migration links, the Nuru version, the compilation-end comment and the host dependency.
+
 ## Results
 
 Removed the completed State, Architecture and Nuru migrations, corrected the dispatch and analyzer documentation, and consolidated the diagnostic catalog. Added the missing generated request pattern row and an xUnit check against all shared descriptors, including generator-only rules. Moved four shipped rule changes into the release ledger and removed standalone analyzer packaging settings, its readme and the unused Workspaces dependency.
@@ -48,6 +50,12 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
   - `send-scope-analyzer-tests.cs` passed.
 - `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~GeneratedHandlerTests.TypedSend_` passed all six cases in `generated-handler-tests.typed-send.cs`.
 - `ganda repo audit --fix` passed all 46 checks with no warnings on the resolved tree.
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and errors. No test files changed or were named in the findings. The analyzer edit only moved a comment.
+- Smoke with a comparison of the minimal host install commands and project references. Expect all three packages to match. This passed, as did checking the three migration summaries against the guide.
+- `ganda repo audit --fix` passed all 46 checks with no warnings.
 
 ## Review
 

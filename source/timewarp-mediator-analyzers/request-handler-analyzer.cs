@@ -68,8 +68,9 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
                   : null,
               LazyThreadSafetyMode.ExecutionAndPublication);
 
-      // The generator already reports graph errors in its own host.
       DispatchCoverage? coverage = options.IsGeneratorHost ? new DispatchCoverage(startContext.Compilation.Assembly) : null;
+
+      // The generator already reports graph errors in its own host.
       // TWM012 still belongs to this analyzer there, because only this compilation sees every generator.
       startContext.RegisterCompilationEndAction(endContext =>
           {
