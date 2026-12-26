@@ -111,8 +111,9 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - Round 2: Done
 - Round 3: Blocked — open M5, M6
 - Round 4: Done
+
 ## Parked
 
-2026-12-26 at ci: The task branch still conflicts with origin/master (fa0d06014) in documentation/diagnostics.md, source/timewarp-mediator-analyzers/AnalyzerReleases.Unshipped.md, source/timewarp-mediator-analyzers/diagnostic-descriptors.cs, source/timewarp-mediator-analyzers/request-handler-analyzer.cs, and this run already sent it to implement 2 times. Merge origin/master into the branch, resolve, and run ganda task work again.
+2026-12-26 at verify: The task branch still conflicts with origin/master (4b7bc8e13) in agent.md, documentation/overview.md, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
 
 No failing command output.
