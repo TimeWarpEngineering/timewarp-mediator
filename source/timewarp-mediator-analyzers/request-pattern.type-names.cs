@@ -95,7 +95,7 @@ internal static partial class RequestPatternReader
     INamedTypeSymbol? request = ResolveDotted(compilation, requestName);
     if (request is not null)
     {
-      return MessageGraphBuilder.ResolveScope(request);
+      return PipelineScope.ResolveScope(request);
     }
 
     string name = StripGlobal(requestName);
@@ -106,13 +106,13 @@ internal static partial class RequestPatternReader
       INamedTypeSymbol? container = ResolveDotted(compilation, name);
       if (container is not null && SymbolEqualityComparer.Default.Equals(container.ContainingAssembly, compilation.Assembly))
       {
-        return MessageGraphBuilder.ResolveScope(container);
+        return PipelineScope.ResolveScope(container);
       }
 
       lastDot = name.LastIndexOf('.');
     }
 
-    return MessageGraphBuilder.GetScopeFromAttributes(compilation.Assembly.GetAttributes());
+    return PipelineScope.GetScopeFromAttributes(compilation.Assembly.GetAttributes());
   }
 
   internal static bool IsDottedTypeName(string name)

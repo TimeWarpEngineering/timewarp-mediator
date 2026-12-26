@@ -1,9 +1,9 @@
 #region Purpose
-// Collects declared handlers, request handlers, and behavior registrations.
+// Collects declared handlers, request handlers, and notification handlers.
 #endregion
 
 #region Design
-// A declared name and an IRequestHandler for the same symbol are one handler. Behavior order is the Order argument, then source index.
+// A declared name and an IRequestHandler for the same symbol are one handler.
 #endregion
 
 namespace TimeWarp.Mediator.Analyzers;
@@ -17,17 +17,13 @@ public static partial class MessageGraphBuilder
       INamedTypeSymbol? request1,
       INamedTypeSymbol? requestHandler1,
       INamedTypeSymbol? requestHandler2,
-      INamedTypeSymbol? unitType,
       INamedTypeSymbol? generatedHandlerAttribute,
       Membership membership,
       AccessGuard access,
       bool reportUnreadable,
       Dictionary<INamedTypeSymbol, List<INamedTypeSymbol>> handlersByRequest,
-      Dictionary<INamedTypeSymbol, ITypeSymbol> responseByRequest,
-      HashSet<INamedTypeSymbol> voidRequests,
       HashSet<INamedTypeSymbol> requests,
       HashSet<INamedTypeSymbol> droppedMessages,
-      List<DeclaredHandler> declaredHandlers,
       List<Diagnostic> declaredDiagnostics,
       HashSet<INamedTypeSymbol> declaredCovered,
       Dictionary<INamedTypeSymbol, List<string>> declaredNames)
@@ -85,7 +81,6 @@ public static partial class MessageGraphBuilder
 
       AddName(declaredNames, type, displayName);
       INamedTypeSymbol? handler = compilation.GetTypeByMetadataName(metadataName);
-      declaredHandlers.Add(new DeclaredHandler(type, relative, displayName, handler, location));
       if (handler is null)
       {
         if (membership.IsHost)
@@ -126,24 +121,7 @@ public static partial class MessageGraphBuilder
         handlersByRequest[type] = list;
       }
 
-      bool same = ContainsSymbol(list, handler);
-
-      if (same)
-      {
-        continue;
-      }
-
-      if (!responseByRequest.ContainsKey(type)
-          && TryReadResponse(type, request0, request1, unitType, out ITypeSymbol response, out bool isVoid))
-      {
-        responseByRequest[type] = response;
-        if (isVoid)
-        {
-          voidRequests.Add(type);
-        }
-      }
-
-      if (responseByRequest.ContainsKey(type))
+      if (!ContainsSymbol(list, handler))
       {
         list.Add(handler);
       }
@@ -166,38 +144,6 @@ public static partial class MessageGraphBuilder
       }
     }
 
-    return false;
-  }
-
-  private static bool TryReadResponse(
-      INamedTypeSymbol type,
-      INamedTypeSymbol? request0,
-      INamedTypeSymbol? request1,
-      INamedTypeSymbol? unitType,
-      out ITypeSymbol response,
-      out bool isVoid)
-  {
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
-    {
-      if (request1 is not null
-          && SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, request1)
-          && iface.TypeArguments.Length == 1)
-      {
-        response = iface.TypeArguments[0];
-        isVoid = false;
-        return true;
-      }
-    }
-
-    if (Implements(type, request0))
-    {
-      response = unitType ?? type;
-      isVoid = true;
-      return true;
-    }
-
-    response = type;
-    isVoid = false;
     return false;
   }
 
@@ -315,7 +261,6 @@ public static partial class MessageGraphBuilder
       INamedTypeSymbol type,
       INamedTypeSymbol? handler1,
       INamedTypeSymbol? handler2,
-      INamedTypeSymbol? unitType,
       Membership membership)
   {
     List<RequestHandlerMatch> matches = new();
@@ -335,7 +280,7 @@ public static partial class MessageGraphBuilder
           && !IsBoundByBaseHandler(type, iface, membership)
           && bound.Add(request2))
       {
-        matches.Add(new RequestHandlerMatch(request2, response2, false));
+        matches.Add(new RequestHandlerMatch(request2, response2));
       }
     }
 
@@ -349,7 +294,7 @@ public static partial class MessageGraphBuilder
           && !IsBoundByBaseHandler(type, iface, membership)
           && bound.Add(request1))
       {
-        matches.Add(new RequestHandlerMatch(request1, unitType ?? request1, true));
+        matches.Add(new RequestHandlerMatch(request1, responseType: null));
       }
     }
 
@@ -404,77 +349,5 @@ public static partial class MessageGraphBuilder
   private static void SortByDisplayName(List<INamedTypeSymbol> handlers)
   {
     handlers.Sort((left, right) => System.StringComparer.Ordinal.Compare(left.ToDisplayString(), right.ToDisplayString()));
-  }
-
-  private static ImmutableArray<BehaviorRegistration> DiscoverBehaviors(
-      Compilation compilation,
-      Membership membership,
-      INamedTypeSymbol? pipelineBehavior2,
-      AccessGuard access,
-      List<Diagnostic> generatorDiagnostics)
-  {
-    List<BehaviorRegistration> list = new();
-    int sourceIndex = 0;
-
-    IEnumerable<IAssemblySymbol> assemblies = membership.MemberAssemblies
-        .OrderBy(a => a.Name, System.StringComparer.Ordinal);
-    foreach (IAssemblySymbol assembly in assemblies)
-    {
-      foreach (AttributeData attribute in assembly.GetAttributes())
-      {
-        if (attribute.AttributeClass?.ToDisplayString() != Membership.BehaviorAttributeMetadataName)
-        {
-          continue;
-        }
-
-        if (attribute.ConstructorArguments.Length == 0
-            || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol behaviorType)
-        {
-          continue;
-        }
-
-        int order = 0;
-        if (attribute.ConstructorArguments.Length > 1
-            && attribute.ConstructorArguments[1].Value is int orderValue)
-        {
-          order = orderValue;
-        }
-
-        INamedTypeSymbol? scopeType = null;
-        foreach (KeyValuePair<string, TypedConstant> named in attribute.NamedArguments)
-        {
-          if (named.Key == "Scope" && named.Value.Value is INamedTypeSymbol namedScope)
-          {
-            scopeType = namedScope;
-          }
-        }
-
-        Location location = GetAttributeLocation(compilation, attribute);
-        INamedTypeSymbol definition = behaviorType.OriginalDefinition;
-        if (pipelineBehavior2 is not null && !ImplementsGeneric(behaviorType, pipelineBehavior2)
-            && !ImplementsGeneric(definition, pipelineBehavior2))
-        {
-          generatorDiagnostics.Add(
-              Diagnostic.Create(
-                  DiagnosticDescriptors.InvalidBehaviorRegistration,
-                  location,
-                  definition.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)));
-          continue;
-        }
-
-        if (!access.Allows(definition))
-        {
-          continue;
-        }
-
-        list.Add(new BehaviorRegistration(behaviorType, order, sourceIndex, scopeType, location));
-        sourceIndex++;
-      }
-    }
-
-    return list
-        .OrderBy(b => b.Order)
-        .ThenBy(b => b.SourceIndex)
-        .ToImmutableArray();
   }
 }
