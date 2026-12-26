@@ -96,13 +96,10 @@ internal static partial class CandidateGraph
 
     if (slot.ArrayRank > 0)
     {
-      if (type.ArrayRank != slot.ArrayRank || !TryArgument(slot.Arguments, 0, out TypeArgSlot element))
-      {
-        return false;
-      }
-
-      return TryTypeArgument(type.TypeArguments, 0, out TypeModel elementType)
-          && SlotMatches(element, elementType, arguments);
+      return type.ArrayRank == slot.ArrayRank
+          && slot.Arguments.Length > 0
+          && type.TypeArguments.Length > 0
+          && SlotMatches(slot.Arguments[0], type.TypeArguments[0], arguments);
     }
 
     if (slot.GenericDefinitionKey is not null)
@@ -115,7 +112,7 @@ internal static partial class CandidateGraph
       int index = 0;
       foreach (TypeArgSlot child in slot.Arguments)
       {
-        if (!TryTypeArgument(type.TypeArguments, index, out TypeModel childType) || !SlotMatches(child, childType, arguments))
+        if (!SlotMatches(child, type.TypeArguments[index], arguments))
         {
           return false;
         }
@@ -129,42 +126,6 @@ internal static partial class CandidateGraph
     return slot.ConcreteKey == type.Key;
   }
 
-  private static bool TryArgument(EquatableArray<TypeArgSlot> slots, int index, out TypeArgSlot slot)
-  {
-    int current = 0;
-    foreach (TypeArgSlot candidate in slots)
-    {
-      if (current == index)
-      {
-        slot = candidate;
-        return true;
-      }
-
-      current++;
-    }
-
-    slot = null!;
-    return false;
-  }
-
-  private static bool TryTypeArgument(EquatableArray<TypeModel> types, int index, out TypeModel type)
-  {
-    int current = 0;
-    foreach (TypeModel candidate in types)
-    {
-      if (current == index)
-      {
-        type = candidate;
-        return true;
-      }
-
-      current++;
-    }
-
-    type = null!;
-    return false;
-  }
-
   private static bool CanConstruct(EquatableArray<ParameterSlot> parameters, TypeModel[] arguments)
   {
     if (parameters.Length != arguments.Length)
@@ -174,7 +135,7 @@ internal static partial class CandidateGraph
 
     for (int i = 0; i < parameters.Length; i++)
     {
-      ParameterSlot parameter = parameters.ElementAt(i);
+      ParameterSlot parameter = parameters[i];
       TypeModel argument = arguments[i];
       if (parameter.HasTypeParameterConstraint)
       {
@@ -225,7 +186,7 @@ internal static partial class CandidateGraph
 
     for (int i = 0; i < type.BaseKeys.Length; i++)
     {
-      if (KeyAt(type.BaseKeys, i) == constraint.ConcreteKey || KeyAt(type.BaseDefinitionKeys, i) == constraint.DefinitionKey)
+      if (type.BaseKeys[i] == constraint.ConcreteKey || type.BaseDefinitionKeys[i] == constraint.DefinitionKey)
       {
         return true;
       }
@@ -233,30 +194,14 @@ internal static partial class CandidateGraph
 
     for (int i = 0; i < type.InterfaceKeys.Length; i++)
     {
-      if (KeyAt(type.InterfaceKeys, i) == constraint.ConcreteKey
-          || KeyAt(type.InterfaceDefinitionKeys, i) == constraint.DefinitionKey)
+      if (type.InterfaceKeys[i] == constraint.ConcreteKey
+          || type.InterfaceDefinitionKeys[i] == constraint.DefinitionKey)
       {
         return true;
       }
     }
 
     return false;
-  }
-
-  private static string KeyAt(EquatableArray<string> keys, int index)
-  {
-    int current = 0;
-    foreach (string key in keys)
-    {
-      if (current == index)
-      {
-        return key;
-      }
-
-      current++;
-    }
-
-    return string.Empty;
   }
 
   private static TypeModel CloseGeneric(BehaviorFact behavior, TypeModel[] arguments)
@@ -316,32 +261,6 @@ internal static partial class CandidateGraph
     return facts;
   }
 
-  private static string? FirstMissingRuntime(EquatableArray<string> missing, EquatableArray<string> declared)
-  {
-    foreach (string name in missing)
-    {
-      if (!Contains(declared, name))
-      {
-        return name;
-      }
-    }
-
-    return null;
-  }
-
-  private static bool Contains(EquatableArray<string> values, string candidate)
-  {
-    foreach (string value in values)
-    {
-      if (value == candidate)
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   private static int CompareBehaviors(BehaviorFact left, BehaviorFact right)
   {
     int assembly = string.CompareOrdinal(left.AssemblyName, right.AssemblyName);
@@ -350,13 +269,7 @@ internal static partial class CandidateGraph
       return assembly;
     }
 
-    int path = string.CompareOrdinal(left.Path, right.Path);
-    if (path != 0)
-    {
-      return path;
-    }
-
-    return left.SpanStart.CompareTo(right.SpanStart);
+    return left.AttributeIndex.CompareTo(right.AttributeIndex);
   }
 
   private static int CompareOrdered(OrderedBehavior left, OrderedBehavior right)

@@ -30,10 +30,8 @@ internal static partial class CandidateGraph
 {
   internal static MediatorModel Create(HostInput host, ReferencedInput referenced, MembershipOptions options, CancellationToken cancellationToken)
   {
-    string? missingRuntime = FirstMissingRuntime(referenced.MissingRuntime, host.DeclaredRuntime);
-    if (missingRuntime is not null)
+    if (referenced.MissingRuntime is string metadataName)
     {
-      string metadataName = missingRuntime;
       string hint = metadataName.StartsWith("TimeWarp.Mediator.", StringComparison.Ordinal)
           ? "Reference the TimeWarp.Mediator package"
           : "Reference Microsoft.Extensions.DependencyInjection.Abstractions";
@@ -74,14 +72,8 @@ internal static partial class CandidateGraph
     List<DiagnosticInfo> diagnostics = new();
     List<DiagnosticInfo> generatorDiagnostics = new();
     HashSet<string> reported = new(StringComparer.Ordinal);
-    HashSet<string> dropped = new(StringComparer.Ordinal);
-    Dictionary<string, TypeModel> scopeByMessage = new(StringComparer.Ordinal);
-    Dictionary<string, List<TypeModel>> handlersByRequest = new(StringComparer.Ordinal);
-    Dictionary<string, TypeModel> responseByRequest = new(StringComparer.Ordinal);
-    HashSet<string> voidRequests = new(StringComparer.Ordinal);
-    Dictionary<string, List<TypeModel>> handlersByNotification = new(StringComparer.Ordinal);
-    Dictionary<string, TypeModel> requests = new(StringComparer.Ordinal);
-    HashSet<string> declarationCovers = new(StringComparer.Ordinal);
+    Dictionary<string, RequestEntry> requests = new(StringComparer.Ordinal);
+    Dictionary<string, NotificationGroup> notifications = new(StringComparer.Ordinal);
 
     foreach (TypeFact fact in unique)
     {
@@ -93,7 +85,7 @@ internal static partial class CandidateGraph
 
       if (fact.IsConcreteRequest && members.Contains(fact.Type.AssemblyName))
       {
-        requests[fact.Type.Key] = fact.Type;
+        GetRequest(requests, fact.Type);
       }
 
       HashSet<string> boundRequests = new(StringComparer.Ordinal);
@@ -105,13 +97,6 @@ internal static partial class CandidateGraph
         }
 
         TypeModel message = Prefer(match.Message, byKey);
-        if (match.MessageScope is not null && !scopeByMessage.ContainsKey(message.Key))
-        {
-          scopeByMessage.Add(message.Key, match.MessageScope);
-        }
-
-        // Two-arity matches are listed first. BoundByBase runs before this dedupe, so an
-        // inherited interface does not consume the request and hide the derived class's own match.
         if (!match.IsNotification && !boundRequests.Add(message.Key))
         {
           continue;
@@ -123,7 +108,7 @@ internal static partial class CandidateGraph
         {
           if (!match.IsNotification)
           {
-            dropped.Add(match.Message.Key);
+            GetRequest(requests, message).Dropped = true;
           }
 
           continue;
@@ -131,18 +116,21 @@ internal static partial class CandidateGraph
 
         if (match.IsNotification)
         {
-          AddHandler(handlersByNotification, message, fact.Type);
+          if (!notifications.TryGetValue(message.Key, out NotificationGroup? group))
+          {
+            group = new NotificationGroup(message, ScopeOf(message, byKey) ?? match.MessageScope);
+            notifications.Add(message.Key, group);
+          }
+
+          AddHandler(group.Handlers, fact.Type);
         }
         else if (match.Response is not null)
         {
-          AddHandler(handlersByRequest, message, fact.Type);
-          responseByRequest[message.Key] = Prefer(match.Response, byKey);
-          if (match.IsVoid)
-          {
-            voidRequests.Add(message.Key);
-          }
-
-          requests[message.Key] = message;
+          RequestEntry entry = GetRequest(requests, message);
+          AddHandler(entry.Handlers, fact.Type);
+          entry.Response = Prefer(match.Response, byKey);
+          entry.Scope ??= match.MessageScope;
+          entry.IsVoid |= match.IsVoid;
         }
       }
 
@@ -150,8 +138,8 @@ internal static partial class CandidateGraph
           && members.Contains(fact.Type.AssemblyName)
           && (fact.DeclaredHandlers.Length > 0 || fact.DeclaredHandlerFailures.Length > 0))
       {
-        declarationCovers.Add(fact.Type.Key);
-        requests[fact.Type.Key] = fact.Type;
+        RequestEntry entry = requests[fact.Type.Key];
+        entry.HasDeclaration = true;
         foreach (DeclaredHandlerFailure failure in fact.DeclaredHandlerFailures)
         {
           DiagnosticDescriptor descriptor = failure.Problem == DeclaredHandlerNameProblem.NotATypeName
@@ -169,24 +157,11 @@ internal static partial class CandidateGraph
           if (!Allows(declared.Handler, reported, generatorDiagnostics, referenced.HostAssemblyName)
               || !Allows(declared.Response, reported, generatorDiagnostics, referenced.HostAssemblyName))
           {
-            dropped.Add(fact.Type.Key);
+            entry.Dropped = true;
             continue;
           }
 
-          if (AlreadyListed(handlersByRequest, fact.Type.Key, declared.Handler))
-          {
-            continue;
-          }
-
-          AddHandler(handlersByRequest, fact.Type, declared.Handler);
-          if (!responseByRequest.ContainsKey(fact.Type.Key))
-          {
-            responseByRequest[fact.Type.Key] = declared.Response;
-            if (declared.IsVoid)
-            {
-              voidRequests.Add(fact.Type.Key);
-            }
-          }
+          entry.AddDeclaredHandler(declared.Handler, declared.Response, declared.IsVoid);
         }
       }
     }
@@ -198,23 +173,7 @@ internal static partial class CandidateGraph
         diagnostics,
         generatorDiagnostics,
         reported,
-        dropped,
-        scopeByMessage,
-        handlersByRequest,
-        responseByRequest,
-        voidRequests,
-        requests,
-        declarationCovers);
-
-    foreach (List<TypeModel> list in handlersByRequest.Values)
-    {
-      SortByDisplay(list);
-    }
-
-    foreach (List<TypeModel> list in handlersByNotification.Values)
-    {
-      SortByDisplay(list);
-    }
+        requests);
 
     List<BehaviorFact> behaviors = new();
     behaviors.AddRange(host.Behaviors);
@@ -253,23 +212,25 @@ internal static partial class CandidateGraph
     accepted.Sort(CompareOrdered);
 
     HashSet<int> woven = new();
-    foreach (TypeModel requestType in requests.Values)
+    foreach (RequestEntry entry in requests.Values)
     {
+      TypeModel requestType = entry.Request;
+      List<TypeModel> handlerList = entry.Handlers;
+      SortByDisplay(handlerList);
       if (!requestType.IsDiscoverable || requestType.Arity > 0)
       {
         continue;
       }
 
-      if (!members.Contains(requestType.AssemblyName) || dropped.Contains(requestType.Key))
+      if (!members.Contains(requestType.AssemblyName) || entry.Dropped)
       {
         continue;
       }
 
-      handlersByRequest.TryGetValue(requestType.Key, out List<TypeModel>? handlerList);
-      int handlerCount = handlerList?.Count ?? 0;
+      int handlerCount = handlerList.Count;
       if (handlerCount == 0)
       {
-        if (declarationCovers.Contains(requestType.Key))
+        if (entry.HasDeclaration)
         {
           continue;
         }
@@ -279,7 +240,7 @@ internal static partial class CandidateGraph
             requestType.Location,
             requestType.ErrorDisplay));
       }
-      else if (handlerCount > 1 && handlerList is not null)
+      else if (handlerCount > 1)
       {
         string names = string.Join(", ", handlerList.Select(handler => handler.ErrorDisplay));
         diagnostics.Add(Info(
@@ -291,17 +252,17 @@ internal static partial class CandidateGraph
     }
 
     List<EmissionRequest> requestBindings = new();
-    foreach (KeyValuePair<string, List<TypeModel>> pair in handlersByRequest.OrderBy(pair => RequestDisplay(pair.Key, requests), StringComparer.Ordinal))
+    foreach (RequestEntry entry in requests.Values.OrderBy(item => item.Request.Display, StringComparer.Ordinal))
     {
-      if (pair.Value.Count != 1 || !responseByRequest.TryGetValue(pair.Key, out TypeModel? responseType))
+      if (entry.Handlers.Count != 1 || entry.Response is not TypeModel responseType)
       {
         continue;
       }
 
-      TypeModel requestType = RequestModel(pair.Key, requests, responseByRequest);
-      TypeModel handlerType = pair.Value[0];
-      TypeModel? handlerScope = ScopeOf(handlerType, byKey, scopeByMessage);
-      TypeModel? requestScope = ScopeOf(requestType, byKey, scopeByMessage);
+      TypeModel requestType = entry.Request;
+      TypeModel handlerType = entry.Handlers[0];
+      TypeModel? handlerScope = ScopeOf(handlerType, byKey);
+      TypeModel? requestScope = ScopeOf(requestType, byKey) ?? entry.Scope;
       ReportScopeMismatch(handlerType, handlerScope, requestType, requestScope, diagnostics);
       TypeModel? scopeType = handlerScope ?? requestScope;
       if (!PipelineScopeAllowed(scopeType, reported, generatorDiagnostics, referenced.HostAssemblyName))
@@ -319,7 +280,7 @@ internal static partial class CandidateGraph
           requestType,
           responseType,
           handlerType,
-          voidRequests.Contains(requestType.Key),
+          entry.IsVoid,
           closed,
           scopeType));
     }
@@ -340,13 +301,14 @@ internal static partial class CandidateGraph
     }
 
     List<NotificationGroup> groups = new();
-    foreach (KeyValuePair<string, List<TypeModel>> pair in handlersByNotification)
+    foreach (NotificationGroup registered in notifications.Values)
     {
-      TypeModel notification = NotificationModel(pair.Key, byKey, pair.Value);
-      TypeModel? notificationScope = ScopeOf(notification, byKey, scopeByMessage);
-      foreach (TypeModel handler in pair.Value)
+      TypeModel notification = registered.Notification;
+      TypeModel? notificationScope = registered.Scope;
+      SortByDisplay(registered.Handlers);
+      foreach (TypeModel handler in registered.Handlers)
       {
-        TypeModel? handlerScope = ScopeOf(handler, byKey, scopeByMessage);
+        TypeModel? handlerScope = ScopeOf(handler, byKey);
         ReportScopeMismatch(handler, handlerScope, notification, notificationScope, diagnostics);
         TypeModel? scopeType = handlerScope ?? notificationScope;
         if (!PipelineScopeAllowed(scopeType, reported, generatorDiagnostics, referenced.HostAssemblyName))

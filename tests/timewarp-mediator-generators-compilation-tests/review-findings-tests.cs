@@ -5,8 +5,7 @@
 #region Design
 // Each test is one finding: notification scope, strong name,
 // array interface constraints, derived-handler dedupe, aliased behaviors, type-parameter
-// and nested pipeline slots, duplicate references, notification drops, assembly order,
-// and a host-declared runtime type.
+// and nested pipeline slots, duplicate references, notification drops, and assembly order.
 #endregion
 
 using System.Security.Cryptography;
@@ -133,31 +132,6 @@ public sealed class ReviewFindingsTests
 
     forward.ShouldBe("Request 'Alpha.Orphan' has no handler" + Environment.NewLine + "Request 'Zeta.Orphan' has no handler");
     reverse.ShouldBe(forward);
-  }
-
-  [Fact]
-  public void HostDeclaredRuntimeType_IsNotAFalseTwm008()
-  {
-    string source = """
-        namespace Microsoft.Extensions.DependencyInjection
-        {
-            public interface IServiceCollection { }
-        }
-
-        namespace App
-        {
-            public sealed class Program { }
-        }
-        """;
-    HostCompilation host = HostCompiler.CompileWithReferences(
-        "DeclaresCollection",
-        source,
-        HostCompiler.GetSystemReferences().Append(MetadataReference.CreateFromFile(typeof(IMediator).Assembly.Location)));
-
-    Diagnostic diagnostic = host.Diagnostics.Single(d => d.Id == "TWM008");
-    diagnostic.GetMessage().ShouldContain("ServiceCollectionServiceExtensions");
-    diagnostic.GetMessage().ShouldNotContain("which this compilation cannot resolve; nothing is generated. Reference the TimeWarp.Mediator package");
-    diagnostic.GetMessage().ShouldNotContain("'Microsoft.Extensions.DependencyInjection.IServiceCollection'");
   }
 
   private static string Twm001Order(HostCompilation host)

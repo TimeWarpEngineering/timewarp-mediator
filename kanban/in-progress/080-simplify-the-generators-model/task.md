@@ -11,11 +11,11 @@ The generator's model has repeated types, parameters nobody reads, and support f
 
 ## Checklist
 
-- [ ] Use one entry type per request. Removing the unread parameter of `RequestModel` is the small first step.
-- [ ] Give `EquatableArray` an indexer and a struct enumerator, and delete three helpers.
-- [ ] Delete `Path`, rename `SpanStart`, and store the message model with its handlers. Add no new feature for a missing `Unit`.
-- [ ] Correct the two attribute Design regions in RR-contracts-07. With `Path` gone, leave it out of the text.
-- [ ] Steven agreed (2026-12-25): delete the syntax provider for hosts that declare their own runtime types.
+- [x] Use one entry type per request. Removing the unread parameter of `RequestModel` is the small first step.
+- [x] Give `EquatableArray` an indexer and a struct enumerator, and delete three helpers.
+- [x] Delete `Path`, rename `SpanStart`, and store the message model with its handlers. Add no new feature for a missing `Unit`.
+- [x] Correct the two attribute Design regions in RR-contracts-07. With `Path` gone, leave it out of the text.
+- [x] Steven agreed (2026-12-25): delete the syntax provider for hosts that declare their own runtime types.
 
 ## Constraints
 

@@ -21,13 +21,7 @@ internal static partial class CandidateGraph
       List<DiagnosticInfo> diagnostics,
       List<DiagnosticInfo> generatorDiagnostics,
       HashSet<string> reported,
-      HashSet<string> dropped,
-      Dictionary<string, TypeModel> scopeByMessage,
-      Dictionary<string, List<TypeModel>> handlersByRequest,
-      Dictionary<string, TypeModel> responseByRequest,
-      HashSet<string> voidRequests,
-      Dictionary<string, TypeModel> requests,
-      HashSet<string> declarationCovers)
+      Dictionary<string, RequestEntry> requests)
   {
     foreach (RequestPatternFact pattern in patterns)
     {
@@ -35,39 +29,19 @@ internal static partial class CandidateGraph
       foreach (DeclaredRequestFact declared in pattern.Requests)
       {
         TypeModel request = Prefer(declared.Request, byKey);
-        declarationCovers.Add(request.Key);
-        if (!requests.ContainsKey(request.Key))
-        {
-          requests[request.Key] = request;
-        }
-
-        if (declared.Scope is not null && !scopeByMessage.ContainsKey(request.Key))
-        {
-          scopeByMessage.Add(request.Key, declared.Scope);
-        }
+        RequestEntry entry = GetRequest(requests, request);
+        entry.HasDeclaration = true;
+        entry.Scope ??= declared.Scope;
 
         if (!Allows(request, reported, generatorDiagnostics, hostAssemblyName)
             || !Allows(declared.Handler, reported, generatorDiagnostics, hostAssemblyName)
             || !Allows(declared.Response, reported, generatorDiagnostics, hostAssemblyName))
         {
-          dropped.Add(request.Key);
+          entry.Dropped = true;
           continue;
         }
 
-        if (AlreadyListed(handlersByRequest, request.Key, declared.Handler))
-        {
-          continue;
-        }
-
-        AddHandler(handlersByRequest, request, declared.Handler);
-        if (!responseByRequest.ContainsKey(request.Key))
-        {
-          responseByRequest[request.Key] = declared.Response;
-          if (declared.IsVoid)
-          {
-            voidRequests.Add(request.Key);
-          }
-        }
+        entry.AddDeclaredHandler(declared.Handler, declared.Response, declared.IsVoid);
       }
     }
   }

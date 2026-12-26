@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// First attribute is outermost, matching MediatR registration order. Optional Order is a
-// tie-breaker applied before source order. Open generic behaviors are closed per request
+// Order is the primary sort key. Ties follow assembly name, then the attribute index
+// in Assembly.GetAttributes(). Open generic behaviors are closed per request
 // when constraints match (e.g. where TRequest : IAction). Optional Scope named argument
 // assigns the behavior to ISender<TScope>; omitted Scope is the unscoped default pipeline.
 // Lower Order values wrap the rest of the chain (run first). Scoped pipelines never run unscoped

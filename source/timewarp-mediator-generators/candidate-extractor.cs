@@ -44,36 +44,6 @@ internal static partial class CandidateExtractor
     return target is not null && target.Identifier.IsKind(SyntaxKind.AssemblyKeyword);
   }
 
-  internal static bool IsRuntimeDeclaration(SyntaxNode node, CancellationToken cancellationToken)
-  {
-    if (node is not BaseTypeDeclarationSyntax declaration)
-    {
-      return false;
-    }
-
-    string name = declaration.Identifier.ValueText;
-    return name is "IMediator"
-        or "IServiceCollection"
-        or "ServiceCollectionServiceExtensions"
-        or "ServiceProviderServiceExtensions";
-  }
-
-  internal static string? ExtractRuntimeName(GeneratorSyntaxContext context, CancellationToken cancellationToken)
-  {
-    if (context.Node is not BaseTypeDeclarationSyntax declaration)
-    {
-      return null;
-    }
-
-    if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol type)
-    {
-      return null;
-    }
-
-    string display = type.ToDisplayString();
-    return ReferencedAssemblyCandidates.IsRequiredRuntime(display) ? display : null;
-  }
-
   internal static TypeFact? ExtractType(GeneratorSyntaxContext context, CancellationToken cancellationToken)
   {
     if (context.Node is not TypeDeclarationSyntax declaration)
@@ -122,7 +92,6 @@ internal static partial class CandidateExtractor
           attribute,
           compilation,
           compilation.Assembly.Name,
-          string.Empty,
           index);
     }
 
@@ -133,8 +102,7 @@ internal static partial class CandidateExtractor
       AttributeData attribute,
       Compilation accessCompilation,
       string assemblyName,
-      string path,
-      int spanStart)
+      int attributeIndex)
   {
     if (attribute.ConstructorArguments.Length == 0
         || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol behaviorType)
@@ -171,8 +139,7 @@ internal static partial class CandidateExtractor
 
     return new BehaviorFact(
         assemblyName,
-        path,
-        spanStart,
+        attributeIndex,
         order,
         definitionModel,
         Prefix(fullyQualified),
@@ -243,16 +210,14 @@ internal static partial class CandidateExtractor
 
     foreach (INamedTypeSymbol iface in type.AllInterfaces)
     {
-      if (iface.OriginalDefinition.GetDocumentationCommentId() == RequestHandler1
+      if (unit is not null
+          && iface.OriginalDefinition.GetDocumentationCommentId() == RequestHandler1
           && iface.TypeArguments.Length == 1
           && iface.TypeArguments[0] is INamedTypeSymbol request)
       {
-        TypeModel responseModel = unit is null
-            ? TypeModels.Create(request, compilation)
-            : TypeModels.Create(unit, compilation);
         matches.Add(new HandlerMatch(
             TypeModels.Create(request, compilation),
-            responseModel,
+            TypeModels.Create(unit, compilation),
             true,
             false,
             ScopeModel(request, compilation)));
