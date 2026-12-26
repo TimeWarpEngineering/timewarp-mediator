@@ -5,3 +5,5 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 TWM014 | TimeWarp.Mediator | Error | MissingDispatch
+TWM015 | TimeWarp.Mediator | Error | NonMessageArgument
+TWM016 | TimeWarp.Mediator | Error | WrongScopePublish

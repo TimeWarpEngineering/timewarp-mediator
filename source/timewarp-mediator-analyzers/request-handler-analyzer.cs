@@ -1,5 +1,5 @@
 #region Purpose
-// Check message graphs, typed sends and declarations supplied by other generators.
+// Check message graphs, Send and Publish calls and declarations supplied by other generators.
 #endregion
 
 #region Design
@@ -7,19 +7,23 @@
 // generated files and enable reporting there for every diagnostic this analyzer supports.
 // TWM004 works on IInvocationOperation, so 'sender?.Send(x)' and implicit conversions are seen the
 // same as 'sender.Send(x)'. The target must be ISender.Send (directly or through the receiver's
-// implementation), not any method named Send. Send(object) is
-// never reported.
+// implementation), not any method named Send. TWM015 checks both object overloads before the
+// implicit conversion. An explicit cast to object opts into runtime dispatch.
+// TWM016 checks Publish only in a generator host. Report when at least one handler accepts
+// the notification and all such handlers are in other pipelines. A matching base or interface
+// handler counts. For abstract or interface arguments also consider possible implementations.
+// No subscribers is valid. IPublisher and IMediator use the unscoped pipeline.
 // A concrete request type is checked everywhere: its pipeline comes from its own attributes.
 // Two checks need the whole program and run only in a generator host (Membership.IsHost):
 // an unscoped ISender/IMediator receiver, which is the generated Mediator there, and an argument
 // typed as an interface or abstract class (IRequest<T>), reported when every bound request it
 // could be belongs to another pipeline. A library sees only part of the graph, so it skips both.
-// Membership and the graph are built lazily, on the first ISender.Send call or at compilation end,
-// never in CompilationStart: a compilation with no sends and no end analysis (IDE without full
+// Membership and the graph are built lazily, on the first typed Send or host Publish or at compilation end,
+// never in CompilationStart: a compilation with no dispatches and no end analysis (IDE without full
 // solution analysis) never pays for them. A generator host builds the graph at compilation end only
 // when a generated handler or request pattern is declared. Both honor the analysis
 // cancellation token.
-// In a generator host the generator owns graph errors. The analyzer checks typed sends and
+// In a generator host the generator owns graph errors. The analyzer checks Send and Publish calls and
 // validates generated declarations. A missing declared handler is
 // visible only after every generator has run, so this analyzer reports it in a generator host too.
 // An unreadable HandlerTypeName is left to the generator in that host.
@@ -40,6 +44,8 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
           DiagnosticDescriptors.ScopeMismatch,
           DiagnosticDescriptors.WrongScopeSend,
           DiagnosticDescriptors.MissingDispatch,
+          DiagnosticDescriptors.NonMessageArgument,
+          DiagnosticDescriptors.WrongScopePublish,
           DiagnosticDescriptors.DeclaredHandlerDoesNotExist,
           DiagnosticDescriptors.DeclaredHandlerNameUnreadable,
           DiagnosticDescriptors.DeclaredHandlerNotATypeName,
@@ -118,47 +124,105 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
         return;
       }
 
-      SenderTypes senders = new(sender0, sender1);
+      INamedTypeSymbol? publisher0 = compilation.GetTypeByMetadataName("TimeWarp.Mediator.IPublisher");
+      INamedTypeSymbol? publisher1 = compilation.GetTypeByMetadataName("TimeWarp.Mediator.IPublisher`1");
+      ImmutableArray<INamedTypeSymbol?> messages = ImmutableArray.Create(
+          compilation.GetTypeByMetadataName("TimeWarp.Mediator.IRequest"),
+          compilation.GetTypeByMetadataName("TimeWarp.Mediator.IRequest`1"),
+          compilation.GetTypeByMetadataName("TimeWarp.Mediator.INotification"));
       if (coverage is not null)
       {
         startContext.RegisterSymbolAction(coverage.RecordGeneratedType, SymbolKind.NamedType);
       }
 
-      startContext.RegisterOperationAction(
-              operationContext => AnalyzeSendInvocation(operationContext, graph, senders, coverage),
-              OperationKind.Invocation);
+      startContext.RegisterOperationAction(operationContext =>
+      {
+        IInvocationOperation invocation = (IInvocationOperation)operationContext.Operation;
+        IMethodSymbol method = invocation.TargetMethod;
+        if (method.Name is not ("Send" or "Publish")
+            || method.Parameters.Length == 0
+            || invocation.Instance?.Type is not INamedTypeSymbol receiver)
+        {
+          return;
+        }
+
+        bool publish = method.Name == "Publish";
+        INamedTypeSymbol? contract = publish ? publisher0 : sender0;
+        if (contract is null || !ImplementsMethod(method, receiver, contract)
+            || GetMessageArgumentType(invocation) is not INamedTypeSymbol message
+            || message.SpecialType == SpecialType.System_Object)
+        {
+          return;
+        }
+
+        if (method.Parameters[0].Type.SpecialType == SpecialType.System_Object
+            && message.TypeKind is TypeKind.Class or TypeKind.Struct
+            && !message.AllInterfaces.Any(i => messages.Contains(i.OriginalDefinition, SymbolEqualityComparer.Default)))
+        {
+          operationContext.ReportDiagnostic(Diagnostic.Create(
+              DiagnosticDescriptors.NonMessageArgument, invocation.Syntax.GetLocation(), message, method.Name));
+          return;
+        }
+
+        if (publish)
+        {
+          if (options.IsGeneratorHost && publisher1 is not null && graph.Value is MessageGraph host)
+          {
+            AnalyzePublish(operationContext, host, message, TryGetScope(receiver, publisher1));
+          }
+        }
+        else if (method.Parameters[0].Type.SpecialType != SpecialType.System_Object && graph.Value is MessageGraph built)
+        {
+          AnalyzeSend(operationContext, built, message, TryGetScope(receiver, sender1), coverage);
+        }
+      }, OperationKind.Invocation);
     });
   }
 
-  private static void AnalyzeSendInvocation(
+  private static void AnalyzePublish(
       OperationAnalysisContext context,
-      Lazy<MessageGraph?> lazyGraph,
-      SenderTypes senders,
-      DispatchCoverage? coverage)
+      MessageGraph graph,
+      INamedTypeSymbol message,
+      INamedTypeSymbol? publisherScope)
   {
-    if (context.Operation is not IInvocationOperation invocation
-        || invocation.TargetMethod.Name != "Send"
-        || invocation.TargetMethod.Parameters.Length == 0
-        || invocation.TargetMethod.Parameters[0].Type.SpecialType == SpecialType.System_Object
-        || invocation.Instance?.Type is not INamedTypeSymbol receiverType
-        || !IsSenderSend(invocation.TargetMethod, receiverType, senders.Sender0)
-        || lazyGraph.Value is not MessageGraph graph)
+    SortedSet<string> scopes = new(StringComparer.Ordinal);
+    foreach (NotificationBinding binding in graph.Notifications)
     {
-      return;
+      if (!IsAssignableTo(message, binding.NotificationType)
+          && (IsConcrete(message) || !IsAssignableTo(binding.NotificationType, message)))
+      {
+        continue;
+      }
+
+      if (SymbolEqualityComparer.Default.Equals(binding.ScopeType, publisherScope))
+      {
+        return;
+      }
+
+      scopes.Add(ScopeName(binding.ScopeType));
     }
 
-    INamedTypeSymbol? senderScope = TryGetSenderScope(receiverType, senders.Sender1);
+    if (scopes.Count > 0)
+    {
+      context.ReportDiagnostic(Diagnostic.Create(
+          DiagnosticDescriptors.WrongScopePublish, context.Operation.Syntax.GetLocation(),
+          message, string.Join(", ", scopes), ScopeName(publisherScope)));
+    }
+  }
+
+  private static void AnalyzeSend(
+      OperationAnalysisContext context,
+      MessageGraph graph,
+      INamedTypeSymbol requestType,
+      INamedTypeSymbol? senderScope,
+      DispatchCoverage? coverage)
+  {
     if (senderScope is null && !graph.Membership.IsHost)
     {
       return;
     }
 
-    ITypeSymbol? argumentType = GetRequestArgumentType(invocation);
-    if (argumentType is not INamedTypeSymbol requestType)
-    {
-      return;
-    }
-
+    Location location = context.Operation.Syntax.GetLocation();
     string? requestScopeName = IsConcrete(requestType)
         ? GetConcreteMismatch(graph, requestType, senderScope)
         : graph.Membership.IsHost ? GetAbstractMismatch(graph, requestType, senderScope) : null;
@@ -166,7 +230,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
     {
       if (coverage is not null && IsConcrete(requestType))
       {
-        coverage.RecordSend(graph, requestType, invocation.Syntax.GetLocation());
+        coverage.RecordSend(graph, requestType, location);
       }
 
       return;
@@ -178,7 +242,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
     context.ReportDiagnostic(
         Diagnostic.Create(
             DiagnosticDescriptors.WrongScopeSend,
-            invocation.Syntax.GetLocation(),
+            location,
             requestType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
             requestScopeName,
             senderName));
@@ -249,8 +313,8 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
     return type.AllInterfaces.Contains(target, SymbolEqualityComparer.Default);
   }
 
-  // Static type of the request expression before the implicit conversion to the parameter type.
-  private static ITypeSymbol? GetRequestArgumentType(IInvocationOperation invocation)
+  // Static type of the message expression before the implicit conversion to the parameter type.
+  private static ITypeSymbol? GetMessageArgumentType(IInvocationOperation invocation)
   {
     foreach (IArgumentOperation argument in invocation.Arguments)
     {
@@ -285,11 +349,11 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
         && MessageGraphBuilder.HasGeneratedHandlerAttribute(compilation, membership, cancellationToken);
   }
 
-  // True when the call binds to ISender.Send, either on the interface or as the receiver's implementation of it.
-  private static bool IsSenderSend(IMethodSymbol method, INamedTypeSymbol receiverType, INamedTypeSymbol sender0)
+  // True when the call binds to the mediator contract, either on the interface or as the receiver's implementation of it.
+  private static bool ImplementsMethod(IMethodSymbol method, INamedTypeSymbol receiverType, INamedTypeSymbol contract)
   {
     IMethodSymbol definition = method.OriginalDefinition;
-    foreach (ISymbol member in sender0.GetMembers("Send"))
+    foreach (ISymbol member in contract.GetMembers(method.Name))
     {
       if (SymbolEqualityComparer.Default.Equals(definition, member))
       {
@@ -307,9 +371,9 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static INamedTypeSymbol? TryGetSenderScope(INamedTypeSymbol type, INamedTypeSymbol sender1)
+  private static INamedTypeSymbol? TryGetScope(INamedTypeSymbol type, INamedTypeSymbol scopedContract)
   {
-    if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, sender1)
+    if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, scopedContract)
         && type.TypeArguments.Length == 1
         && type.TypeArguments[0] is INamedTypeSymbol direct)
     {
@@ -318,7 +382,7 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
 
     foreach (INamedTypeSymbol iface in type.AllInterfaces)
     {
-      if (SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, sender1)
+      if (SymbolEqualityComparer.Default.Equals(iface.OriginalDefinition, scopedContract)
           && iface.TypeArguments.Length == 1
           && iface.TypeArguments[0] is INamedTypeSymbol argument)
       {
@@ -327,18 +391,5 @@ public sealed class RequestHandlerAnalyzer : DiagnosticAnalyzer
     }
 
     return null;
-  }
-
-  private sealed class SenderTypes
-  {
-    public SenderTypes(INamedTypeSymbol sender0, INamedTypeSymbol sender1)
-    {
-      Sender0 = sender0;
-      Sender1 = sender1;
-    }
-
-    public INamedTypeSymbol Sender0 { get; }
-
-    public INamedTypeSymbol Sender1 { get; }
   }
 }
