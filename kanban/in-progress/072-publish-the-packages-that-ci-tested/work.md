@@ -37,12 +37,15 @@ The release job downloads the exact Packages artifact from the successful push r
 
 ### Review
 
-- Round 1 (effort 2, roster: general), reviewed dd592dfa. No final disposition yet: a fix pass is needed.
-- M1 (bug, open): the release no longer publishes `TimeWarp.Mediator.<version>.snupkg`, because the CI artifact holds only `*.nupkg`.
-- M2 (suggestion, open): the `dev workflow` row in `agent.md` still describes the old release pipeline.
-- M3 (nit, wontfix): constructed trigger, the recovery text for an expired artifact.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Disposition: `clean` after 2 rounds (effort 2, roster: general). Round 1 reviewed dd592dfa, round 2 reviewed 7ea24cf0.
+- Final counts: bug 1 fixed, suggestion 1 fixed, nit 1 fixed, 0 open, 0 wontfix.
+- M1 (bug, fixed in 1a7d88ac): the CI artifact now includes `TimeWarp.Mediator.<version>.snupkg`, and pack and release fail when it is missing.
+- M2 (suggestion, fixed in 1a7d88ac): the `dev workflow` row in `agent.md` describes the new release mode.
+- M3 (nit, wontfix in round 1, fixed in 1a7d88ac): an expired artifact now calls for a version bump, not a rerun.
+- The download and push steps have not run live. The next release is their first real run.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
