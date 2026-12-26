@@ -19,7 +19,7 @@ The analyzer and the generator each build their own graph of messages, and nothi
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 058's T19 and RR-discovery-05 identified duplicate rules without establishing drift. After 065, 067 and 076, the three MessageGraphBuilder files total 715 lines, including symbol access and declared-handler checks. The remaining overlap covers inheritance, handler counts, scopes and diagnostics. The analyzer builds lazily and uses symbol identity for send and publish checks. It also sees types emitted by other generators when checking declared handlers.
@@ -42,3 +42,10 @@ Kept both discovery paths and added tests that run them on the same Roslyn compi
 - `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. CI runs the project. Local smoke with `dotnet vstest tests/*compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:FullyQualifiedName~ShapeMatrixTests` passed 25/25.
 - `tests/timewarp-mediator-generators-compilation-tests/shape-matrix-tests.sources.cs` contains the shared fixtures exercised by the same 25 cases. It has no standalone JARIBU_MULTI guard. Splitting it out resolved the initial 500-line audit failure.
 - `ganda repo audit --fix` passed with 45 checks green, zero failures and one kanban-landed warning for the separate live task 074.
+
+### Review disposition
+
+- Two rounds, roster `general` (effort 1 in round 1, effort 3 in round 2), by reviewer-claude.
+- Final counts: 1 suggestion fixed (M1), 1 nit fixed (M2), 0 open, 0 wontfix.
+- Disposition: clean. Round 2 read the fix delta at 3334c773 and raised no new findings.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
