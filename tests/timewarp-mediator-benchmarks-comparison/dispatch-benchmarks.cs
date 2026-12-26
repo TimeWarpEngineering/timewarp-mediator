@@ -2,7 +2,7 @@ extern alias scopedmartin;
 
 #region Purpose
 // Compares generated interface and concrete Send, scoped send, publish, State and
-// Architecture pipelines, CallSiteInlining Dispatch_*, martinothamar, and MediatR.
+// Architecture pipelines, martinothamar, and MediatR.
 #endregion
 
 #region Design
@@ -29,7 +29,6 @@ namespace MediatorBenchmarks;
 public class DispatchBenchmarks
 {
   private TimeWarp.Mediator.Generated.Mediator GeneratedMediator = null!;
-  private IServiceProvider GeneratedServiceProvider = null!;
   private ISender GeneratedSender = null!;
   private ISender<ClientPipeline> ScopedSender = null!;
   private IPublisher Publisher = null!;
@@ -55,13 +54,13 @@ public class DispatchBenchmarks
     generatedServiceCollection.AddScoped<scopedmartin::BenchmarkPeers.ScopeToken>();
     generatedServiceCollection.AddGeneratedMediator();
     generatedServiceCollection.AddGeneratedMediator<ClientPipeline>();
-    GeneratedServiceProvider = generatedServiceCollection.BuildServiceProvider().CreateScope().ServiceProvider;
-    GeneratedMediator = GeneratedServiceProvider.GetRequiredService<TimeWarp.Mediator.Generated.Mediator>();
+    IServiceProvider generatedServiceProvider = generatedServiceCollection.BuildServiceProvider().CreateScope().ServiceProvider;
+    GeneratedMediator = generatedServiceProvider.GetRequiredService<TimeWarp.Mediator.Generated.Mediator>();
 
-    GeneratedSender = GeneratedServiceProvider.GetRequiredService<ISender>();
-    ScopedSender = GeneratedServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    Publisher = GeneratedServiceProvider.GetRequiredService<IPublisher>();
-    ScopedPublisher = GeneratedServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
+    GeneratedSender = generatedServiceProvider.GetRequiredService<ISender>();
+    ScopedSender = generatedServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    Publisher = generatedServiceProvider.GetRequiredService<IPublisher>();
+    ScopedPublisher = generatedServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
 
     ServiceCollection martinServiceCollection = new();
     martinServiceCollection.AddMediator(mediatorOptions =>
@@ -109,15 +108,6 @@ public class DispatchBenchmarks
   public ValueTask<Unit> TimeWarpGeneratedMonomorphicSendUnit()
   {
     return GeneratedMediator.Send(RequestNop);
-  }
-
-  [Benchmark]
-  public ValueTask<Pong> TimeWarpCallSiteInliningPrototype()
-  {
-    return TimeWarp.Mediator.Generated.Mediator.Dispatch_global__MediatorBenchmarks_Ping(
-        GeneratedServiceProvider,
-        RequestPing,
-        default);
   }
 
   [Benchmark]

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Only requests with behaviors need a private Dispatch_* to resolve and invoke the scoped chain.
 // Publish delivers to every bound notification the value is assignable to, most-derived first.
 // A synchronous throw during handler resolution or invocation faults the returned ValueTask.
 // One bound notification forwards the handler ValueTask. Several bound notifications observe
@@ -258,11 +259,15 @@ internal static partial class MediatorEmitter
   {
     foreach (EmissionRequest request in requests)
     {
+      if (request.ClosedBehaviors.Length == 0)
+      {
+        continue;
+      }
+
       string requestType = Fq(request.RequestType);
       string responseType = Fq(request.ResponseType);
       string dispatch = "Dispatch_" + names.For(request.RequestType);
-      bool chain = request.ClosedBehaviors.Length > 0;
-      builder.Append("    public static global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> ").Append(dispatch).Append('(');
+      builder.Append("    private static global::System.Threading.Tasks.ValueTask<").Append(responseType).Append("> ").Append(dispatch).Append('(');
       builder.Append("global::System.IServiceProvider scope, ");
       builder.Append(requestType).AppendLine(" request, global::System.Threading.CancellationToken cancellationToken)");
       builder.AppendLine("    {");
@@ -273,42 +278,12 @@ internal static partial class MediatorEmitter
       builder.AppendLine();
 
       EmitRequestNullGuard(builder, request.RequestType);
-      if (chain)
-      {
-        builder.Append("        return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-        builder.Append(ChainClassName(names, request)).AppendLine(">(scope).Invoke(request, cancellationToken);");
-        builder.AppendLine("    }");
-        builder.AppendLine();
-        EmitChain(builder, names, request);
-      }
-      else
-      {
-        EmitHandlerResolve(builder, request.HandlerType, "handler", "scope");
-        if (request.IsUnitResponse)
-        {
-          builder.AppendLine("        return AdaptUnit(handler.Handle(request, cancellationToken));");
-        }
-        else
-        {
-          builder.AppendLine("        return handler.Handle(request, cancellationToken);");
-        }
-
-        builder.AppendLine("    }");
-        builder.AppendLine();
-      }
+      builder.Append("        return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
+      builder.Append(ChainClassName(names, request)).AppendLine(">(scope).Invoke(request, cancellationToken);");
+      builder.AppendLine("    }");
+      builder.AppendLine();
+      EmitChain(builder, names, request);
     }
-  }
-
-  private static void EmitHandlerResolve(
-      StringBuilder builder,
-      TypeModel handler,
-      string variable,
-      string scopeExpression)
-  {
-    string handlerType = Fq(handler);
-    builder.Append("        ").Append(handlerType).Append(' ').Append(variable).Append(" = ");
-    builder.Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<");
-    builder.Append(handlerType).Append(">(").Append(scopeExpression).AppendLine(");");
   }
 
   private static void EmitUnitAdapters(StringBuilder builder)

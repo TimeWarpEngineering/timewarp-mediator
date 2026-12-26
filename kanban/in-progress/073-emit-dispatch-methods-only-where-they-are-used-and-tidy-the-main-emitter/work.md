@@ -1,0 +1,32 @@
+## Goal (implementer restatement)
+
+Emit Dispatch methods only where they are used and tidy the main emitter
+- Call `OrderedRequests` from `EmitObjectSend`, and state the one-entry-per-request rule on `EmissionGraph`.
+- Correct lines 9-10 of `mediator-emitter.cs`, and leave each emitter's own rules in its own file.
+- Delete `ValueTask_ErgonomicsMatchTheMigrationPage`.
+- Steven agreed (2026-12-25): emit `Dispatch_*` only for requests with behaviors and make it private. Delete the benchmark row and the Design sentence.
+
+## Session
+
+Checked task 058 recommendation T21, decisions and disposition against the current emitters and benchmark runner.
+
+CandidateGraph groups handlers by request key and skips ambiguous bindings. All Send forms already use the cached handler for requests without behaviors. The comparison benchmark was the only direct caller of the prototype, and its metric selector and dev CLI entry were removed together.
+
+## Results
+
+The generator now emits private Dispatch_* methods only for requests with behaviors. Typed and object Send share most-derived-first ordering. The comparison suite and dev CLI drop the interceptor prototype, and the compilation tests check that unchained requests have no dispatch method and colliding chained requests have distinct private methods. The Unit tests no longer exercise framework-only ValueTask examples.
+
+### How to validate
+
+- Smoke — Run `./bin/dev benchmark list` and check the generated host tests in CI.
+- Expect — The list has ten metrics and omits call-site-inlining. Requests without behaviors call cached handlers directly. Both colliding requests with behaviors reach their own handlers.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev --capabilities` lists no files parameter for test. None of the changed files below has a standalone Jaribu guard.
+- `host-dispatch-tests.cs` compiled. CI runs the xUnit tests.
+- `type-switch-tests.cs` compiled. CI runs the xUnit tests.
+- `unit-value-task-tests.cs` compiled. CI runs the xUnit tests.
+- `dispatch-benchmarks.cs` compiled as part of the comparison project.
+- `metric-benchmark.cs` compiled as part of the comparison project.
+- `time-warp-handlers.cs` compiled as part of the comparison project.
+- `./bin/dev benchmark list` passed with the expected ten metrics.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.

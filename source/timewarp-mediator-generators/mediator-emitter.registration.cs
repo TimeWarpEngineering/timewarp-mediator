@@ -4,6 +4,8 @@
 
 #region Design
 // Registration is an internal extension in the host generated namespace. Each scope gets its own sender, publisher, and type switch.
+// The transient dispatcher reuses a scoped HandlerCache. Slots resolve lazily, so even a
+// transient handler is reused within that scope. Sends after disposal throw ObjectDisposedException.
 // HandlerCache slots include notification handlers when this dispatcher already caches unchained request handlers.
 #endregion
 

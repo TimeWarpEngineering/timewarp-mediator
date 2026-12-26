@@ -4,8 +4,8 @@
 
 #region Design
 // Sanitize maps every non-alphanumeric to '_', so A.B_C and A_B.C share a name. Names are assigned
-// once per graph: a type whose sanitized name is unique keeps it unchanged (benchmarks and callers
-// target Dispatch_global__Ns_Type directly). Every type in a colliding group gets a suffix of the
+// once per graph: a type whose sanitized name is unique keeps it unchanged.
+// Every type in a colliding group gets a suffix of the
 // FNV-1a hash of its fully qualified name, so the result depends only on the type, not on graph
 // order. A further clash (vanishingly rare) appends an index in ordinal display-name order.
 // Notification handler types are omitted. No emitted member is named from them, and including

@@ -28,6 +28,7 @@ public sealed class HostDispatchTests
             .Where(tree => tree.FilePath.Contains("Mediator.g.cs", StringComparison.Ordinal))
             .Select(tree => tree.GetText().ToString()));
 
+    generated.ShouldNotContain("Dispatch_");
     generated.ShouldNotContain("ThreadStatic");
     generated.ShouldNotContain("CachedHandler_");
     generated.ShouldContain("class HandlerCache");

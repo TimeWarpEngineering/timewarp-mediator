@@ -11,10 +11,10 @@ The generator emits methods that nothing calls, and one comment describes the wr
 
 ## Checklist
 
-- [ ] Call `OrderedRequests` from `EmitObjectSend`, and state the one-entry-per-request rule on `EmissionGraph`.
-- [ ] Correct lines 9-10 of `mediator-emitter.cs`, and leave each emitter's own rules in its own file.
-- [ ] Delete `ValueTask_ErgonomicsMatchTheMigrationPage`.
-- [ ] Steven agreed (2026-12-25): emit `Dispatch_*` only for requests with behaviors and make it private. Delete the benchmark row and the Design sentence.
+- [x] Call `OrderedRequests` from `EmitObjectSend`, and state the one-entry-per-request rule on `EmissionGraph`.
+- [x] Correct lines 9-10 of `mediator-emitter.cs`, and leave each emitter's own rules in its own file.
+- [x] Delete `ValueTask_ErgonomicsMatchTheMigrationPage`.
+- [x] Steven agreed (2026-12-25): emit `Dispatch_*` only for requests with behaviors and make it private. Delete the benchmark row and the Design sentence.
 
 ## Constraints
 

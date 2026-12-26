@@ -122,7 +122,7 @@ string[] both = await Task.WhenAll(left.AsTask(), right.AsTask());
 
 ## Send failures
 
-Typed `Send` and `Dispatch_*` return the handler `ValueTask` directly.
+Without behaviors, typed `Send` returns the handler `ValueTask` directly.
 
 - A null argument, `NoHandlerException`, and a handler that throws before it returns a
   `ValueTask` leave `Send` as a thrown exception.

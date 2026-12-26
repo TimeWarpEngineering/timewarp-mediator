@@ -57,14 +57,14 @@ The generator emits one `internal sealed` `Mediator` per host in the generated n
 same namespace. Every generated type is `internal`.
 
 `Send<TResponse>(IRequest<TResponse>)` and `Send<TRequest>(TRequest)` where
-`TRequest : IRequest` are type switches. Each arm returns the `ValueTask` from `Dispatch_*`
-with no box. `Send(object)` and `Publish(object)` are the boxing paths.
+`TRequest : IRequest` are type switches. Each arm calls a cached handler directly or uses
+a private `Dispatch_*` method for a request with behaviors. Neither path boxes the response. `Send(object)` and `Publish(object)` are the boxing paths.
 
 A response arm reinterprets `ValueTask<TConcrete>` as `ValueTask<TResponse>` only when those
 types are the same. A covariant send, or a request that implements two `IRequest<>` closures,
 awaits the concrete task and casts the result. A mismatch throws `InvalidCastException`.
 
-Typed `Send` and `Dispatch_*` return the handler `ValueTask` directly:
+Without behaviors, typed `Send` returns the handler `ValueTask` directly:
 
 - A null argument, `NoHandlerException`, and a handler that throws before it returns a
   `ValueTask` leave `Send` as a thrown exception.

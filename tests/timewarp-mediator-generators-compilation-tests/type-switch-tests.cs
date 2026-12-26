@@ -67,12 +67,12 @@ public sealed class TypeSwitchTests
 
     host.Errors().ShouldBeEmpty();
     INamedTypeSymbol mediator = host.GetType("TimeWarp.Mediator.Generated.Mediator");
-    string[] dispatch = mediator.GetMembers()
-        .Select(m => m.Name)
-        .Where(n => n.StartsWith("Dispatch_global__A_B_C", StringComparison.Ordinal))
+    ISymbol[] dispatch = mediator.GetMembers()
+        .Where(m => m.Name.StartsWith("Dispatch_global__A_B_C", StringComparison.Ordinal))
         .ToArray();
     dispatch.Length.ShouldBe(2);
-    dispatch.Distinct().Count().ShouldBe(2);
+    dispatch.All(m => m.DeclaredAccessibility == Accessibility.Private).ShouldBeTrue();
+    dispatch.Select(m => m.Name).Distinct().Count().ShouldBe(2);
   }
 
   [Fact]
@@ -242,9 +242,17 @@ using System.Threading.Tasks;
 using TimeWarp.Mediator;
 
 [assembly: MediatorAssembly]
+[assembly: MediatorBehavior(typeof(A.Forward<,>))]
 
 namespace A
 {
+    public sealed class Forward<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+        where TRequest : notnull
+    {
+        public ValueTask<TResponse> Handle(TRequest request, MessageHandlerDelegate<TRequest, TResponse> next, CancellationToken cancellationToken)
+            => next(request, cancellationToken);
+    }
+
     public sealed class B_C : IRequest<string> { }
     public sealed class B_CNote : INotification { }
 

@@ -3,61 +3,18 @@
 #endregion
 
 #region Design
-// The host supplies IServiceProvider. Handlers and behaviors resolve from that provider in
-// compile-time order, and [assembly: MediatorBehavior] is always woven into Dispatch_*.
-// The CallSiteInlining prototype is the public static Dispatch_* method interceptors target.
-// Send<TResponse> and Send<TRequest> (void) are type switches. Each arm returns the Dispatch_*
-// ValueTask. Unsafe.As reinterprets ValueTask<TConcrete> as ValueTask<TResponse> only when those
+// Typed Send switches on the request type. Each arm calls the cached handler directly or
+// invokes a private Dispatch_* method for a request with behaviors.
+// Unsafe.As reinterprets ValueTask<TConcrete> as ValueTask<TResponse> only when those
 // types are equal. A covariant IRequest<out T>, or a request that implements two IRequest<>
 // closures, awaits the concrete ValueTask and casts; a mismatch throws InvalidCastException.
 // Void arms adapt ValueTask<Unit> to ValueTask. A completed fault or cancellation stays faulted.
 // Send(object) and Publish(object) are the only paths that erase the message to object.
 // A null argument, NoHandlerException, and a handler that throws before it returns a ValueTask
 // leave Send as a thrown exception. That exception is not captured in the returned task.
-// With behaviors, Dispatch_* resolves a scoped Chain_* and invokes it. The chain creates its
-// MessageHandlerDelegate steps once per scope and does not resolve a behavior or the handler
-// in that constructor. Each reference-type step resolves on first use. When the next resolve
-// returns the same instance, the step swaps in a delegate that reuses it. A different instance
-// is a transient registration, and that step keeps resolving on every call. A step that does
-// not run does not construct its service. A value-type step resolves on every call. Two scopes
-// may send the same request together.
-// No behaviors: the dispatcher resolves a scoped HandlerCache once and reuses it. Each handler
-// slot is filled on the first send of that request, so an unresolvable handler does not fail
-// other sends and an unsent request does not construct its handler. A transient registration
-// is resolved once per cache, which makes that path effectively scoped. Disposing the scope
-// disposes the cache, and the next send throws ObjectDisposedException. Nothing is stored in
-// a thread-static slot. Static Dispatch_* still resolves from the scope so a call site can
-// pass the provider without the dispatcher instance.
-// Publish<TNotification> type-tests the typed value and runs every assignable handler,
-// most-derived first. It does not cast to object. One bound type returns that handler
-// ValueTask. Several bound types observe a completed handler inline; a fault, a cancellation,
-// an incomplete task, or a throw before a task is returned stays on the caller's ValueTask,
-// and later handlers do not run until an incomplete handler completes.
-// Publish(object) keeps the same sequence. A dispatcher that already caches request handlers
-// resolves notification handlers from that same scoped cache. A slot calls GetRequiredService
-// once, so a transient registration is one instance per scope, and a type that handles a
-// request and a notification has one slot. Publisher_{Scope} is emitted with no requests.
-// A Mediator whose requests all have behaviors has no cache. Both resolve notification
-// handlers on each publish.
-// Registration is an internal extension class in the host generated namespace. The class name is
-// the namespace with '.' removed plus ServiceCollectionExtensions. It registers the dispatcher,
-// scoped sender/publisher, concrete handlers and behaviors, a chain per request that has
-// behaviors, and HandlerCache when a request has none. Handler and behavior interfaces are not
-// registered; MediatorManifest carries that graph.
-// The dispatcher stays transient. A singleton dispatcher was measured against this cached
-// transient path on the .NET 10 runtime (task 020, BenchmarkDotNet 0.15.8): singleton 9.776 ns,
-// reused transient 10.320 ns, both 24 B, inside each other's noise.
-// AddGeneratedMediator does not take a ServiceLifetime.
-// Unscoped Mediator is the default pipeline (no [MediatorScope]). Each TScope gets its own
-// Sender and Publisher with a disjoint type switch — no runtime "is this my message?" filter.
 // Every emitted type is internal: each host emits the same type names, so
 // public types collide (CS0436) in any compilation that references two hosts.
-// Send(object) cases and Publish type tests are ordered most-derived first (TypeOrder).
-// Publish delivers to every bound notification type the value is assignable to (MediatR
-// contravariance). Separate if statements, not a switch that returns on the first match, so an
-// unbound derived notification still reaches every bound supertype. Pattern locals are indexed
-// (r0, n0), never derived from type names, and sanitized member names come from MemberNames so
-// A.B_C and A_B.C cannot share Dispatch_*.
+// All Send switches use the same most-derived-first ordering so base cases cannot hide derived cases.
 #endregion
 
 namespace TimeWarp.Mediator.Generators;
@@ -347,19 +304,16 @@ internal static partial class MediatorEmitter
 
   private static List<EmissionRequest> OrderedRequests(List<EmissionRequest> requests)
   {
-    Dictionary<TypeModel, EmissionRequest> firstByType = new(TypeModelKeyComparer.Instance);
+    Dictionary<TypeModel, EmissionRequest> byType = new(TypeModelKeyComparer.Instance);
     foreach (EmissionRequest request in requests)
     {
-      if (!firstByType.ContainsKey(request.RequestType))
-      {
-        firstByType.Add(request.RequestType, request);
-      }
+      byType.Add(request.RequestType, request);
     }
 
     List<EmissionRequest> ordered = new();
-    foreach (TypeModel requestType in TypeOrder.MostDerivedFirst(firstByType.Keys))
+    foreach (TypeModel requestType in TypeOrder.MostDerivedFirst(byType.Keys))
     {
-      ordered.Add(firstByType[requestType]);
+      ordered.Add(byType[requestType]);
     }
 
     return ordered;
@@ -411,22 +365,13 @@ internal static partial class MediatorEmitter
     builder.AppendLine("        {");
     // Most-derived first: a base case before its derived case is CS8120. Locals are indexed so a
     // type named Request, Object, or Lock cannot shadow a parameter or hit a keyword.
-    Dictionary<TypeModel, EmissionRequest> firstByType = new(TypeModelKeyComparer.Instance);
-    foreach (EmissionRequest request in requests)
-    {
-      if (!firstByType.ContainsKey(request.RequestType))
-      {
-        firstByType.Add(request.RequestType, request);
-      }
-    }
-
     int index = 0;
-    foreach (TypeModel requestType in TypeOrder.MostDerivedFirst(firstByType.Keys))
+    foreach (EmissionRequest request in OrderedRequests(requests))
     {
       string local = "r" + index;
-      builder.Append("            case ").Append(Fq(requestType)).Append(' ').Append(local).AppendLine(":");
+      builder.Append("            case ").Append(Fq(request.RequestType)).Append(' ').Append(local).AppendLine(":");
       builder.Append("                return Box(");
-      AppendInstanceCall(builder, names, firstByType[requestType], local);
+      AppendInstanceCall(builder, names, request, local);
       builder.AppendLine(");");
       index++;
     }
