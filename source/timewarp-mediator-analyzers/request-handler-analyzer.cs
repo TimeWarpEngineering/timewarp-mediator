@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Razor emits @code blocks into files marked auto-generated. To check those blocks, we analyze
+// generated files and enable reporting there for every diagnostic this analyzer supports.
 // TWM004 works on IInvocationOperation, so 'sender?.Send(x)' and implicit conversions are seen the
 // same as 'sender.Send(x)'. The target must be ISender.Send (directly or through the receiver's
 // implementation), not any method named Send. Send(object) is the documented escape hatch and is

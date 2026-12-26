@@ -22,8 +22,10 @@ RequestHandlerAnalyzer now analyzes generated code and reports diagnostics there
 
 ### Gates
 
+Round 1 fix pass addressed M1 in the beta.14 release notes and M2 in the analyzer Design region. Both changes are documentation only. The build and audit results below cover both passes.
+
 - `./bin/dev build` passed with zero warnings and errors.
-- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard. CI runs it.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` compiled in both passes. This xUnit file has no `#if !JARIBU_MULTI` guard. CI runs it.
 - `dotnet msbuild bin/task061/Probe.csproj` in the temporary library reported only TWM004 at Probe.razor(4,36) with the wrong sender and succeeded with the matching sender. Verified both action sets in CalculatorState.ActionSets.g.cs.
 - `ganda repo audit --fix` passed.
 
