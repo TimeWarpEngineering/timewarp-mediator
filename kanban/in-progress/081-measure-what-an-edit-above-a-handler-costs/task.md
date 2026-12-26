@@ -10,9 +10,9 @@ Editing a line above a handler may make the generator run again for everything. 
 
 ## Checklist
 
-- [ ] Time the `Model` step in the architecture host (91 requests) for a one-line edit above a handler.
-- [ ] Move locations out of the compared facts only if the time matters.
-- [ ] **Done when:** the time is recorded, and an incrementality test states what an edit above a handler re-runs.
+- [x] Time the `Model` step in the architecture host (91 requests) for a one-line edit above a handler.
+- [x] Move locations out of the compared facts only if the time matters.
+- [x] **Done when:** the time is recorded, and an incrementality test states what an edit above a handler re-runs.
 
 ## Session
 
