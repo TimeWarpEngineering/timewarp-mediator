@@ -19,6 +19,8 @@ Let one property turn the generator off and write down the version rule. Both pa
 
 Projects can set `TimeWarpMediatorGenerator=false` before or after importing the package props to stop generated source and generator diagnostics. The analyzer still uses `TimeWarpMediatorAssembly` for membership. The generator defaults to enabled when the property is absent. Its Design region records that both packages must use the same version.
 
+Review disposition: clean after two rounds at effort 1 (general). Final counts: 0 open, 1 fixed (M1, suggestion), 0 wontfix. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ### How to validate
 
 - Smoke the M1 documentation fix by following both Build properties links. Expect the table to distinguish generator output from analyzer membership.
@@ -33,3 +35,4 @@ Projects can set `TimeWarpMediatorGenerator=false` before or after importing the
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
