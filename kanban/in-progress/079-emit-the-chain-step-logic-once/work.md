@@ -12,6 +12,7 @@
 ## Session
 
 Tasks 074 and 078 are done and 085 is in the backlog. T23 and RR-emission-06 still apply at cc7a1d45. EmitChainStep repeats the identity check for each reference service.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T03:04:03Z
 
 ## Results
 
