@@ -2,6 +2,7 @@
 
 - Implementation by Codex, 2026-12-26.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:45:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session dc9ebdf8-c980-4260-98b9-07d90a2ced23, max-turns 80, artifacts verdict.json — 2026-12-26T02:46:50Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - **Watch for:** CI gets two more native publishes. Their time was not measured.
 - **Check first:** the second challenge ran on the same model as the first for RR-hosts-06. `disposition.md` added five more deletions after reading the SDK files. Those were not challenged.
 - It waits for task 074 because they edit the same files.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
