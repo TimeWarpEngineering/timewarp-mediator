@@ -6,6 +6,8 @@
 // Cached means the step did not run. An unrelated file matches no syntax predicate and does not
 // change metadata references, so host candidates, referenced assemblies, and the model stay Cached.
 // A new handler matches the type predicate, so those steps are Modified.
+// A line above a handler shifts its span (HostCandidates Modified). Model runs and compares
+// equal (Unchanged), so Sources stays Cached.
 #endregion
 
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;

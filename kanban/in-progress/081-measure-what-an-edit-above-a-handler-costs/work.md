@@ -27,15 +27,17 @@ A blank line above a handler reruns the generator model but leaves generated sou
 
 ### Review
 
-- Round 1 (effort 1, general, claude-opus-5-6): no bugs, one open suggestion (M1, record the location-equality decision in the Design regions). Disposition is pending the fix pass. See `review/round-1/`.
+- Round 1 (effort 1, general, claude-opus-5-6): no bugs, one suggestion (M1, record the location-equality decision in the Design regions). Fix pass 2 addressed M1 in both Design regions. TypeModel explains the measured cost of keeping spans current, and the test explains why Model returns Unchanged while Sources stays Cached. See `review/round-1/`.
 
 ### How to validate
+
+Fix pass 2 repeated the build and focused tests after the comment changes.
 
 - Smoke — Run the incremental generator tests and repeat the host edit described above.
 - Expect — Host candidates change, references stay cached, Model returns Unchanged and Sources stays cached with identical text. Timing is observational.
 - `./bin/dev build` passed with zero warnings and errors.
 - `tests/timewarp-mediator-generators-compilation-tests/incremental-generator-tests.cs` is an xUnit file without a standalone JARIBU_MULTI guard. `dotnet vstest tests/*compilation*/bin/Release/net11.0/*compilation-tests.dll --Tests:IncrementalGeneratorTests` passed all six tests. CI runs the suite.
-- `ganda repo audit --fix` passed all 46 checks with zero warnings.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings on both the initial implementation and fix pass 2.
 
 ## Review
 
