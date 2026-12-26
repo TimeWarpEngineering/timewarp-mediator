@@ -10,9 +10,9 @@ The dev CLI lists the packages in several places that can disagree.
 
 ## Checklist
 
-- [ ] Replace the package lists with one record per package, with an empty `lib/` list for Generators. Delete the `checkVersionConfig.packages` override.
-- [ ] Keep the missing-package branch at `pack-command.cs:133-138`.
-- [ ] **Done when:** `dev pack` fails if the Generators package has a `lib/` folder.
+- [x] Replace the package lists with one record per package, with an empty `lib/` list for Generators. Delete the `checkVersionConfig.packages` override.
+- [x] Keep the missing-package branch at `pack-command.cs:133-138`.
+- [x] **Done when:** `dev pack` fails if the Generators package has a `lib/` folder.
 
 ## Constraints
 
