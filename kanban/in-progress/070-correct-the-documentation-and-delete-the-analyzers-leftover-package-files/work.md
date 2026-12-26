@@ -15,7 +15,11 @@ Correct the documentation and delete the analyzer's leftover package files
 - Merge origin/master into the task branch and resolve the four conflicts so that both changes stand.
 - Run the tests that cover the merged files, commit and push.
 
+- Merge origin/master into the task branch and resolve agent.md and documentation/overview.md so that both changes stand. Describe the code as it is on the merged tree. Commit and push.
+
 ## Session
+
+2026-12-26 — Merged origin/master at 6e11c935. Resolved agent.md and documentation/overview.md and retained the task branch’s resume note verbatim.
 
 2026-12-26 — Address round 3 findings M5 and M6 on graph construction and the beta.14 build dependencies.
 
@@ -39,6 +43,7 @@ The current install instructions use `--prerelease`. Historical release notes an
 - Conflict: verify found origin/master (55a09ccde) conflicting in documentation/architecture.md; implement merges that commit and resolves (try 2 of 2) — 2026-12-26T01:36:58Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:47:55Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T01:51:20Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:01:36Z
 
 ## Results
 
@@ -98,6 +103,12 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 - `./bin/dev build` passed with zero warnings and errors. Only prose and a comment changed. Neither finding names a test file, so no targeted tests applied.
 - `ganda repo audit --fix` passed all 46 checks with no warnings.
 
+#### Resume after package workflow changes
+
+- `./bin/dev build` passed with zero warnings and errors after reinstalling the merged CLI. Only documentation conflicts needed resolution. No targeted test files applied.
+- Smoke by comparing both command tables with `package-set-check.cs`, `workflow-command.cs` and `workflow.yml`. Expect two packages and one Mediator symbol package, sample verification before packing, and release validation before Actions publishes. Confirmed.
+- `ganda repo audit --fix` passed with 45 checks passing and one warning about a live claim without a usable worktree.
+
 ### Review disposition
 
 - Outcome: accepted-exceptions. Round 4 confirmed that 2572bfa3 fixes M5 and M6, and recorded one new nit, M7, as wontfix.
@@ -114,6 +125,6 @@ Removed the completed State, Architecture and Nuru migrations, corrected the dis
 
 ## Parked
 
-2026-12-26 at verify: The task branch still conflicts with origin/master (4b7bc8e13) in agent.md, documentation/overview.md, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
+2026-12-26 at verify: The task branch still conflicts with origin/master (c0a8de2d2) in source/timewarp-mediator-analyzers/message-graph-builder.cs, and the audit-fix budget is spent. Merge origin/master into the branch, resolve, and run ganda task work again.
 
 No failing command output.
