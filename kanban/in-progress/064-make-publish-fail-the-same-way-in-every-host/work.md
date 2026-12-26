@@ -33,6 +33,14 @@ The same gates cover implementation and the documentation fix pass. The fix pass
 - `tests/timewarp-mediator-generators-compilation-tests/publish-resume-tests.cs` compiled. This xUnit file has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. CI runs it.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
+### Review disposition
+
+- Two rounds at effort 1, roster `general`. Disposition: `accepted-exceptions`, 0 open.
+- M1 (bug) and M2 (nit) are fixed by commit 6960a9f8.
+- M3 (nit) is `wontfix`: a handler that synchronously throws `OperationCanceledException` gives a canceled task when its notification type has two or more handlers, and a faulted task otherwise. The trigger is constructed. Round 1 found no org handler that does this. Decided by the reviewer.
+- Artifacts: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
