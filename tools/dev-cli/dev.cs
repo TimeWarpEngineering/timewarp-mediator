@@ -14,9 +14,8 @@
 // endpoint stays unset here: a non-literal OtlpEndpoint is ignored, and an
 // unset OTEL_EXPORTER_OTLP_ENDPOINT exports nothing. ServiceName is the
 // literal timewarp-mediator-dev. OTEL_SERVICE_NAME overrides it. This repo has
-// no ActivitySource of its own, so none is registered. IncomingTraceContext
-// restores TRACEPARENT before RunAsync because TelemetryBehavior parents its
-// span to Activity.Current. See tools/dev-cli/telemetry.md.
+// no ActivitySource of its own, so none is registered. Nuru reads TRACEPARENT.
+// See tools/dev-cli/telemetry.md.
 //
 // Usage: `dotnet run --file tools/dev-cli/dev.cs -- <command>` as a runfile, or `./bin/dev <command>`
 // as the AOT binary. Bootstrap with `dotnet run --file tools/dev-cli/dev.cs -- self-install`, then
@@ -37,5 +36,4 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-using IDisposable? incomingTraceDisposable = IncomingTraceContext.Restore();
 return await nuruApp.RunAsync(args);

@@ -14,7 +14,7 @@ The Nuru change must also be in a released TimeWarp.Nuru package that this repos
 
 ## Checklist
 
-- [ ] Delete `incoming-trace-context.cs`, its call in `dev.cs`, and the last paragraph of `telemetry.md`.
+- [x] Delete `incoming-trace-context.cs`, its call in `dev.cs`, and the last paragraph of `telemetry.md`.
 
 ## Session
 

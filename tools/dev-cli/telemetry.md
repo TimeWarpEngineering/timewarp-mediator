@@ -18,5 +18,3 @@ Set these on the `dev` process when a GitHub Actions job or a ganda walk wants t
 | `TRACESTATE` | no | Optional W3C tracestate that accompanies `TRACEPARENT`. |
 
 `OTEL_EXPORTER_OTLP_PROTOCOL` may be `grpc` (the SDK default) or `http/protobuf`.
-
-`TelemetryBehavior` parents the command span to `Activity.Current`. When `TRACEPARENT` is valid, `dev` restores that context onto `Activity.Current` before `RunAsync`, using the caller's trace id and span id, so the command span joins the caller's trace. The restored activity is not itself exported.
