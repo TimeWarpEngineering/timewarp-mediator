@@ -2,9 +2,8 @@
 // Pack the TimeWarp.Mediator NuGet packages and assert analyzer payload
 #endregion
 #region Design
-// Maps Build.ps1 pack + Assert-NupkgContains. Output is artifacts/packages
-// (repository.props), not the former Artifacts/. PackAsync deletes that folder
-// first so the checks only see this run's nupkgs. Layout gate uses
+// PackAsync clears artifacts/packages before packing so the checks only see
+// this run's nupkgs. The layout gate uses
 // NupkgLayoutCheck so a hollow Generators nupkg, or any nupkg missing
 // notice/unlicense, fails the command
 // the same way the PowerShell zip asserts did. NupkgReadmeCheck then requires

@@ -92,7 +92,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
 
 ### Build Properties
 
-- `Directory.Build.props` (root): nullable, strict features, banned-API analyzer, Source Link,
+- `Directory.Build.props` (root): nullable, strict features, banned-API analyzer,
   and `TreatWarningsAsErrors`. `tests/` and `samples/` set `TreatWarningsAsErrors` back to
   `false`. The AOT sample sets it back to `true` so trim and AOT warnings fail publish.
   Product assemblies are unsigned. The reflection runtime's `.snk` left with that package
@@ -100,6 +100,7 @@ The reflection runtime tests and `timewarp-mediator-generators-roslyn-floor-test
   A consumer that is itself strong-named still binds: the generator reads
   the host name and public key from the compilation.
 - `source/Directory.Build.props`: the single `<Version>` and the shared package metadata.
+  The SDK supplies the GitHub Source Link provider. This file sets `PublishRepositoryUrl` and `EmbedUntrackedSources`.
   `dev check-version` and `dev release` read that version for `TimeWarp.Mediator` and
   `TimeWarp.Mediator.Generators`.
 - No repo-wide `LangVersion` pin: `net11.0` projects, including the generator and analyzer,
