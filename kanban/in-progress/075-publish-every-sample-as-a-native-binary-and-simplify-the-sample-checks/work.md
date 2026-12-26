@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Fixed round 1 M1 in agent.md. Each executable sample overrides the sample warning default. No test files changed or were named.
@@ -31,6 +31,11 @@
 ## Results
 
 The sample verifier publishes and runs all three executable samples as native binaries. Each sample checks its own results and reports failures, so the CLI no longer maintains expected output. The AOT sample also verifies one notification delivery. The sample and benchmark projects inherit redundant settings from the SDK and repository defaults.
+
+### Review disposition
+
+- Clean after 2 rounds at effort 1 (general). Final counts: 0 open, 1 fixed suggestion (M1, stale sentence in agent.md), 0 wontfix.
+- Records: `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
