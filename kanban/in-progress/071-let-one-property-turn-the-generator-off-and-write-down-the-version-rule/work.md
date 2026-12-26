@@ -13,6 +13,7 @@ Let one property turn the generator off and write down the version rule. Both pa
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 5da6d5f6-43ff-45c3-8ab0-8695e2a23be3, max-turns 80, artifacts verdict.json — 2026-12-26T02:23:59Z
 
 - Fixed round 1 M1 in the architecture and migration guides, agent.md and the Mediator skill. This documentation pass changed no tests and the finding named no test files.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T02:25:32Z
 
 ## Results
 
