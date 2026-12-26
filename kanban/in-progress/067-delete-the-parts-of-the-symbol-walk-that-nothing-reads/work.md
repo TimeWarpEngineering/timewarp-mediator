@@ -1,0 +1,45 @@
+## Goal (implementer restatement)
+
+Delete the parts of the symbol walk that nothing reads
+- Delete the members listed in RR-analyzer-04, `Sanitize`, and behavior closing from the analyzer. This includes the merged RR-emission-08.
+- Keep the notification loop, request binding, the access test, TWM012, and `MembershipOptions.GeneratedNamespace`. task 065 needs that last one.
+- Delete `HostDeclaresPattern` and call `Check` directly. Keep `HostDeclaresGeneratedHandler`.
+- Move `ResolveScope` and `GetScopeFromAttributes` to one small shared file. Then remove the four graph links from `timewarp-mediator-generators.csproj:37-40`.
+- **Effect on task 087:** this deletes the analyzer's constraint check. See task 087.
+- **Check first:** the second challenge ran on the same model as the first for all three findings.
+
+## Session
+
+Task 067 implementation in the claimed worktree after task 066.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:48:56Z
+
+## Spec corrections
+
+RR-analyzer-04 listed `Notifications` under “Nothing reads”. Task 066 added a reader in `AnalyzePublish` for TWM016. Replace the grouped handler lists with the accessible notification and scope pairs that this diagnostic reads. Keep the TWM003 loop.
+
+## Results
+
+Remove unused analyzer behavior discovery, generic constraint checks, generator diagnostics and binding details. Keep accessible notification and scope pairs for TWM016 and check request patterns in one pass. The generator now shares just the scope resolver in place of four analyzer graph files. Its behavior matching remains unchanged. Task 087 should account for the removed analyzer constraint check.
+
+### How to validate
+
+- Smoke — Build the solution and run the analyzer and generator projects in CI. Exercise a conflicting handler scope, a publish with handlers only on another pipeline, a missing declared handler and a mismatched request pattern.
+- Expect — TWM003, TWM016, TWM012 and TWM013 respectively. A matching publisher stays quiet. Nested and assembly scopes resolve identically in generated dispatch and analyzer checks.
+
+### Gates
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev --capabilities` shows no files parameter for test. The following project tests lack the `#if !JARIBU_MULTI` guard and run in CI.
+- `tests/timewarp-mediator-analyzers-tests/analyzer-negative-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-analyzers-tests/generated-handler-analyzer-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-analyzers-tests/request-handler-analyzer-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-analyzers-tests/send-scope-analyzer-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-request-pattern-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-request-pattern-tests.referenced.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/generated-handler-tests.typed-send.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/host-visibility-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/generator-diagnostics-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-compilation-tests/roslyn-compiler-tests.cs` — CI only, no standalone entry point.
+- `tests/timewarp-mediator-generators-tests/scoped-pipeline-tests.cs` — CI only, no standalone entry point.
+- `ganda repo audit --fix` passed with 45 checks, zero failures and one warning about the separate live task 072.

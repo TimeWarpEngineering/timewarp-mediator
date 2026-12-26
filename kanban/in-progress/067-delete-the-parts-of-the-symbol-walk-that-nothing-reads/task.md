@@ -10,10 +10,10 @@ The analyzer collects facts about the code that nothing uses.
 
 ## Checklist
 
-- [ ] Delete the members listed in RR-analyzer-04, `Sanitize`, and behavior closing from the analyzer. This includes the merged RR-emission-08.
-- [ ] Keep the notification loop, request binding, the access test, TWM012, and `MembershipOptions.GeneratedNamespace`. task 065 needs that last one.
-- [ ] Delete `HostDeclaresPattern` and call `Check` directly. Keep `HostDeclaresGeneratedHandler`.
-- [ ] Move `ResolveScope` and `GetScopeFromAttributes` to one small shared file. Then remove the four graph links from `timewarp-mediator-generators.csproj:37-40`.
+- [x] Delete the members listed in RR-analyzer-04, `Sanitize`, and behavior closing from the analyzer. This includes the merged RR-emission-08.
+- [x] Keep the notification loop, request binding, the access test, TWM012, and `MembershipOptions.GeneratedNamespace`. task 065 needs that last one.
+- [x] Delete `HostDeclaresPattern` and call `Check` directly. Keep `HostDeclaresGeneratedHandler`.
+- [x] Move `ResolveScope` and `GetScopeFromAttributes` to one small shared file. Then remove the four graph links from `timewarp-mediator-generators.csproj:37-40`.
 
 ## Constraints
 
