@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Requests contains one entry per bound request type. CandidateGraph excludes ambiguous handlers.
 // A declared handler is a TypeModel whose FullyQualified name the emitter prints, including when
 // that type is not a symbol in this compilation. The call is the same .Handle the real handlers use.
 #endregion

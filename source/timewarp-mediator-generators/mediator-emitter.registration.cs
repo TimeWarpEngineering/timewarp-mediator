@@ -3,7 +3,12 @@
 #endregion
 
 #region Design
+// AddGeneratedMediator takes no ServiceLifetime. The dispatcher stays transient because
+// task 020 measured the singleton difference within benchmark noise.
+// MediatorManifest carries the graph, so handler and behavior interfaces are not registered.
 // Registration is an internal extension in the host generated namespace. Each scope gets its own sender, publisher, and type switch.
+// The transient dispatcher reuses a scoped HandlerCache. Slots resolve lazily, so even a
+// transient handler is reused within that scope. Sends after disposal throw ObjectDisposedException.
 // HandlerCache slots include notification handlers when this dispatcher already caches unchained request handlers.
 #endregion
 
