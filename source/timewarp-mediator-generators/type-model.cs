@@ -5,6 +5,8 @@
 #region Design
 // The model step cannot take a Compilation, or an unrelated edit re-runs it (Unchanged, not Cached).
 // Syntax and metadata steps copy everything emission and diagnostics need into this record.
+// Location participates in equality to keep diagnostic spans current. A line above a handler
+// reran Model in a few milliseconds (median) in task 081's 91-request host. Sources stayed Cached.
 // Key is assembly name plus documentation id, so two assemblies can share a display name.
 // BaseKeys walk named types only. InterfaceKeys come from AllInterfaces on every ITypeSymbol,
 // so an array response still satisfies an interface constraint. TypeArguments keep the nested

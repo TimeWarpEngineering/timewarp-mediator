@@ -6,6 +6,8 @@
 // Cached means the step did not run. An unrelated file matches no syntax predicate and does not
 // change metadata references, so host candidates, referenced assemblies, and the model stay Cached.
 // A new handler matches the type predicate, so those steps are Modified.
+// A line above a handler shifts its span (HostCandidates Modified). Model runs and compares
+// equal (Unchanged), so Sources stays Cached.
 #endregion
 
 namespace TimeWarp.Mediator.Generators.Compilation.Tests;
@@ -36,6 +38,26 @@ public sealed class IncrementalGeneratorTests
         .ToArray();
     emitReasons.ShouldNotBeEmpty();
     emitReasons.ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratedTexts(driver).ShouldBe(firstTexts);
+  }
+
+  [Fact]
+  public void LineAboveHandler_RecomputesEqualModel_AndKeepsSourcesCached()
+  {
+    CSharpCompilation compilation = CreateCompilation(HostSource);
+    SyntaxTree original = compilation.SyntaxTrees.Single();
+    GeneratorDriver driver = HostCompiler.CreateDriver(trackSteps: true).RunGenerators(compilation);
+    string[] firstTexts = GeneratedTexts(driver);
+
+    int position = HostSource.IndexOf("    public sealed class PingHandler", StringComparison.Ordinal);
+    SyntaxTree edited = original.WithChangedText(original.GetText().Replace(position, 0, "\n"));
+    driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(original, edited));
+
+    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
+    Reasons(result, TrackingNames.HostCandidates).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Modified);
+    Reasons(result, TrackingNames.ReferencedAssemblies).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Cached);
+    Reasons(result, TrackingNames.Model).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Unchanged);
+    Reasons(result, TrackingNames.Sources).ShouldHaveSingleItem().ShouldBe(IncrementalStepRunReason.Cached);
     GeneratedTexts(driver).ShouldBe(firstTexts);
   }
 
