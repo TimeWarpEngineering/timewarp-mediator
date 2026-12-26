@@ -9,6 +9,7 @@ Publish the packages that CI tested.
 
 Reviewed T13, its filing decision and RR-tooling-04 against the current workflow and CLI. The guard counts successful runs and the release handler rebuilds with the key in scope.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T01:43:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 72efc2c3-27a2-461f-a13c-449d13f04afb, max-turns 120, artifacts verdict.json — 2026-12-26T01:45:24Z
 
 ## Results
 
@@ -23,3 +24,15 @@ The release job downloads the exact Packages artifact from the successful push r
 - `./bin/dev workflow --mode release` passed for 15.0.0-beta.14 with both SHA-256 hashes unchanged. All four negative cases failed as expected.
 - Parsed workflow YAML and exercised the PowerShell download with a mocked gh response. Run 12345678901 selected Packages-42 for run number 42. No live release or push to NuGet was performed.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Review
+
+- Round 1 (effort 2, roster: general), reviewed dd592dfa. No final disposition yet: a fix pass is needed.
+- M1 (bug, open): the release no longer publishes `TimeWarp.Mediator.<version>.snupkg`, because the CI artifact holds only `*.nupkg`.
+- M2 (suggestion, open): the `dev workflow` row in `agent.md` still describes the old release pipeline.
+- M3 (nit, wontfix): constructed trigger, the recovery text for an expired artifact.
+- Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
