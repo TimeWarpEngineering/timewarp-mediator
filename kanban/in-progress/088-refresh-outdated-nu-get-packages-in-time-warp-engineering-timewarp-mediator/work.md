@@ -2,6 +2,7 @@
 
 - Implementer Codex 01a2b929-2da4-7a03-998f-9f47f617578d (2026-12-27 UTC)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:25:49Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 81c4168d-31be-4214-aa3b-460edd3c6638, max-turns 80, artifacts verdict.json — 2026-12-27T20:27:36Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Every outdated pin is dev-only. Bump them. Do not change <Version> in source/Directory.Build.props: the wave merges this task and does not release this repo.
 - After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
 - Edit Directory.Packages.props in this repo only.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -33,3 +38,11 @@ Updated the four development dependencies in Directory.Packages.props and migrat
 - `ganda repo audit --fix` passed 48 checks with zero failures. The two advisories concern EnforceCodeStyleInBuild and the unmatched [*.proto] pattern in .editorconfig.
 
 **Expect** a clean build, package-pong from the generated mediator, and TWM004 for the deliberately incorrect pipeline.
+
+### Review
+
+- Round 1, effort 1, roster `general` (Claude Opus 5.6), reviewed commit `e7faf113f40ee837322227e10b129445049d5f15`.
+- Counts: 0 bug, 0 suggestion, 0 nit. Disposition: `clean`.
+- The diff also corrects the skill name in `BannedSymbols.txt` from `amuru` to `tw-amuru`. The Results text above does not mention that edit.
+- `./bin/dev test` and `./bin/dev verify-samples` have no recorded run for this change. The reviewer read the Amuru.Tools beta.18 and beta.19 sources instead: the `test`, `publish`, `build`, `clean` and `pack` builders keep the options this repo passes. The pull request CI runs both commands.
+- Files: `review/review-framework.md`, `review/round-1/`.
