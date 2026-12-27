@@ -181,7 +181,7 @@ public sealed class PackCommand : ICommand<Unit>
       {
         Terminal.WriteLine($"Package smoke ({framework})...");
         CommandOutput smokeCommandOutput = await DotNet.Run()
-          .WithProject(Path.Combine(RepoRoot, RepoLayout.PackageSmokeProject))
+          .WithTarget(RunTarget.Project(Path.Combine(RepoRoot, RepoLayout.PackageSmokeProject)))
           .WithConfiguration("Release")
           .WithFramework(framework)
           .WithProperty("TimeWarpMediatorVersion", version)
