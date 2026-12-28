@@ -43,6 +43,7 @@ Release: none. This wave publishes no package: do not bump <Version> for this ch
 - Task 089 implementation, 2026-12-28. The initial check found only the Mediator attribute copy. All other listed paths and configuration strings were absent.
 - Directory.Build.props includes TimeWarp.SourceGenerators and Directory.Packages.props pins beta.24. The Mediator library retains the package and all three attribute uses.
 - Deletion alone produced CS0246 at the three attribute sites. The package emits the type in TimeWarp.SourceGenerators, so a project-wide import keeps every use unchanged.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T07:33:32Z
 
 ## Results
 
