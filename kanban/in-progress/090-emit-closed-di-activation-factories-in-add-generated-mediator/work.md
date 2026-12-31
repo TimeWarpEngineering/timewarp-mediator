@@ -30,6 +30,7 @@ Implementing task 090 in the claimed worktree.
 
 The first build exposed a target-typed record constructor ambiguity and nullable literal formatting. The next build caught the benchmark's extern-alias-only ScopeToken. The generator now checks whether the host can name dependencies. The generator readme documents the stock DI fallback for inaccessible or unsupported shapes and peer-generated handlers without symbols.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:17:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 00d266ce-c32f-4a79-a096-c9bb87f21bdd, max-turns 120, artifacts verdict.json — 2026-12-31T11:21:09Z
 
 ## Results
 
@@ -43,3 +44,12 @@ AddGeneratedMediator now registers dispatchers, chains, caches and supported han
 - Smoke with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:'FullyQualifiedName~ActivationFactoryTests|FullyQualifiedName~HostDispatchTests'`. Expect 10 passing cases and factory descriptors for every service in the supported graph. All 10 passed. The dev test command has no files parameter. CI owns the full suite.
 - Smoke with `./bin/dev verify-samples --no-build`. Expect all three NativeAOT executables to exit successfully. All three passed.
 - `ganda repo audit --fix` passed with 50 checks, 0 failures and 3 advisories (build-code-style, workflow-settings, written-paths).
+
+### Review
+
+- Round 1 (effort 2, axis general, reviewed f7fbfc54): fix pass needed. Open: M1 and M2 (suggestions). Wontfix as constructed triggers: M3, M4, M5 (nits). No disposition yet.
+- The reviewer ran one scratch check outside the repository against the built generator. It reproduced M1, M3, M4 and M5. No gate was rerun.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
