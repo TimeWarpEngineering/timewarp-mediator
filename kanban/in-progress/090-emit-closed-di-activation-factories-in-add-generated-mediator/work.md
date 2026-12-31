@@ -1,0 +1,44 @@
+## Goal (implementer restatement)
+
+Emit closed DI activation factories in AddGeneratedMediator
+
+- Keep the public and generated extension signatures (`AddGeneratedMediator()`, `AddGeneratedMediator<TScope>()`) and service lifetimes (`Transient` for `Mediator` / `Sender_*` / `Publisher_*` and their interfaces; `Scoped` for handlers, closed behaviors, `Chain_*`, and `HandlerCache`) unchanged.
+- Emit closed factory delegates (`static sp => new ...`) for all generated types:
+  - `Mediator`, `Sender_*`, `Publisher_*` (taking `sp`)
+  - `HandlerCache` (taking `sp`)
+  - `Chain_*` (taking `sp`)
+- Emit closed factory delegates (`static sp => new T(...)`) for every registered request handler, notification handler, and closed pipeline behavior:
+  - Select the constructor following standard `Microsoft.Extensions.DependencyInjection` rules (`[ActivatorUtilitiesConstructor]` if present, otherwise the single public constructor or the public constructor resolvable under DI rules; handle parameterless constructors cleanly).
+  - Resolve each constructor parameter from `sp`:
+    - Required parameter (non-nullable / no default value): `ServiceProviderServiceExtensions.GetRequiredService<TParam>(sp)`.
+    - Optional / default-value parameter: `sp.GetService(typeof(TParam))` falling back to the declared default value (or `default` for nullable reference/value types with default).
+    - Keyed services (`[FromKeyedServices(...)]`): resolve via `IKeyedServiceProvider` / `GetRequiredKeyedService` / `GetKeyedService` if present.
+    - If a handler or behavior has an ambiguous / non-accessible / unsupported constructor shape that cannot be emitted as a closed factory, emit a clear diagnostic or fall back safely while documenting the exact boundary.
+- Verify no reflection constructor lookup is triggered when resolving `IMediator`, `ISender`, `IPublisher`, `ISender<TScope>`, `IPublisher<TScope>`, handlers, or closed behaviors from stock `Microsoft.Extensions.DependencyInjection`.
+- Keep all existing tests, multi-assembly scope tests, and NativeAOT samples passing (`./bin/dev build`, `./bin/dev test`).
+
+
+- Emit closed factory delegates (`static sp => new ...`) for `Mediator`, `Sender_*`, `Publisher_*`, `HandlerCache`, and `Chain_*` in `mediator-emitter.registration.cs`
+- Emit closed factory delegates for concrete request handlers, notification handlers, and closed pipeline behaviors (supporting required, optional/default, `[ActivatorUtilitiesConstructor]`, and `[FromKeyedServices]` parameters)
+- Preserve exact service lifetimes and cross-assembly scoped `Send`/`Publish` behavior
+- Add generator and runtime tests covering parameterless, multi-dependency, optional/default, `[ActivatorUtilitiesConstructor]`, keyed, generic closed-behavior, and scoped multi-assembly handlers
+- Verify `./bin/dev build` and `./bin/dev test` (including NativeAOT samples) pass cleanly
+
+## Session
+
+Implementing task 090 in the claimed worktree.
+
+The first build exposed a target-typed record constructor ambiguity and nullable literal formatting. The next build caught the benchmark's extern-alias-only ScopeToken. The generator now checks whether the host can name dependencies. The generator readme documents the stock DI fallback for inaccessible or unsupported shapes and peer-generated handlers without symbols.
+
+## Results
+
+AddGeneratedMediator now registers dispatchers, chains, caches and supported handlers and behaviors with direct constructor factories. The generator captures value-equatable constructor information for source and referenced types, substitutes closed behavior dependencies, and selects overloads using service availability. Stock DI tests check factory descriptors, lifetimes, keyed and optional arguments, and scoped send and publish across assemblies.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and zero errors after the fixes above.
+- `tests/timewarp-mediator-generators-compilation-tests/activation-factory-tests.cs` is an xUnit file without a standalone Jaribu guard. All 3 cases passed in the filtered smoke run.
+- `tests/timewarp-mediator-generators-compilation-tests/host-dispatch-tests.cs` is an xUnit file without a standalone Jaribu guard. All 7 cases passed in the same run.
+- Smoke with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:'FullyQualifiedName~ActivationFactoryTests|FullyQualifiedName~HostDispatchTests'`. Expect 10 passing cases and factory descriptors for every service in the supported graph. All 10 passed. The dev test command has no files parameter. CI owns the full suite.
+- Smoke with `./bin/dev verify-samples --no-build`. Expect all three NativeAOT executables to exit successfully. All three passed.
+- `ganda repo audit --fix` passed with 50 checks, 0 failures and 3 advisories (build-code-style, workflow-settings, written-paths).

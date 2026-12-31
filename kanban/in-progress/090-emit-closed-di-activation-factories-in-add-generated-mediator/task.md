@@ -27,10 +27,10 @@ Because the source generator already knows the exact constructors of its own gen
 
 ## Checklist
 
-- [ ] Emit closed factory delegates (`static sp => new ...`) for `Mediator`, `Sender_*`, `Publisher_*`, `HandlerCache`, and `Chain_*` in `mediator-emitter.registration.cs`
-- [ ] Emit closed factory delegates for concrete request handlers, notification handlers, and closed pipeline behaviors (supporting required, optional/default, `[ActivatorUtilitiesConstructor]`, and `[FromKeyedServices]` parameters)
-- [ ] Preserve exact service lifetimes and cross-assembly scoped `Send`/`Publish` behavior
-- [ ] Add generator and runtime tests covering parameterless, multi-dependency, optional/default, `[ActivatorUtilitiesConstructor]`, keyed, generic closed-behavior, and scoped multi-assembly handlers
+- [x] Emit closed factory delegates (`static sp => new ...`) for `Mediator`, `Sender_*`, `Publisher_*`, `HandlerCache`, and `Chain_*` in `mediator-emitter.registration.cs`
+- [x] Emit closed factory delegates for concrete request handlers, notification handlers, and closed pipeline behaviors (supporting required, optional/default, `[ActivatorUtilitiesConstructor]`, and `[FromKeyedServices]` parameters)
+- [x] Preserve exact service lifetimes and cross-assembly scoped `Send`/`Publish` behavior
+- [x] Add generator and runtime tests covering parameterless, multi-dependency, optional/default, `[ActivatorUtilitiesConstructor]`, keyed, generic closed-behavior, and scoped multi-assembly handlers
 - [ ] Verify `./bin/dev build` and `./bin/dev test` (including NativeAOT samples) pass cleanly
 
 ## Session

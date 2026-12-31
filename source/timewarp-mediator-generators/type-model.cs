@@ -45,7 +45,8 @@ internal sealed record TypeModel(
     EquatableArray<string> MediatorInterfaceNames,
     int ArrayRank,
     EquatableArray<TypeModel> TypeArguments,
-    LocationInfo? Location) : IEquatable<TypeModel>;
+    LocationInfo? Location,
+    EquatableArray<ActivationConstructor> Constructors = default) : IEquatable<TypeModel>;
 
 internal static class TypeModels
 {

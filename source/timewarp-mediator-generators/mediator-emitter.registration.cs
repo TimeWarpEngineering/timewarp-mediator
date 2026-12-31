@@ -121,7 +121,7 @@ internal static partial class MediatorEmitter
     builder.AppendLine("            throw new global::System.ArgumentNullException(nameof(services));");
     builder.AppendLine("        }");
     builder.AppendLine();
-    builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<").Append(ns).Append(".Mediator>(services);").AppendLine();
+    EmitDispatcherFactory(builder, "Transient", ns + ".Mediator");
     builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<global::TimeWarp.Mediator.IMediator>(services, static sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<").Append(ns).AppendLine(".Mediator>(sp));");
     builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<global::TimeWarp.Mediator.ISender>(services, static sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<").Append(ns).AppendLine(".Mediator>(sp));");
     builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<global::TimeWarp.Mediator.IPublisher>(services, static sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<").Append(ns).AppendLine(".Mediator>(sp));");
@@ -163,9 +163,9 @@ internal static partial class MediatorEmitter
         builder.AppendLine();
         builder.Append("    private static void AddGeneratedMediator_").Append(suffix).AppendLine("(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
         builder.AppendLine("    {");
-        builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<").Append(senderType).AppendLine(">(services);");
+        EmitDispatcherFactory(builder, "Transient", senderType);
         builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<global::TimeWarp.Mediator.ISender<").Append(Fq(scope)).Append(">>(services, static sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<").Append(senderType).AppendLine(">(sp));");
-        builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<").Append(publisherType).AppendLine(">(services);");
+        EmitDispatcherFactory(builder, "Transient", publisherType);
         builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddTransient<global::TimeWarp.Mediator.IPublisher<").Append(Fq(scope)).Append(">>(services, static sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<").Append(publisherType).AppendLine(">(sp));");
         EmitHandlerRegistrations(builder, names, ns + ".Sender_" + suffix, RequestsFor(graph, scope), NotificationsFor(graph, scope));
         builder.AppendLine("    }");
@@ -190,7 +190,7 @@ internal static partial class MediatorEmitter
       string handlerType = Fq(request.HandlerType);
       if (registered.Add(handlerType))
       {
-        builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<").Append(handlerType).AppendLine(">(services);");
+        EmitServiceFactory(builder, request.HandlerType);
       }
 
       foreach (TypeModel behavior in request.ClosedBehaviors)
@@ -201,7 +201,7 @@ internal static partial class MediatorEmitter
           continue;
         }
 
-        builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<").Append(behaviorType).AppendLine(">(services);");
+        EmitServiceFactory(builder, behavior);
       }
 
       if (request.ClosedBehaviors.Length == 0)
@@ -213,13 +213,13 @@ internal static partial class MediatorEmitter
       string chainType = dispatcherType + "." + ChainClassName(names, request);
       if (registered.Add(chainType))
       {
-        builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<global::").Append(chainType).AppendLine(">(services);");
+        EmitDispatcherFactory(builder, "Scoped", chainType);
       }
     }
 
     if (unchained)
     {
-      builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<global::").Append(dispatcherType).AppendLine(".HandlerCache>(services);");
+      EmitDispatcherFactory(builder, "Scoped", dispatcherType + ".HandlerCache");
     }
 
     foreach (EmissionNotification notification in notifications)
@@ -229,7 +229,7 @@ internal static partial class MediatorEmitter
         string handlerType = Fq(handler);
         if (registered.Add(handlerType))
         {
-          builder.Append("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped<").Append(handlerType).AppendLine(">(services);");
+          EmitServiceFactory(builder, handler);
         }
       }
     }

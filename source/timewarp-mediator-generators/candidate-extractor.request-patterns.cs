@@ -70,7 +70,7 @@ internal static partial class CandidateExtractor
           : TypeModels.Create(existingRequest, compilation);
       TypeModel handler = existingHandler is null
           ? TypeModels.Declare(expansion.HandlerName, assemblyName, location)
-          : TypeModels.Create(existingHandler, compilation);
+          : ActivationConstructor.Service(existingHandler, compilation);
       ITypeSymbol? responseSymbol = expansion.Response ?? unit;
       if (responseSymbol is null)
       {

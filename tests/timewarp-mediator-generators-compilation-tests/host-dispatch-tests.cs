@@ -7,8 +7,8 @@
 // path is compiled here. HandlerCache is scoped and reused by the dispatcher instance. Each
 // handler slot is filled on the first send of that request, so a transient registration is
 // resolved once per cache and an unresolvable handler does not block the others. Synchronous
-// throws stay synchronous; 021-007 records that. Constructor parameters and required members
-// compile because registration is AddScoped, not a generated constructor call.
+// throws stay synchronous; 021-007 records that. Constructor parameters use generated factories. Required members
+// without SetsRequiredMembers retain container activation.
 #endregion
 
 using Microsoft.Extensions.DependencyInjection;
