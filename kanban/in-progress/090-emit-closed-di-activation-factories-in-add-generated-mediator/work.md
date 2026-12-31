@@ -33,6 +33,7 @@ The first build exposed a target-typed record constructor ambiguity and nullable
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 00d266ce-c32f-4a79-a096-c9bb87f21bdd, max-turns 120, artifacts verdict.json — 2026-12-31T11:21:09Z
 
 Round 1 fix pass covers M1 (factory validation and descriptor metadata) and M2 (disjoint constructor overloads). The goal and checklist above still apply.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T11:23:12Z
 
 ## Results
 
