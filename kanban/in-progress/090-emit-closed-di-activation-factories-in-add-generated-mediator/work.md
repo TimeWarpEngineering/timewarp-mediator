@@ -59,7 +59,12 @@ AddGeneratedMediator now registers dispatchers, chains, caches and supported han
 
 - Round 1 (effort 2, axis general, reviewed f7fbfc54): fix pass needed. Open: M1 and M2 (suggestions). Wontfix as constructed triggers: M3, M4, M5 (nits). No disposition yet.
 - The reviewer ran one scratch check outside the repository against the built generator. It reproduced M1, M3, M4 and M5. No gate was rerun.
+- Round 2 (effort 2, axis general, reviewed 91a58417, delta since f7fbfc54): M1 and M2 fixed, no new findings. No command was run against the code.
+- Final counts: bugs 0. Suggestions 2 fixed. Nits 3 wontfix. Open 0.
+- Disposition: accepted-exceptions. M3 (unresolved type nested in a generic or array parameter), M4 (inaccessible type of a keyed-service key) and M5 (nullable parameter without a default treated as optional) are real defects, but no org handler or behavior triggers them. The rationale for each is in the round files. Decided by the reviewer.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1 requested changes. Addressed M1 and M2 with documentation and regression tests. M3–M5 retain the reviewer’s wontfix disposition.
+- Round 2: Done
