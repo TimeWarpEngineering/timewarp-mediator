@@ -62,6 +62,68 @@ public sealed class ActivationFactoryTests
     (await scope.ServiceProvider.GetRequiredService<ISender>().Send(request)).ShouldBe(expected);
   }
 
+  [Fact]
+  public void ValidateOnBuild_DefersMissingFactoryDependencyUntilResolution()
+  {
+    Assembly assembly = HostCompiler.Compile("Validation", FactoryCases).Load();
+    Type handler = assembly.GetType("App.RequiredHandler", true)!;
+    ServiceCollection services = new();
+    HostCompilation.AddGenerated(assembly, services);
+    ServiceDescriptor descriptor = services.Single(service => service.ServiceType == handler);
+    descriptor.ImplementationType.ShouldBeNull();
+    descriptor.ImplementationFactory.ShouldNotBeNull();
+
+    using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+    using IServiceScope scope = provider.CreateScope();
+    Should.Throw<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService(handler))
+        .Message.ShouldContain("System.String");
+  }
+
+  [Fact]
+  public async Task DisjointOverloads_SelectOneServiceAndRejectAmbiguity()
+  {
+    Assembly assembly = HostCompiler.Compile("Disjoint", FactoryCases).Load();
+    using ServiceProvider single = HostCompilation.Provider(assembly, services => services.AddSingleton("selected"));
+    using IServiceScope singleScope = single.CreateScope();
+    IRequest<string> request = (IRequest<string>)Activator.CreateInstance(assembly.GetType("App.Query", true)!)!;
+    (await singleScope.ServiceProvider.GetRequiredService<ISender>().Send(request)).ShouldBe("selected");
+
+    using ServiceProvider both = HostCompilation.Provider(assembly, services =>
+    {
+      services.AddSingleton("selected");
+      services.AddSingleton(new List<string>());
+    });
+    using IServiceScope bothScope = both.CreateScope();
+    Type handler = assembly.GetType("App.Handler", true)!;
+    Should.Throw<InvalidOperationException>(() => bothScope.ServiceProvider.GetRequiredService(handler))
+        .Message.ShouldContain("Ambiguous constructors");
+  }
+
+  private const string FactoryCases = """
+      using System.Collections.Generic;
+      using System.Threading;
+      using System.Threading.Tasks;
+      using TimeWarp.Mediator;
+      namespace App;
+      public sealed class Note : INotification { }
+      public sealed class RequiredHandler(string value) : INotificationHandler<Note>
+      {
+          public ValueTask Handle(Note notification, CancellationToken cancellationToken)
+          {
+              System.ArgumentNullException.ThrowIfNull(value);
+              return default;
+          }
+      }
+      public sealed class Query : IRequest<string> { }
+      public sealed class Handler : IRequestHandler<Query, string>
+      {
+          private readonly string result;
+          public Handler(List<string> items) => result = "list";
+          public Handler(string value) => result = value;
+          public ValueTask<string> Handle(Query request, CancellationToken cancellationToken) => new(result);
+      }
+      """;
+
   private const string Overloads = """
       using TimeWarp.Mediator;
       namespace App;

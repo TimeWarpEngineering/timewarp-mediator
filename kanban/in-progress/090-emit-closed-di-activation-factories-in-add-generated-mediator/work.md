@@ -32,9 +32,11 @@ The first build exposed a target-typed record constructor ambiguity and nullable
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:17:12Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 00d266ce-c32f-4a79-a096-c9bb87f21bdd, max-turns 120, artifacts verdict.json — 2026-12-31T11:21:09Z
 
+Round 1 fix pass covers M1 (factory validation and descriptor metadata) and M2 (disjoint constructor overloads). The goal and checklist above still apply.
+
 ## Results
 
-AddGeneratedMediator now registers dispatchers, chains, caches and supported handlers and behaviors with direct constructor factories. The generator captures value-equatable constructor information for source and referenced types, substitutes closed behavior dependencies, and selects overloads using service availability. Stock DI tests check factory descriptors, lifetimes, keyed and optional arguments, and scoped send and publish across assemblies.
+AddGeneratedMediator now registers dispatchers, chains, caches and supported handlers and behaviors with direct constructor factories. The generator captures value-equatable constructor information for source and referenced types, substitutes closed behavior dependencies, and selects overloads using service availability. Stock DI tests check factory descriptors, lifetimes, keyed and optional arguments, and scoped send and publish across assemblies. The generator readme, architecture guide and beta.14 release notes explain why factory descriptors have a null ImplementationType and why tests need to resolve scoped services to catch missing dependencies.
 
 ### How to validate
 
@@ -45,6 +47,13 @@ AddGeneratedMediator now registers dispatchers, chains, caches and supported han
 - Smoke with `./bin/dev verify-samples --no-build`. Expect all three NativeAOT executables to exit successfully. All three passed.
 - `ganda repo audit --fix` passed with 50 checks, 0 failures and 3 advisories (build-code-style, workflow-settings, written-paths).
 
+### Round 1 fix validation
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors.
+- Smoke for `tests/timewarp-mediator-generators-compilation-tests/activation-factory-tests.cs` with `dotnet vstest tests/timewarp-mediator-generators-compilation-tests/bin/Release/net11.0/timewarp-mediator-generators-compilation-tests.dll --TestCaseFilter:'FullyQualifiedName~ActivationFactoryTests'`. All 5 cases passed. This xUnit file has no standalone Jaribu guard. CI runs the full suite.
+- Expect provider construction with `ValidateOnBuild` to succeed and scoped resolution to report the missing string dependency (M1). Expect the string constructor to run when only string is registered and resolution to throw for two disjoint matches (M2).
+- `ganda repo audit --fix` passed 50 checks with zero failures and three advisories (build-code-style, workflow-settings, written-paths).
+
 ### Review
 
 - Round 1 (effort 2, axis general, reviewed f7fbfc54): fix pass needed. Open: M1 and M2 (suggestions). Wontfix as constructed triggers: M3, M4, M5 (nits). No disposition yet.
@@ -52,4 +61,4 @@ AddGeneratedMediator now registers dispatchers, chains, caches and supported han
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1 requested changes. Addressed M1 and M2 with documentation and regression tests. M3–M5 retain the reviewer’s wontfix disposition.

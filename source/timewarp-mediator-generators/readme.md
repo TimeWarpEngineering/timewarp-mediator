@@ -66,6 +66,12 @@ It checks service availability before constructing dependencies. Conflicting res
 overloads throw on resolution. Nullable and optional parameters use their default when
 absent, and explicit `[FromKeyedServices(key)]` keys use keyed resolution.
 
+For factory registrations, `ServiceDescriptor.ImplementationType` is null. Check
+`ServiceType` and `ImplementationFactory` when inspecting registrations.
+`ValidateOnBuild` cannot inspect the factory's dependencies. A missing required service
+fails when the handler or behavior is first resolved. To catch this in a test, create
+a scope and resolve each concrete handler and closed behavior with `GetRequiredService`.
+
 The generator retains stock DI type registration when another generator supplies a
 handler whose symbol is unavailable, no public constructor exists, multiple constructors
 are marked, or a candidate requires inaccessible, extern-alias-only, unresolved, by-reference, pointer or
