@@ -197,6 +197,14 @@ no behaviors, is `Sender_{Scope}.HandlerCache`. `Publisher_{Scope}` has no cache
 Resolve `ISender` from an `IServiceScope`. Handlers and the cache are scoped. The dispatcher
 uses the provider it was resolved from.
 
+Both methods register generated types and supported handlers and behaviors with
+[constructor factories](../source/timewarp-mediator-generators/readme.md#constructor-activation).
+These descriptors have an `ImplementationFactory` and a null `ImplementationType`.
+`ServiceProviderOptions.ValidateOnBuild` cannot check dependencies inside a factory.
+A missing required dependency fails at first resolution. In a registration test, create
+a scope and call `GetRequiredService` for each concrete handler and closed behavior.
+Resolving the dispatcher alone does not exercise those factories.
+
 ### Mediator lifetime
 
 `AddGeneratedMediator()` and `AddGeneratedMediator<TScope>()` do not take a

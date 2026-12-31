@@ -56,3 +56,26 @@ Steps: [Migration to 15.0](https://github.com/TimeWarpEngineering/timewarp-media
 ## License
 
 Released under The Unlicense. The `notice` and `unlicense` files ship in this package.
+
+## Constructor activation
+
+Generated dispatchers, chains and caches receive the current service provider directly.
+For handlers and behaviors the generator calls the public constructor marked with
+`[ActivatorUtilitiesConstructor]` or selects the longest resolvable public constructor.
+It checks service availability before constructing dependencies. Conflicting resolvable
+overloads throw on resolution. Nullable and optional parameters use their default when
+absent, and explicit `[FromKeyedServices(key)]` keys use keyed resolution.
+
+For factory registrations, `ServiceDescriptor.ImplementationType` is null. Check
+`ServiceType` and `ImplementationFactory` when inspecting registrations.
+`ValidateOnBuild` cannot inspect the factory's dependencies. A missing required service
+fails when the handler or behavior is first resolved. To catch this in a test, create
+a scope and resolve each concrete handler and closed behavior with `GetRequiredService`.
+
+The generator retains stock DI type registration when another generator supplies a
+handler whose symbol is unavailable, no public constructor exists, multiple constructors
+are marked, or a candidate requires inaccessible, extern-alias-only, unresolved, by-reference, pointer or
+ref-like parameters, inherited service keys, or required members without
+`[SetsRequiredMembers]`. These cases still need runtime constructor metadata.
+For a reflection-free host, expose a supported constructor or override that registration
+with a factory after calling `AddGeneratedMediator`.

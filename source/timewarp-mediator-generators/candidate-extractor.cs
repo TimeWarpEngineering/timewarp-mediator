@@ -127,7 +127,7 @@ internal static partial class CandidateExtractor
     }
 
     INamedTypeSymbol definition = behaviorType.OriginalDefinition;
-    TypeModel definitionModel = TypeModels.Create(definition, accessCompilation);
+    TypeModel definitionModel = ActivationConstructor.Service(definition, accessCompilation);
     string fullyQualified = definition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     string display = definition.ToDisplayString();
     string errorDisplay = definition.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
@@ -160,6 +160,11 @@ internal static partial class CandidateExtractor
 
     TypeModel model = TypeModels.Create(type, accessCompilation);
     EquatableArray<HandlerMatch> matches = ReadMatches(type, accessCompilation);
+    if (matches.Length != 0)
+    {
+      model = model with { Constructors = ActivationConstructor.Read(type, accessCompilation) };
+    }
+
     bool isConcreteRequest = IsConcreteRequest(type, model, accessCompilation);
     EquatableArray<DeclaredHandlerFact> declaredHandlers = EquatableArray<DeclaredHandlerFact>.Empty;
     EquatableArray<DeclaredHandlerFailure> declaredFailures = EquatableArray<DeclaredHandlerFailure>.Empty;

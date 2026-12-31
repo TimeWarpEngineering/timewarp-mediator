@@ -54,7 +54,7 @@ internal static partial class CandidateExtractor
       string assemblyName = type.ContainingAssembly?.Name ?? string.Empty;
       TypeModel handler = symbol is null
           ? TypeModels.Declare(displayName, assemblyName, location)
-          : TypeModels.Create(symbol, compilation);
+          : ActivationConstructor.Service(symbol, compilation);
       found.Add(new DeclaredHandlerFact(handler, response, isVoid));
     }
 
